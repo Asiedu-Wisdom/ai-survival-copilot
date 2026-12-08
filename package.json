@@ -1,0 +1,30 @@
+{
+  "name": "ai-survival-copilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI copilot for new international students in France: admin steps, deadlines and scam warnings in English and French.",
+  "scripts": {
+    "knowledge": "node scripts/build-knowledge.mjs",
+    "predev": "npm run knowledge",
+    "prebuild": "npm run knowledge",
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "npm run knowledge && tsc --noEmit",
+    "test": "node --test --experimental-strip-types tests/*.test.ts"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/react": "^19.3.3",
+    "typescript": "^7.0.2"
+  }
+}
