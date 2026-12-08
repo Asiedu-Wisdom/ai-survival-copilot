@@ -32,3 +32,41 @@ button.primary:disabled { opacity:.5; cursor:default; }
 .task.done { opacity:.55; } .task.done h3 { text-decoration:line-through; }
 .task h3 { font-size:1rem; margin:2px 0 4px; display:flex; gap:8px; align-items:center; }
 .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+
+/* Checklist v2 */
+.checklist h2 { font-size:1.05rem; margin:20px 0 8px; }
+.saved { color:#1a7f37; font-weight:600; white-space:nowrap; }
+.actions { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:6px; }
+.btn { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:10px 16px; border-radius:10px; font:inherit; font-weight:600; text-decoration:none; cursor:pointer; }
+.btn.primary, a.primary { background:var(--accent); color:#fff; border:0; }
+.btn.secondary { background:var(--card); color:var(--ink); border:1px solid var(--line); }
+@media (max-width:560px){ .actions .btn { flex:1 1 100%; } }
+.hint { font-size:13px; color:var(--muted); margin:0 0 8px; }
+.notice { background:#e7f6ec; border:1px solid #b7e3c4; padding:8px 12px; border-radius:8px; font-size:14px; word-break:break-all; }
+.task-head { display:flex; gap:10px; align-items:flex-start; cursor:pointer; }
+.task-head input { width:22px; height:22px; margin:2px 0 0; flex:none; accent-color:var(--accent); }
+.task-head .box { display:none; }
+.task-title { display:block; font-size:1rem; margin-top:2px; }
+.task .date { display:block; }
+.task.done .task-title { text-decoration:line-through; }
+.task-detail { margin:6px 0 6px 32px; }
+.task-links { margin-left:32px; display:flex; flex-wrap:wrap; gap:6px 14px; font-size:14px; }
+.task-links .no-print { display:inline-flex; gap:14px; flex-wrap:wrap; }
+.print-only { display:none; }
+
+@media print {
+  @page { margin:14mm; }
+  body { background:#fff; font-size:11pt; }
+  .top, footer, .no-print { display:none !important; }
+  .print-only { display:block; }
+  main { padding:0; max-width:none; }
+  .summary { color:#333; margin:0 0 8px; }
+  .made { font-size:9pt; color:#666; margin-top:12px; }
+  .task { border:1px solid #ccc; border-left-width:4px; break-inside:avoid; page-break-inside:avoid; padding:8px 10px; margin-bottom:6px; opacity:1 !important; }
+  .task-head input { display:none; }
+  .task-head .box { display:block; width:14px; height:14px; border:1.5px solid #000; border-radius:3px; margin-top:3px; flex:none; }
+  .task.done .box { background:#000; }
+  .task-detail, .task-links { margin-left:24px; }
+  .task-links a { color:#000; text-decoration:none; }
+  .task-links a.src::after { content:" (" attr(href) ")"; font-size:9pt; color:#444; word-break:break-all; }
+}

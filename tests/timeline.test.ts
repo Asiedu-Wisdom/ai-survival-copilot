@@ -36,3 +36,25 @@ test("tasks are sorted by date and ICS is well formed", () => {
   assert.ok(ics.startsWith("BEGIN:VCALENDAR"));
   assert.equal(ics.match(/BEGIN:VEVENT/g)?.length, tl.length);
 });
+
+import { googleCalendarUrl } from "../lib/timeline.ts";
+import { encodeState, decodeState } from "../lib/share.ts";
+
+test("state survives a round trip through the share link", () => {
+  const s = { profile: { ...base, housing: "hosted" as const, permitExpiry: "2027-08-31", crousScholarship: true }, done: ["phone", "cvec"], lang: "fr" as const };
+  assert.deepEqual(decodeState(encodeState(s)), s);
+  assert.equal(decodeState("garbage!!"), null);
+});
+
+test("ICS uses CRLF, all-day DTEND and folds long lines", () => {
+  const ics = toICS(buildTimeline(base), "fr");
+  assert.ok(ics.includes("\r\n"));
+  assert.ok(/DTEND;VALUE=DATE:\d{8}/.test(ics));
+  for (const line of ics.split("\r\n")) assert.ok(new TextEncoder().encode(line).length <= 75, line);
+});
+
+test("Google Calendar link is an all-day event on the recommended date", () => {
+  const task = buildTimeline(base).find((x) => x.id === "visa-validation")!;
+  const url = new URL(googleCalendarUrl(task, "en"));
+  assert.equal(url.searchParams.get("dates"), "20260908/20260909");
+});

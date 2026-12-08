@@ -222,25 +222,85 @@ export function buildTimeline(p: Profile): Task[] {
   return tasks.sort((a, b) => a.due.localeCompare(b.due) || Number(!!b.urgent) - Number(!!a.urgent));
 }
 
+function nextDay(d: string): string {
+  return fmt(addDays(parse(d), 1));
+}
+
+// Fold long lines at 75 octets as RFC 5545 requires (Apple Calendar is strict about it).
+function fold(line: string): string {
+  const bytes = new TextEncoder().encode(line);
+  if (bytes.length <= 75) return line;
+  const out: string[] = [];
+  let cur = "";
+  let curLen = 0;
+  for (const ch of line) {
+    const len = new TextEncoder().encode(ch).length;
+    if (curLen + len > (out.length ? 74 : 75)) {
+      out.push(cur);
+      cur = "";
+      curLen = 0;
+    }
+    cur += ch;
+    curLen += len;
+  }
+  out.push(cur);
+  return out.join("\r\n ");
+}
+
+/** Calendar events sit on the recommended date; the legal deadline goes in the description. */
+export function eventDate(t: Task): string {
+  return t.due;
+}
+
 export function toICS(tasks: Task[], lang: "en" | "fr"): string {
   const stamp = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
   const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/[,;]/g, (m) => "\\" + m).replace(/\n/g, "\\n");
-  const events = tasks.flatMap((t) => {
-    const date = (t.hardDeadline ?? t.due).replace(/-/g, "");
+  const reminder = lang === "fr" ? "Rappel" : "Reminder";
+  const lines = tasks.flatMap((t) => {
+    const date = eventDate(t);
+    const extra = t.hardDeadline
+      ? (lang === "fr" ? `\nDélai légal : ${t.hardDeadline}.` : `\nLegal deadline: ${t.hardDeadline}.`)
+      : "";
     return [
       "BEGIN:VEVENT",
-      `UID:${t.id}-${date}@survival-copilot`,
+      `UID:${t.id}-${date.replace(/-/g, "")}@survival-copilot`,
       `DTSTAMP:${stamp}`,
-      `DTSTART;VALUE=DATE:${date}`,
-      `SUMMARY:${esc(t.title[lang])}`,
-      `DESCRIPTION:${esc(t.detail[lang] + "\n" + t.link)}`,
+      `DTSTART;VALUE=DATE:${date.replace(/-/g, "")}`,
+      `DTEND;VALUE=DATE:${nextDay(date).replace(/-/g, "")}`,
+      `SUMMARY:${esc("🧭 " + t.title[lang])}`,
+      `DESCRIPTION:${esc(t.detail[lang] + extra + "\n" + t.link)}`,
+      `URL:${t.link}`,
+      "TRANSP:TRANSPARENT",
       "BEGIN:VALARM",
-      "TRIGGER:-P7D",
+      "TRIGGER:-P3D",
       "ACTION:DISPLAY",
-      `DESCRIPTION:${esc(t.title[lang])}`,
+      `DESCRIPTION:${esc(reminder + ": " + t.title[lang])}`,
       "END:VALARM",
       "END:VEVENT",
     ];
   });
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Survival Copilot//EN", ...events, "END:VCALENDAR"].join("\r\n");
+  return [
+    "BEGIN:VCALENDAR",
+    "VERSION:2.0",
+    "PRODID:-//Survival Copilot//EN",
+    "CALSCALE:GREGORIAN",
+    "METHOD:PUBLISH",
+    `X-WR-CALNAME:${lang === "fr" ? "Survival Copilot – démarches" : "Survival Copilot – to-dos"}`,
+    ...lines,
+    "END:VCALENDAR",
+  ]
+    .map(fold)
+    .join("\r\n") + "\r\n";
+}
+
+/** One-tap "add to Google Calendar" link for a single task (all-day event). */
+export function googleCalendarUrl(t: Task, lang: "en" | "fr"): string {
+  const d = eventDate(t);
+  const params = new URLSearchParams({
+    action: "TEMPLATE",
+    text: t.title[lang],
+    dates: `${d.replace(/-/g, "")}/${nextDay(d).replace(/-/g, "")}`,
+    details: `${t.detail[lang]}\n${t.link}`,
+  });
+  return `https://calendar.google.com/calendar/render?${params.toString()}`;
 }
