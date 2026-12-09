@@ -2,6 +2,12 @@
 
 import { useRef, useState } from "react";
 import { Answer } from "@/components/Answer";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Shimmer } from "@/components/ui/shimmer";
+import { Message, MessageContent, MessageGroup } from "@/components/ui/message";
+import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { useCity } from "@/lib/useCity";
 import { CITIES } from "@/lib/cities";
 
@@ -58,57 +64,70 @@ export default function ChatPage() {
   }
 
   return (
-    <>
-      <h1>Your first months in France, step by step</h1>
-      <p className="sub">
-        Ask in English or French: visa validation, CVEC, bank, CAF, Ameli, titre de séjour, housing scams. Every answer lists its official sources.
-        {city !== "other" && <> Local details for <strong>{CITIES[city].name}</strong>.</>}
-        <br />
-        Posez vos questions en français ou en anglais. Don&apos;t share passport numbers or bank details here.
-      </p>
+    <div className="flex flex-col gap-4">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Your first months in France, step by step</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Ask in English or French: visa validation, CVEC, bank, CAF, Ameli, titre de séjour, housing scams. Every answer lists its official sources.
+          {city !== "other" && <> Local details for <strong className="text-foreground">{CITIES[city].name}</strong>.</>}
+          <br />
+          Posez vos questions en français ou en anglais. Don&apos;t share passport numbers or bank details here.
+        </p>
+      </div>
 
       {turns.length === 0 && (
-        <div className="chips">
+        <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((e) => (
-            <button key={e} className="chip" onClick={() => send(e)}>
+            <Button key={e} variant="outline" className="h-auto max-w-full py-2 text-left whitespace-normal" onClick={() => send(e)}>
               {e}
-            </button>
+            </Button>
           ))}
         </div>
       )}
 
-      <div className="msgs">
+      <MessageGroup className="gap-4">
         {turns.map((t, i) =>
           t.role === "user" ? (
-            <div key={i} className="msg user">{t.content}</div>
+            <Message key={i} align="end">
+              <MessageContent>
+                <Bubble align="end">
+                  <BubbleContent className="whitespace-pre-wrap">{t.content}</BubbleContent>
+                </Bubble>
+              </MessageContent>
+            </Message>
           ) : (
-            <div key={i} className="msg">
-              {t.content ? (
-                <Answer text={t.content} streaming={busy && i === turns.length - 1} />
-              ) : (
-                <div className="searching">
-                  <span className="spinner" aria-hidden />
-                  <span>
-                    Checking official French administration sources (service-public.fr, caf.fr, ameli.fr…)
-                    <br />
-                    <small>Vérification des sources officielles de l&apos;administration française…</small>
-                  </span>
-                </div>
-              )}
-            </div>
+            <Message key={i} align="start">
+              <MessageContent>
+                <Bubble align="start" variant="ghost">
+                  <BubbleContent className="w-full">
+                    {t.content ? (
+                      <Answer text={t.content} streaming={busy && i === turns.length - 1} />
+                    ) : (
+                      <div className="flex flex-col gap-2" role="status">
+                        <Shimmer className="text-sm font-medium">Checking official French administration sources (service-public.fr, caf.fr, ameli.fr…)</Shimmer>
+                        <Shimmer className="text-xs">Vérification des sources officielles de l&apos;administration française…</Shimmer>
+                        <Skeleton className="h-4 w-11/12" />
+                        <Skeleton className="h-4 w-4/5" />
+                        <Skeleton className="h-4 w-2/3" />
+                      </div>
+                    )}
+                  </BubbleContent>
+                </Bubble>
+              </MessageContent>
+            </Message>
           ),
         )}
         <div ref={endRef} />
-      </div>
+      </MessageGroup>
 
       <form
-        className="ask"
+        className="sticky bottom-2 flex items-end gap-2 rounded-xl bg-background/95 p-1 backdrop-blur"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
         }}
       >
-        <textarea
+        <Textarea
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => {
@@ -119,11 +138,12 @@ export default function ChatPage() {
           }}
           placeholder="Describe your situation… / Décrivez votre situation…"
           maxLength={4000}
+          className="min-h-12 flex-1 text-base md:text-sm"
         />
-        <button className="primary" disabled={busy || !input.trim()}>
+        <Button type="submit" size="lg" className="h-12 px-4" disabled={busy || !input.trim()}>
           {busy ? "…" : "Ask"}
-        </button>
+        </Button>
       </form>
-    </>
+    </div>
   );
 }

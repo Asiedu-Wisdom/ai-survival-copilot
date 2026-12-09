@@ -9,6 +9,13 @@ import { decodeState, encodeState } from "@/lib/share";
 import { CITIES, CITY_IDS, type CityId } from "@/lib/cities";
 import { getStoredCity, setStoredCity, useCity } from "@/lib/useCity";
 import { LocalGuide } from "@/components/LocalGuide";
+import { ChevronDownIcon } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { cn } from "@/lib/utils";
 
 const today = new Date().toISOString().slice(0, 10);
 const STORAGE_KEY = "sc-timeline-v2";
@@ -58,6 +65,7 @@ const T = {
     doneTitle: "Done",
     locked: "🔒 First complete:",
     docs: "Required documents",
+    badge: { done: "Done", locked: "Locked", urgent: "Important", todo: "To do" },
     arrived: "Arrived",
     made: "Made with Survival Copilot on",
   },
@@ -104,6 +112,7 @@ const T = {
     doneTitle: "Fait",
     locked: "🔒 D'abord :",
     docs: "Documents nécessaires",
+    badge: { done: "Fait", locked: "Bloqué", urgent: "Important", todo: "À faire" },
     arrived: "Arrivée le",
     made: "Créé avec Survival Copilot le",
   },
@@ -125,11 +134,19 @@ const DEFAULT: Profile = {
 
 function Choice<V extends string>({ value, options, onChange, name }: { value: V; options: [V, string][]; onChange: (v: V) => void; name: string }) {
   return (
-    <div className="choices" role="radiogroup" aria-label={name}>
+    <div className="flex flex-col gap-2" role="radiogroup" aria-label={name}>
       {options.map(([v, label]) => (
-        <button type="button" key={v} role="radio" aria-checked={value === v} className={`choice${value === v ? " on" : ""}`} onClick={() => onChange(v)}>
+        <Button
+          type="button"
+          key={v}
+          role="radio"
+          aria-checked={value === v}
+          variant={value === v ? "secondary" : "outline"}
+          className={cn("h-auto min-h-11 justify-start py-2.5 text-left whitespace-normal", value === v && "ring-2 ring-primary")}
+          onClick={() => onChange(v)}
+        >
           {label}
-        </button>
+        </Button>
       ))}
     </div>
   );
@@ -227,11 +244,17 @@ export default function TimelinePage() {
   }
 
   const langSelect = (
-    <select className="no-print" value={lang} onChange={(e) => setLang(e.target.value as "en" | "fr")} aria-label="Language">
+    <select
+      className="no-print h-8 rounded-lg border border-input bg-background px-2 text-sm"
+      value={lang}
+      onChange={(e) => setLang(e.target.value as "en" | "fr")}
+      aria-label="Language"
+    >
       <option value="en">English</option>
       <option value="fr">Français</option>
     </select>
   );
+  const fieldCls = "h-10 w-full rounded-lg border border-input bg-background px-3 text-base md:text-sm";
 
   // ---------------- Onboarding ----------------
   if (loaded && !onboarded) {
@@ -239,72 +262,82 @@ export default function TimelinePage() {
     const idx = steps.indexOf(step);
     const go = (d: number) => setStep(steps[Math.min(Math.max(idx + d, 0), steps.length - 1)]);
     return (
-      <div className="wizard">
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <h1>{t.setupTitle}</h1>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight">{t.setupTitle}</h1>
           {langSelect}
         </div>
-        <p className="sub">{t.setupSub}</p>
-        <div className="progress"><div style={{ width: `${((idx + 1) / steps.length) * 100}%` }} /></div>
-        <p className="hint">{t.step} {idx + 1}/{steps.length}</p>
+        <p className="text-sm text-muted-foreground">{t.setupSub}</p>
+        <div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-muted">
+            <div className="h-full bg-primary transition-all" style={{ width: `${((idx + 1) / steps.length) * 100}%` }} />
+          </div>
+          <p className="mt-1 text-xs text-muted-foreground">{t.step} {idx + 1}/{steps.length}</p>
+        </div>
 
-        {step === 1 && (
-          <fieldset>
-            <legend>{t.q1}</legend>
-            <label>{t.city}
-              <select value={profile.city} onChange={(e) => set({ city: e.target.value as CityId })}>
-                {CITY_IDS.map((id) => <option key={id} value={id}>{id === "other" ? (lang === "fr" ? "Autre ville" : "Other city") : CITIES[id].name}</option>)}
-              </select>
-            </label>
-            <span className="field-label">{t.nationality}</span>
-            <Choice name={t.nationality} value={profile.nationality} onChange={(v) => set({ nationality: v })}
-              options={(["other", "algerian", "eu"] as Nationality[]).map((n) => [n, t.nat[n]])} />
-          </fieldset>
-        )}
-
-        {step === 2 && (
-          <fieldset>
-            <legend>{t.q2}</legend>
-            <Choice name={t.q2} value={profile.status} onChange={(v) => set({ status: v })}
-              options={(Object.keys(STATUS_LABELS) as Status[]).map((s) => [s, STATUS_LABELS[s][lang]])} />
-          </fieldset>
-        )}
-
-        {step === 3 && (
-          <fieldset>
-            <legend>{t.q3}</legend>
-            <span className="field-label">{t.housing}</span>
-            <Choice name={t.housing} value={profile.housing} onChange={(v) => set({ housing: v })}
-              options={(Object.keys(t.h) as Housing[]).map((h) => [h, t.h[h]])} />
-            <span className="field-label">{t.bank}</span>
-            <Choice name={t.bank} value={profile.hasBank ? "yes" : "no"} onChange={(v) => set({ hasBank: v === "yes" })}
-              options={[["yes", t.yes], ["no", t.no]]} />
-          </fieldset>
-        )}
-
-        {step === 4 && (
-          <fieldset>
-            <legend>{t.q4}</legend>
-            {!settled && (
-              <label>{t.arrival}<input type="date" value={profile.arrivalDate} onChange={(e) => set({ arrivalDate: e.target.value || today })} /></label>
+        <Card>
+          <CardHeader>
+            <CardTitle>{step === 1 ? t.q1 : step === 2 ? t.q2 : step === 3 ? t.q3 : t.q4}</CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {step === 1 && (
+              <>
+                <label className="flex flex-col gap-1 text-sm font-medium">{t.city}
+                  <select className={fieldCls} value={profile.city} onChange={(e) => set({ city: e.target.value as CityId })}>
+                    {CITY_IDS.map((id) => <option key={id} value={id}>{id === "other" ? (lang === "fr" ? "Autre ville" : "Other city") : CITIES[id].name}</option>)}
+                  </select>
+                </label>
+                <span className="text-sm font-medium">{t.nationality}</span>
+                <Choice name={t.nationality} value={profile.nationality} onChange={(v) => set({ nationality: v })}
+                  options={(["other", "algerian", "eu"] as Nationality[]).map((n) => [n, t.nat[n]])} />
+              </>
             )}
-            {!eu && (
-              <label>{t.expiry}
-                <input type="date" value={profile.permitExpiry ?? ""} onChange={(e) => set({ permitExpiry: e.target.value || undefined })} />
-                <small className="hint">{t.expiryHint}</small>
-              </label>
-            )}
-            {(eu || profile.status === "vls-ts-student" || profile.status === "student-renewal") && (
-              <label className="check"><input type="checkbox" checked={profile.crousScholarship} onChange={(e) => set({ crousScholarship: e.target.checked })} />{t.sch}</label>
-            )}
-          </fieldset>
-        )}
 
-        <div className="actions">
-          {idx > 0 && <button className="btn secondary" onClick={() => go(-1)}>{t.back}</button>}
+            {step === 2 && (
+              <Choice name={t.q2} value={profile.status} onChange={(v) => set({ status: v })}
+                options={(Object.keys(STATUS_LABELS) as Status[]).map((st) => [st, STATUS_LABELS[st][lang]])} />
+            )}
+
+            {step === 3 && (
+              <>
+                <span className="text-sm font-medium">{t.housing}</span>
+                <Choice name={t.housing} value={profile.housing} onChange={(v) => set({ housing: v })}
+                  options={(Object.keys(t.h) as Housing[]).map((h) => [h, t.h[h]])} />
+                <span className="text-sm font-medium">{t.bank}</span>
+                <Choice name={t.bank} value={profile.hasBank ? "yes" : "no"} onChange={(v) => set({ hasBank: v === "yes" })}
+                  options={[["yes", t.yes], ["no", t.no]]} />
+              </>
+            )}
+
+            {step === 4 && (
+              <>
+                {!settled && (
+                  <label className="flex flex-col gap-1 text-sm font-medium">{t.arrival}
+                    <input className={fieldCls} type="date" value={profile.arrivalDate} onChange={(e) => set({ arrivalDate: e.target.value || today })} />
+                  </label>
+                )}
+                {!eu && (
+                  <label className="flex flex-col gap-1 text-sm font-medium">{t.expiry}
+                    <input className={fieldCls} type="date" value={profile.permitExpiry ?? ""} onChange={(e) => set({ permitExpiry: e.target.value || undefined })} />
+                    <span className="text-xs font-normal text-muted-foreground">{t.expiryHint}</span>
+                  </label>
+                )}
+                {(eu || profile.status === "vls-ts-student" || profile.status === "student-renewal") && (
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={profile.crousScholarship} onCheckedChange={(c) => set({ crousScholarship: c === true })} />
+                    {t.sch}
+                  </label>
+                )}
+              </>
+            )}
+          </CardContent>
+        </Card>
+
+        <div className="flex gap-2">
+          {idx > 0 && <Button variant="outline" size="lg" className="h-11 flex-1" onClick={() => go(-1)}>{t.back}</Button>}
           {idx < steps.length - 1
-            ? <button className="btn primary" onClick={() => go(1)}>{t.next}</button>
-            : <button className="btn primary" onClick={finishSetup}>{t.build}</button>}
+            ? <Button size="lg" className="h-11 flex-1" onClick={() => go(1)}>{t.next}</Button>
+            : <Button size="lg" className="h-11 flex-1" onClick={finishSetup}>{t.build}</Button>}
         </div>
       </div>
     );
@@ -318,94 +351,113 @@ export default function TimelinePage() {
     t.h[profile.housing],
   ].join(" · ");
 
+  const statusBadge = (isDone: boolean, locked: boolean, late: boolean, urgent?: boolean) => {
+    if (isDone) return <Badge variant="secondary">✓ {t.badge.done}</Badge>;
+    if (locked) return <Badge variant="outline">🔒 {t.badge.locked}</Badge>;
+    if (late) return <Badge variant="destructive">⚠️ {t.overdue}</Badge>;
+    if (urgent) return <Badge>{t.badge.urgent}</Badge>;
+    return <Badge variant="outline">{t.badge.todo}</Badge>;
+  };
+
   const renderTask = (task: Task) => {
     const isDone = doneSet.has(task.id);
     const locked = !isDone && isLocked(task, doneSet);
     const late = !isDone && (task.hardDeadline ?? task.due) < today;
     const docDone = task.documents.filter((d) => docs[`${task.id}:${d.id}`]).length;
     return (
-      <div key={task.id} className={`task${task.urgent ? " urgent" : ""}${isDone ? " done" : ""}${locked ? " locked" : ""}`}>
-        <label className="task-head">
-          <input type="checkbox" checked={isDone} disabled={locked} onChange={(e) => toggle(task.id, e.target.checked)} />
-          <span className="box" aria-hidden />
-          <span>
-            <span className="date">
+      <Card key={task.id} size="sm" className={cn(locked && "bg-muted/50 opacity-60", isDone && "opacity-70")}>
+        <CardContent className="flex items-start gap-3">
+          <Checkbox
+            className="mt-0.5 size-5"
+            checked={isDone}
+            disabled={locked}
+            onCheckedChange={(c) => toggle(task.id, c === true)}
+            aria-label={task.title[lang]}
+          />
+          <div className="flex min-w-0 flex-1 flex-col gap-1">
+            <div className="flex items-start justify-between gap-2">
+              <span className={cn("font-medium leading-snug", isDone && "line-through")}>{task.title[lang]}</span>
+              <span className="shrink-0">{statusBadge(isDone, locked, late, task.urgent)}</span>
+            </div>
+            <p className="text-xs text-muted-foreground">
               {t.recommended} {niceDate(task.due, lang)}
-              {task.hardDeadline && <> · <span className="deadline">{t.deadline}: {niceDate(task.hardDeadline, lang)}</span></>}
-              {late && <> · <span className="deadline">⚠️ {t.overdue}</span></>}
-            </span>
-            <strong className="task-title">{task.title[lang]}</strong>
-          </span>
-        </label>
-        {locked && (
-          <p className="locked-note">{t.locked} {task.dependencies.filter((d) => !doneSet.has(d)).map((d) => byId.get(d)?.title[lang]).join(", ")}</p>
-        )}
-        <p className="task-detail">{task.detail[lang]}</p>
-        {task.documents.length > 0 && (
-          <details className="docs">
-            <summary>📄 {t.docs} ({docDone}/{task.documents.length})</summary>
-            <ul>
-              {task.documents.map((d) => {
-                const key = `${task.id}:${d.id}`;
-                return (
-                  <li key={key}>
-                    <label className="check">
-                      <input type="checkbox" checked={!!docs[key]} onChange={(e) => setDocs((s) => ({ ...s, [key]: e.target.checked }))} />
-                      <span className="box" aria-hidden />
-                      {d.label[lang]}
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </details>
-        )}
-        <div className="task-links">
-          <a className="src" href={task.link} target="_blank" rel="noopener noreferrer">{t.official}: {domain(task.link)}</a>
-          {!isDone && (
-            <span className="no-print">
-              <a href={googleCalendarUrl(task, lang)} target="_blank" rel="noopener noreferrer">+ {t.google}</a>
-              <a href={calUrl(task.id)}>+ {t.ics}</a>
-            </span>
-          )}
-        </div>
-      </div>
+              {task.hardDeadline && <> · <span className="font-medium text-destructive">{t.deadline}: {niceDate(task.hardDeadline, lang)}</span></>}
+            </p>
+            {locked && (
+              <p className="text-xs text-muted-foreground">{t.locked} {task.dependencies.filter((d) => !doneSet.has(d)).map((d) => byId.get(d)?.title[lang]).join(", ")}</p>
+            )}
+            <p className="text-sm text-muted-foreground">{task.detail[lang]}</p>
+            {task.documents.length > 0 && (
+              <Collapsible className="no-print">
+                <CollapsibleTrigger className="group flex min-h-8 items-center gap-1 text-sm font-medium">
+                  📄 {t.docs} ({docDone}/{task.documents.length})
+                  <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[panel-open]:rotate-180" />
+                </CollapsibleTrigger>
+                <CollapsibleContent>
+                  <ul className="flex flex-col gap-2 py-1">
+                    {task.documents.map((d) => {
+                      const key = `${task.id}:${d.id}`;
+                      return (
+                        <li key={key}>
+                          <label className="flex items-start gap-2 text-sm">
+                            <Checkbox className="mt-0.5" checked={!!docs[key]} onCheckedChange={(c) => setDocs((s) => ({ ...s, [key]: c === true }))} />
+                            <span className={cn(docs[key] && "text-muted-foreground line-through")}>{d.label[lang]}</span>
+                          </label>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </CollapsibleContent>
+              </Collapsible>
+            )}
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+              <a className="src underline underline-offset-2" href={task.link} target="_blank" rel="noopener noreferrer">{t.official}: {domain(task.link)}</a>
+              {!isDone && (
+                <span className="no-print flex flex-wrap gap-x-4 gap-y-1">
+                  <a className="text-muted-foreground underline underline-offset-2" href={googleCalendarUrl(task, lang)} target="_blank" rel="noopener noreferrer">+ {t.google}</a>
+                  <a className="text-muted-foreground underline underline-offset-2" href={calUrl(task.id)}>+ {t.ics}</a>
+                </span>
+              )}
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     );
   };
 
   return (
-    <div className="checklist">
-      <div className="row" style={{ justifyContent: "space-between" }}>
-        <h1>{t.title}</h1>
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between gap-2">
+        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
         {langSelect}
       </div>
-      <p className="summary">{summary}</p>
-      <p className="sub no-print">
-        {loaded && <span className="saved">{t.saved}</span>}{" "}
-        <button className="linkish" onClick={() => { setStep(1); setOnboarded(false); }}>{t.edit}</button>
+      <p className="text-sm text-muted-foreground">{summary}</p>
+      <p className="no-print flex flex-wrap items-center gap-3 text-sm">
+        {loaded && <span className="font-medium text-green-700 dark:text-green-400">{t.saved}</span>}
+        <Button variant="link" className="h-auto p-0" onClick={() => { setStep(1); setOnboarded(false); }}>{t.edit}</Button>
       </p>
 
-      <div className="actions no-print">
-        <a className="primary btn" href={calUrl()}>{t.calAll}</a>
-        <button className="btn secondary" onClick={shareLink}>{t.share}</button>
-        <button className="btn secondary" onClick={() => window.print()}>{t.pdf}</button>
+      <div className="no-print grid gap-2 sm:grid-cols-3">
+        <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11")} href={calUrl()}>{t.calAll}</a>
+        <Button variant="outline" size="lg" className="h-11" onClick={shareLink}>{t.share}</Button>
+        <Button variant="outline" size="lg" className="h-11" onClick={() => window.print()}>{t.pdf}</Button>
       </div>
-      <p className="hint no-print">{t.calHint}</p>
-      {notice && <p className="notice no-print">{notice}</p>}
+      <p className="no-print text-xs text-muted-foreground">{t.calHint}</p>
+      {notice && <p className="no-print rounded-lg border border-border bg-muted px-3 py-2 text-sm break-all">{notice}</p>}
 
       <div className="no-print"><LocalGuide city={profile.city} lang={lang} /></div>
 
-      <h2>{t.todo} ({todo.length})</h2>
-      {todo.map(renderTask)}
+      <h2 className="mt-2 font-semibold">{t.todo} ({todo.length})</h2>
+      <div className="flex flex-col gap-2">{todo.map(renderTask)}</div>
 
       {finished.length > 0 && (
         <>
-          <h2>{t.doneTitle} ({finished.length})</h2>
-          {finished.map(renderTask)}
+          <h2 className="mt-2 font-semibold">{t.doneTitle} ({finished.length})</h2>
+          <div className="flex flex-col gap-2">{finished.map(renderTask)}</div>
         </>
       )}
 
-      <p className="print-only made">{t.made} {niceDate(today, lang)}</p>
+      <p className="print-only text-xs text-muted-foreground">{t.made} {niceDate(today, lang)}</p>
     </div>
   );
 }

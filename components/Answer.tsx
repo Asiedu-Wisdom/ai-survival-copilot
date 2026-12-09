@@ -1,4 +1,5 @@
 import { Markdown } from "./Markdown";
+import { Badge } from "@/components/ui/badge";
 
 // Domains we treat as official or institutional. Anything else is shown without the badge.
 const OFFICIAL = [
@@ -33,6 +34,10 @@ function parseSources(block: string) {
   return out;
 }
 
+function domainOf(url: string) {
+  try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
+}
+
 export function Answer({ text, streaming }: { text: string; streaming: boolean }) {
   const m = SPLIT.exec(text);
   const body = m ? text.slice(0, m.index) : text;
@@ -41,20 +46,23 @@ export function Answer({ text, streaming }: { text: string; streaming: boolean }
     <>
       <Markdown text={body} />
       {sources.length > 0 && (
-        <div className="sources">
-          <div className="sources-title">📚 Sources</div>
-          <ul>
-            {sources.map((s) => (
-              <li key={s.url}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a>
-                {isOfficial(s.url) ? <span className="badge ok">✓ official</span> : <span className="badge">check</span>}
-              </li>
-            ))}
-          </ul>
+        <div className="mt-1 flex flex-wrap gap-1.5" aria-label="Sources">
+          {sources.map((s) => (
+            <Badge
+              key={s.url}
+              variant={isOfficial(s.url) ? "secondary" : "outline"}
+              render={<a href={s.url} target="_blank" rel="noopener noreferrer" title={s.label} />}
+            >
+              {isOfficial(s.url) ? "✓ " : ""}Source: {domainOf(s.url)}
+            </Badge>
+          ))}
         </div>
       )}
       {!streaming && !m && body.trim() && (
-        <p className="hint">No source given for this answer. Please check <a href="https://www.service-public.gouv.fr" target="_blank" rel="noopener noreferrer">service-public.gouv.fr</a>.</p>
+        <p className="text-xs text-muted-foreground">
+          No source given for this answer. Please check{" "}
+          <a className="underline" href="https://www.service-public.gouv.fr" target="_blank" rel="noopener noreferrer">service-public.gouv.fr</a>.
+        </p>
       )}
     </>
   );

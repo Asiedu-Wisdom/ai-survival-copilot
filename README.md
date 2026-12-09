@@ -57,3 +57,7 @@ docs/                   interview script and WhatsApp posts for user research
 npm test         # timeline rules
 npm run typecheck
 ```
+
+## UI components
+
+The interface uses [shadcn/ui](https://ui.shadcn.com) (Tailwind CSS v4, `components/ui/`). Add more with `npx shadcn@latest add <component>`. `components/ui/shimmer.tsx` is a small local component (not in the shadcn registry) for loading text; the `shimmer-border` class in `app/globals.css` animates a field's border.
