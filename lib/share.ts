@@ -1,6 +1,7 @@
 // Encodes the checklist state into a short URL-safe string, so it can live in a link
 // (bookmark, WhatsApp, other device) and be read by the calendar route. No server storage.
-import type { Housing, Profile } from "./timeline";
+import type { Housing, Nationality, Profile, Status } from "./timeline.ts";
+import { CITY_IDS, type CityId } from "./cities.ts";
 
 export interface SavedState {
   profile: Profile;
@@ -8,7 +9,9 @@ export interface SavedState {
   lang: "en" | "fr";
 }
 
-const HOUSING: Housing[] = ["crous", "private", "hosted", "none"];
+const HOUSING: Housing[] = ["crous", "private", "homestay", "none"];
+const NATIONALITY: Nationality[] = ["eu", "algerian", "other"];
+const STATUS: Status[] = ["vls-ts-student", "student-renewal", "aps", "talent", "other"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function toB64Url(s: string): string {
@@ -21,29 +24,55 @@ function fromB64Url(s: string): string {
   const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
+const pick = <T,>(list: T[], i: unknown, fallback: T): T => (typeof i === "number" && list[i] !== undefined ? list[i] : fallback);
+const doneList = (d: unknown) => (Array.isArray(d) ? d.filter((x): x is string => typeof x === "string").slice(0, 50) : []);
 
 export function encodeState(s: SavedState): string {
   const p = s.profile;
-  // compact positional form: [arrival, expiry, flags, housing, done, lang]
-  const flags = (p.euCitizen ? 1 : 0) | (p.algerian ? 2 : 0) | (p.crousScholarship ? 4 : 0);
-  return toB64Url(JSON.stringify([p.arrivalDate, p.permitExpiry ?? "", flags, HOUSING.indexOf(p.housing), s.done, s.lang]));
+  const flags = (p.hasBank ? 1 : 0) | (p.crousScholarship ? 2 : 0);
+  return toB64Url(
+    JSON.stringify([3, p.arrivalDate, p.permitExpiry ?? "", flags, HOUSING.indexOf(p.housing), NATIONALITY.indexOf(p.nationality), STATUS.indexOf(p.status), CITY_IDS.indexOf(p.city), s.done, s.lang]),
+  );
 }
 
 export function decodeState(raw: string | null | undefined): SavedState | null {
   if (!raw || raw.length > 2000) return null;
   try {
-    const [arrival, expiry, flags, housing, done, lang] = JSON.parse(fromB64Url(raw));
+    const a = JSON.parse(fromB64Url(raw));
+    if (!Array.isArray(a)) return null;
+    if (a[0] === 3) {
+      const [, arrival, expiry, flags, housing, nat, status, city, done, lang] = a;
+      if (typeof arrival !== "string" || !DATE.test(arrival)) return null;
+      return {
+        profile: {
+          arrivalDate: arrival,
+          permitExpiry: typeof expiry === "string" && DATE.test(expiry) ? expiry : undefined,
+          hasBank: !!(flags & 1),
+          crousScholarship: !!(flags & 2),
+          housing: pick(HOUSING, housing, "crous"),
+          nationality: pick(NATIONALITY, nat, "other"),
+          status: pick(STATUS, status, "vls-ts-student"),
+          city: pick<CityId>(CITY_IDS, city, "other"),
+        },
+        done: doneList(done),
+        lang: lang === "fr" ? "fr" : "en",
+      };
+    }
+    // Links made before the onboarding form: [arrival, expiry, flags(eu=1, algerian=2, scholarship=4), housing, done, lang]
+    const [arrival, expiry, flags, housing, done, lang] = a;
     if (typeof arrival !== "string" || !DATE.test(arrival)) return null;
     return {
       profile: {
         arrivalDate: arrival,
         permitExpiry: typeof expiry === "string" && DATE.test(expiry) ? expiry : undefined,
-        euCitizen: !!(flags & 1),
-        algerian: !!(flags & 2),
+        nationality: flags & 1 ? "eu" : flags & 2 ? "algerian" : "other",
+        status: "vls-ts-student",
         crousScholarship: !!(flags & 4),
-        housing: HOUSING[housing] ?? "crous",
+        housing: pick(HOUSING, housing, "crous"),
+        hasBank: false,
+        city: "lille",
       },
-      done: Array.isArray(done) ? done.filter((d): d is string => typeof d === "string").slice(0, 50) : [],
+      done: doneList(done),
       lang: lang === "fr" ? "fr" : "en",
     };
   } catch {

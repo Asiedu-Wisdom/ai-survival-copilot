@@ -70,3 +70,56 @@ button.primary:disabled { opacity:.5; cursor:default; }
   .task-links a { color:#000; text-decoration:none; }
   .task-links a.src::after { content:" (" attr(href) ")"; font-size:9pt; color:#444; word-break:break-all; }
 }
+
+/* v3: header, city, wizard, gating, docs, sources, scam */
+.top { flex-direction:column; align-items:stretch; }
+.top-row { display:flex; justify-content:space-between; align-items:center; gap:8px; }
+.top nav { flex-wrap:wrap; gap:6px 16px; font-size:15px; }
+.city-select { display:flex; align-items:center; gap:4px; }
+.city-select select { padding:6px 8px; max-width:200px; }
+.summary { color:var(--muted); margin:0 0 4px; }
+.linkish { background:none; border:0; color:var(--accent); font:inherit; cursor:pointer; padding:0; text-decoration:underline; }
+.wizard fieldset { border:1px solid var(--line); background:var(--card); border-radius:12px; padding:16px; margin:0 0 16px; display:flex; flex-direction:column; gap:10px; }
+.wizard legend { font-weight:700; padding:0 6px; }
+.wizard label { display:flex; flex-direction:column; gap:4px; font-size:14px; }
+.wizard label.check { flex-direction:row; align-items:center; gap:8px; }
+.field-label { font-size:14px; margin-top:4px; }
+.choices { display:flex; flex-direction:column; gap:8px; }
+.choice { text-align:left; min-height:44px; padding:10px 14px; border:1.5px solid var(--line); background:#fff; border-radius:10px; font:inherit; cursor:pointer; }
+.choice.on { border-color:var(--accent); background:#e8edff; font-weight:600; }
+.progress { height:6px; background:var(--line); border-radius:99px; overflow:hidden; }
+.progress div { height:100%; background:var(--accent); transition:width .2s; }
+.task.locked { opacity:.55; background:#f2f2f6; }
+.task.locked .task-head { cursor:not-allowed; }
+.locked-note { margin:4px 0 0 32px; font-size:13px; color:#6b4e00; }
+.docs { margin:4px 0 6px 32px; font-size:14px; }
+.docs summary { cursor:pointer; color:var(--accent); min-height:32px; display:flex; align-items:center; }
+.docs ul { list-style:none; padding:0; margin:6px 0; display:flex; flex-direction:column; gap:6px; }
+.docs label.check { display:flex; gap:8px; align-items:flex-start; cursor:pointer; }
+.docs input { width:20px; height:20px; flex:none; accent-color:var(--accent); }
+.docs .box { display:none; }
+.local-guide { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:10px 14px; margin:12px 0; font-size:14px; }
+.local-guide summary { cursor:pointer; font-weight:600; }
+.local-guide ul { padding-left:18px; margin:8px 0; }
+.searching { display:flex; gap:10px; align-items:center; color:var(--muted); }
+.spinner { width:18px; height:18px; border:3px solid var(--line); border-top-color:var(--accent); border-radius:50%; animation:spin 0.9s linear infinite; flex:none; }
+@keyframes spin { to { transform:rotate(360deg); } }
+.sources { margin-top:10px; border-top:1px solid var(--line); padding-top:8px; font-size:14px; }
+.sources-title { font-weight:700; margin-bottom:4px; }
+.sources ul { margin:0; padding-left:18px; }
+.sources li { margin:2px 0; }
+.badge { font-size:11px; border-radius:99px; padding:1px 7px; margin-left:6px; background:#eee; color:#555; }
+.badge.ok { background:#e7f6ec; color:#1a7f37; }
+.sub-inline { font-size:1rem; font-weight:400; color:var(--muted); }
+.scam-input { width:100%; min-height:160px; margin-bottom:8px; }
+.scam-result { background:var(--card); border:1px solid var(--line); border-left:6px solid #1a7f37; border-radius:12px; padding:14px 16px; margin-top:14px; }
+.scam-result.risk-medium { border-left-color:#c77700; }
+.scam-result.risk-high { border-left-color:var(--warn); }
+.risk-head { display:flex; gap:12px; align-items:flex-start; }
+.risk-icon { font-size:2rem; line-height:1; }
+.risk-label { font-weight:800; font-size:1.2rem; }
+.risk-high .risk-label { color:var(--warn); } .risk-medium .risk-label { color:#c77700; } .risk-low .risk-label { color:#1a7f37; }
+.scam-result h3 { font-size:1rem; margin:14px 0 6px; }
+.flags li { margin-bottom:8px; }
+.disclaimer { font-size:13px; color:var(--muted); border-top:1px solid var(--line); padding-top:8px; margin-top:12px; }
+@media print { .local-guide, .docs { display:none; } .task.locked { opacity:1; background:#fff; } .locked-note { display:none; } .summary { display:block; } }

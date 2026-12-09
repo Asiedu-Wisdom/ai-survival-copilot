@@ -3,7 +3,10 @@
 A free web app that helps new international students in France (especially from Africa and English-speaking countries) get through the admin maze: visa validation, CVEC, bank account, health insurance, CAF, titre de séjour renewal, housing scams. First local focus: **Lille and Roubaix**.
 
 - **Ask** (`/`): chat in English or French. Answers come with ordered steps, documents, official links and scam warnings, grounded only in the [`knowledge/`](knowledge/) base.
-- **My checklist** (`/timeline`): a personal to-do list with deadlines from your arrival date and situation, exportable to your phone calendar (.ics). Runs fully in the browser, no AI cost.
+- **Ask** answers end with a **Sources** list (official links get a ✓ badge). If a rule isn't in the knowledge base, the AI says "I don't know this for sure" and links the official page.
+- **Checklist** (`/timeline`): a 4-step onboarding (city, nationality, visa/permit type, housing, bank, dates) builds a branched to-do list. Tasks unlock in order (e.g. CAF needs a bank account and a validated visa), each task has a required-documents tracker, and everything is saved on the device and in a shareable link. Calendar export works on iPhone and Google Calendar. No AI cost.
+- **Scam Checker** (`/scam`): paste a landlord message or listing, get a Low/Medium/High risk score with the red flags quoted. A keyword scan runs too, so it still works if the AI is down.
+- **City selector** (Lille, Paris, Lyon, Marseille, Toulouse, other): local préfecture, Crous, CAF, transport and rent-cap info, injected into the AI prompt and the checklist. Data lives in `lib/cities.ts`; only add facts you can source.
 
 > Practical guidance, not legal advice. Every answer points to the official source.
 

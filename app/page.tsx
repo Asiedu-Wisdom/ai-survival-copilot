@@ -1,14 +1,16 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Markdown } from "@/components/Markdown";
+import { Answer } from "@/components/Answer";
+import { useCity } from "@/lib/useCity";
+import { CITIES } from "@/lib/cities";
 
 type Turn = { role: "user" | "assistant"; content: string };
 
 const EXAMPLES = [
-  "I just arrived in Lille with a Ghanaian passport. No French bank account yet, and I want CAF. What do I do first?",
+  "I just arrived with a Ghanaian passport. No French bank account yet, and I want CAF. What do I do first?",
   "My titre de séjour expires in 6 weeks and I haven't applied. What should I do?",
-  "A landlord in Roubaix wants a deposit by Western Union before I visit. Is this a scam?",
+  "A landlord wants a deposit by Western Union before I visit. Is this a scam?",
   "Je viens d'arriver, comment valider mon visa VLS-TS ?",
   "Can I work as a student? How many hours?",
 ];
@@ -18,6 +20,7 @@ export default function ChatPage() {
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
+  const [city] = useCity();
 
   async function send(text: string) {
     const q = text.trim();
@@ -30,7 +33,7 @@ export default function ChatPage() {
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history }),
+        body: JSON.stringify({ messages: history, city }),
       });
       if (!res.ok || !res.body) {
         const msg = await res.text();
@@ -58,7 +61,8 @@ export default function ChatPage() {
     <>
       <h1>Your first months in France, step by step</h1>
       <p className="sub">
-        Ask in English or French: visa validation, CVEC, bank, CAF, Ameli, titre de séjour, housing scams. Local details for Lille and Roubaix.
+        Ask in English or French: visa validation, CVEC, bank, CAF, Ameli, titre de séjour, housing scams. Every answer lists its official sources.
+        {city !== "other" && <> Local details for <strong>{CITIES[city].name}</strong>.</>}
         <br />
         Posez vos questions en français ou en anglais. Don&apos;t share passport numbers or bank details here.
       </p>
@@ -78,7 +82,20 @@ export default function ChatPage() {
           t.role === "user" ? (
             <div key={i} className="msg user">{t.content}</div>
           ) : (
-            <div key={i} className="msg">{t.content ? <Markdown text={t.content} /> : <em>Thinking… / Je réfléchis…</em>}</div>
+            <div key={i} className="msg">
+              {t.content ? (
+                <Answer text={t.content} streaming={busy && i === turns.length - 1} />
+              ) : (
+                <div className="searching">
+                  <span className="spinner" aria-hidden />
+                  <span>
+                    Checking official French administration sources (service-public.fr, caf.fr, ameli.fr…)
+                    <br />
+                    <small>Vérification des sources officielles de l&apos;administration française…</small>
+                  </span>
+                </div>
+              )}
+            </div>
           ),
         )}
         <div ref={endRef} />

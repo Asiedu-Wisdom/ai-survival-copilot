@@ -1,5 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { SYSTEM_PROMPT } from "@/lib/prompt";
+import { SYSTEM_PROMPT, sourcesFallback } from "@/lib/prompt";
+import { cityPromptBlock, isCityId } from "@/lib/cities";
 import { allow } from "@/lib/rateLimit";
 
 export const runtime = "nodejs";
@@ -19,8 +20,10 @@ export async function POST(req: Request) {
   }
 
   let turns: ChatTurn[];
+  let city: Parameters<typeof cityPromptBlock>[0] = "other";
   try {
     const body = await req.json();
+    if (isCityId(body.city)) city = body.city;
     turns = (body.messages as ChatTurn[])
       .filter((m) => (m.role === "user" || m.role === "assistant") && typeof m.content === "string" && m.content.trim())
       .slice(-MAX_TURNS)
@@ -38,20 +41,29 @@ export async function POST(req: Request) {
     // If the model declines for policy reasons, the API retries on a default fallback model.
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
-    system: [{ type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } }],
+    system: [
+      { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
+      { type: "text", text: `<local_city_facts>\n${cityPromptBlock(city)}\n</local_city_facts>` },
+    ],
     messages: turns,
   });
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
+      let answer = "";
       try {
         for await (const event of stream) {
           if (event.type === "content_block_delta" && event.delta.type === "text_delta") {
+            answer += event.delta.text;
             controller.enqueue(encoder.encode(event.delta.text));
           }
         }
         const final = await stream.finalMessage();
+        if (final.stop_reason === "end_turn") {
+          const extra = sourcesFallback(answer);
+          if (extra) controller.enqueue(encoder.encode(extra));
+        }
         if (final.stop_reason === "refusal") {
           controller.enqueue(encoder.encode("\n\nSorry, I can't help with that request. / Désolé, je ne peux pas répondre à cette demande."));
         } else if (final.stop_reason === "max_tokens") {
