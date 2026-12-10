@@ -1,149 +1,259 @@
-"use client";
+import Link from "next/link";
+import { ArrowRightIcon, ArrowUpRightIcon, ShieldAlertIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { Reveal } from "@/components/Reveal";
+import {
+  ASK_EXAMPLES, FIGURES_CHECKED, OFFICIAL_SOURCES, SCAMS, STATS, STEPS,
+} from "@/components/landing/content";
+import { cn } from "@/lib/utils";
 
-import { useRef, useState } from "react";
-import { Answer } from "@/components/Answer";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Skeleton } from "@/components/ui/skeleton";
-import { Shimmer } from "@/components/ui/shimmer";
-import { Message, MessageContent, MessageGroup } from "@/components/ui/message";
-import { Bubble, BubbleContent } from "@/components/ui/bubble";
-import { useCity } from "@/lib/useCity";
-import { CITIES } from "@/lib/cities";
+const pad = "px-[max(1rem,env(safe-area-inset-left))]";
+const eyebrow = "text-xs font-semibold tracking-widest uppercase";
+const display = "font-display uppercase leading-[0.92] tracking-tight";
+const card = "rounded-2xl border border-border bg-card p-6 transition duration-300 hover:-translate-y-1 hover:shadow-xl motion-reduce:transition-none motion-reduce:hover:translate-y-0";
+const cta = cn(buttonVariants({ size: "lg" }), "h-12 px-6 text-base font-semibold");
+const two = (n: number) => String(n + 1).padStart(2, "0");
 
-type Turn = { role: "user" | "assistant"; content: string };
-
-const EXAMPLES = [
-  "I just arrived with a Ghanaian passport. No French bank account yet, and I want CAF. What do I do first?",
-  "My titre de séjour expires in 6 weeks and I haven't applied. What should I do?",
-  "A landlord wants a deposit by Western Union before I visit. Is this a scam?",
-  "Je viens d'arriver, comment valider mon visa VLS-TS ?",
-  "Can I work as a student? How many hours?",
-];
-
-export default function ChatPage() {
-  const [turns, setTurns] = useState<Turn[]>([]);
-  const [input, setInput] = useState("");
-  const [busy, setBusy] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
-  const [city] = useCity();
-
-  async function send(text: string) {
-    const q = text.trim();
-    if (!q || busy) return;
-    const history: Turn[] = [...turns, { role: "user", content: q }];
-    setTurns([...history, { role: "assistant", content: "" }]);
-    setInput("");
-    setBusy(true);
-    try {
-      const res = await fetch("/api/chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ messages: history, city }),
-      });
-      if (!res.ok || !res.body) {
-        const msg = await res.text();
-        setTurns([...history, { role: "assistant", content: msg || "Error, please retry." }]);
-        return;
-      }
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder();
-      let answer = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        answer += decoder.decode(value, { stream: true });
-        setTurns([...history, { role: "assistant", content: answer }]);
-        endRef.current?.scrollIntoView({ block: "end" });
-      }
-    } catch {
-      setTurns([...history, { role: "assistant", content: "Network error, please retry. / Erreur réseau, réessayez." }]);
-    } finally {
-      setBusy(false);
-    }
-  }
-
+function SectionHead({ num, kicker, title }: { num: string; kicker: string; title: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Your first months in France, step by step</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Ask in English or French: visa validation, CVEC, bank, CAF, Ameli, titre de séjour, housing scams. Every answer lists its official sources.
-          {city !== "other" && <> Local details for <strong className="text-foreground">{CITIES[city].name}</strong>.</>}
-          <br />
-          Posez vos questions en français ou en anglais. Don&apos;t share passport numbers or bank details here.
-        </p>
-      </div>
+    <Reveal className="mb-10 flex flex-col gap-3 md:mb-14">
+      <p className={cn(eyebrow, "text-brand")}>{num} — {kicker}</p>
+      <h2 className={cn(display, "text-5xl sm:text-6xl lg:text-7xl")}>{title}</h2>
+    </Reveal>
+  );
+}
 
-      {turns.length === 0 && (
-        <div className="flex flex-wrap gap-2">
-          {EXAMPLES.map((e) => (
-            <Button key={e} variant="outline" className="h-auto max-w-full py-2 text-left whitespace-normal" onClick={() => send(e)}>
-              {e}
-            </Button>
-          ))}
-        </div>
-      )}
-
-      <MessageGroup className="gap-4">
-        {turns.map((t, i) =>
-          t.role === "user" ? (
-            <Message key={i} align="end">
-              <MessageContent>
-                <Bubble align="end">
-                  <BubbleContent className="whitespace-pre-wrap">{t.content}</BubbleContent>
-                </Bubble>
-              </MessageContent>
-            </Message>
-          ) : (
-            <Message key={i} align="start">
-              <MessageContent>
-                <Bubble align="start" variant="ghost">
-                  <BubbleContent className="w-full">
-                    {t.content ? (
-                      <Answer text={t.content} streaming={busy && i === turns.length - 1} />
-                    ) : (
-                      <div className="flex flex-col gap-2" role="status">
-                        <Shimmer className="text-sm font-medium">Checking official French administration sources (service-public.fr, caf.fr, ameli.fr…)</Shimmer>
-                        <Shimmer className="text-xs">Vérification des sources officielles de l&apos;administration française…</Shimmer>
-                        <Skeleton className="h-4 w-11/12" />
-                        <Skeleton className="h-4 w-4/5" />
-                        <Skeleton className="h-4 w-2/3" />
-                      </div>
-                    )}
-                  </BubbleContent>
-                </Bubble>
-              </MessageContent>
-            </Message>
-          ),
-        )}
-        <div ref={endRef} />
-      </MessageGroup>
-
-      <form
-        className="sticky bottom-2 flex items-end gap-2 rounded-xl bg-background/95 p-1 backdrop-blur"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send(input);
-        }}
+export default function Landing() {
+  return (
+    <>
+      {/* ---------- 1. Hero ---------- */}
+      <section
+        className={cn("relative -mt-[calc(4rem+env(safe-area-inset-top))] flex min-h-svh items-end overflow-hidden bg-[#14193a] text-white", pad)}
+        aria-labelledby="hero-title"
       >
-        <Textarea
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              send(input);
-            }
-          }}
-          placeholder="Describe your situation… / Décrivez votre situation…"
-          maxLength={4000}
-          className="min-h-12 flex-1 text-base md:text-sm"
-        />
-        <Button type="submit" size="lg" className="h-12 px-4" disabled={busy || !input.trim()}>
-          {busy ? "…" : "Ask"}
-        </Button>
-      </form>
-    </div>
+        {/* Replace public/hero.jpg with a people-led photo of students. */}
+        <div aria-hidden className="absolute inset-0 bg-[url(/hero.jpg)] bg-cover bg-center" />
+        <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/30" />
+        <div className="relative mx-auto w-full max-w-6xl pt-32 pb-16 md:pb-24">
+          <Reveal>
+            <p className={cn(eyebrow, "mb-5 text-white/75")}>For international students in France</p>
+          </Reveal>
+          <Reveal index={1}>
+            <h1 id="hero-title" className={cn(display, "text-6xl sm:text-7xl md:text-8xl lg:text-9xl")}>
+              Survive France.
+              <br />
+              <span className="text-brand-light">Your first 90 days.</span>
+            </h1>
+          </Reveal>
+          <Reveal index={2}>
+            <p className="mt-6 max-w-xl text-lg text-white/85 md:text-xl">
+              Visa, CAF, bank, housing. Step by step, with official sources.
+            </p>
+          </Reveal>
+          <Reveal index={3} className="mt-8 flex flex-col gap-3 sm:flex-row">
+            <Link href="/timeline" className={cta}>
+              Build my checklist <ArrowRightIcon data-icon="inline-end" />
+            </Link>
+            <Link
+              href="/ask"
+              className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 border-white/40 px-6 text-base font-semibold text-white ring-1 ring-white/40 hover:bg-white/10 hover:text-white")}
+            >
+              Ask a question
+            </Link>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ---------- Trust strip ---------- */}
+      <section aria-label="Official sources we cite" className={cn("border-b border-border bg-muted/40 py-5", pad)}>
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center md:gap-6">
+          <p className={cn(eyebrow, "shrink-0 text-muted-foreground")}>Every answer cites</p>
+          <ul className="flex flex-wrap gap-2">
+            {OFFICIAL_SOURCES.map((s) => (
+              <li key={s.href}>
+                <a
+                  href={s.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center rounded-full border border-border bg-background px-4 text-sm font-medium transition-colors hover:border-brand hover:text-brand"
+                >
+                  {s.label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* ---------- 2. Steps ---------- */}
+      <section id="steps" className={cn("scroll-mt-20 py-20 md:py-28", pad)}>
+        <div className="mx-auto max-w-6xl">
+          <SectionHead num="01" kicker="Your first month" title={<>The 5 steps<br className="sm:hidden" /> that matter</>} />
+
+          {/* Desktop / tablet: cards */}
+          <ol className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-6">
+            {STEPS.map((s, i) => (
+              <Reveal as="li" key={s.task} index={i} className={cn(i < 2 ? "lg:col-span-3" : "lg:col-span-2")}>
+                <article className={cn(card, "flex h-full flex-col gap-3")}>
+                  <div className="flex items-baseline justify-between">
+                    <p className={cn(eyebrow, "text-muted-foreground")}>Step {two(i)}</p>
+                    <span aria-hidden className="font-display text-5xl leading-none text-brand">{two(i)}</span>
+                  </div>
+                  <h3 className="text-xl font-semibold">{s.title}</h3>
+                  <p className="text-lg leading-snug font-bold">{s.slogan}</p>
+                  <p className="text-sm text-muted-foreground">{s.text}</p>
+                  <Link href={`/timeline?task=${s.task}`} className="mt-auto inline-flex min-h-11 items-center gap-1 pt-2 text-sm font-semibold text-brand hover:underline">
+                    Open in my checklist <ArrowRightIcon className="size-4" />
+                  </Link>
+                </article>
+              </Reveal>
+            ))}
+          </ol>
+
+          {/* Mobile: accordion */}
+          <Reveal className="md:hidden">
+            <Accordion className="rounded-2xl border border-border bg-card px-4">
+              {STEPS.map((s, i) => (
+                <AccordionItem key={s.task} value={s.task}>
+                  <AccordionTrigger>
+                    <span className="flex gap-4">
+                      <span aria-hidden className="w-10 shrink-0 font-display text-4xl leading-none text-brand">{two(i)}</span>
+                      <span className="flex flex-col gap-1">
+                        <span className={cn(eyebrow, "text-muted-foreground")}>Step {two(i)}</span>
+                        <span className="text-lg font-semibold">{s.title}</span>
+                        <span className="text-sm font-bold">{s.slogan}</span>
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="pl-14">
+                    <p className="text-sm text-muted-foreground">{s.text}</p>
+                    <Link href={`/timeline?task=${s.task}`} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-brand">
+                      Open in my checklist <ArrowRightIcon className="size-4" />
+                    </Link>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ---------- 3. Numbers ---------- */}
+      <section id="numbers" className={cn("scroll-mt-20 bg-muted/40 py-20 md:py-28", pad)}>
+        <div className="mx-auto max-w-6xl">
+          <SectionHead num="02" kicker="Know the numbers" title="Dates and fees" />
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {STATS.map((s, i) => (
+              <Reveal key={s.label} index={i}>
+                <div className={cn(card, "flex h-full flex-col gap-2")}>
+                  <p className={cn(eyebrow, "text-muted-foreground")}>{s.label}</p>
+                  <p className="font-display text-5xl leading-none whitespace-nowrap text-brand lg:text-4xl xl:text-5xl">{s.figure}</p>
+                  <p className="text-sm text-muted-foreground">{s.context}</p>
+                  <a href={s.source} target="_blank" rel="noopener noreferrer" className="mt-auto inline-flex min-h-11 items-center gap-1 text-xs font-medium underline underline-offset-2">
+                    Source <ArrowUpRightIcon className="size-3" />
+                  </a>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+          <p className="mt-6 text-xs text-muted-foreground">Figures checked on {FIGURES_CHECKED}. Amounts can change: the source link is the final word.</p>
+        </div>
+      </section>
+
+      {/* ---------- 4. Scams ---------- */}
+      <section id="scams" className={cn("scroll-mt-20 py-20 md:py-28", pad)}>
+        <div className="mx-auto max-w-6xl">
+          <SectionHead num="03" kicker="Protect your money" title={<>3 scams<br className="sm:hidden" /> to avoid</>} />
+
+          <div className="hidden gap-4 md:grid md:grid-cols-3">
+            {SCAMS.map((s, i) => (
+              <Reveal key={s.title} index={i}>
+                <article className={cn(card, "flex h-full flex-col gap-3")}>
+                  <ShieldAlertIcon aria-hidden className="size-8 text-destructive" />
+                  <h3 className="text-xl font-semibold">{s.title}</h3>
+                  <p className="text-lg leading-snug font-bold">{s.slogan}</p>
+                  <p className="text-sm text-muted-foreground">{s.text}</p>
+                  <Link href="/scam" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "mt-auto h-11 font-semibold")}>
+                    Check a listing
+                  </Link>
+                </article>
+              </Reveal>
+            ))}
+          </div>
+
+          <Reveal className="md:hidden">
+            <Accordion className="rounded-2xl border border-border bg-card px-4">
+              {SCAMS.map((s) => (
+                <AccordionItem key={s.title} value={s.title}>
+                  <AccordionTrigger>
+                    <span className="flex gap-4">
+                      <ShieldAlertIcon aria-hidden className="mt-1 size-6 shrink-0 text-destructive" />
+                      <span className="flex flex-col gap-1">
+                        <span className="text-lg font-semibold">{s.title}</span>
+                        <span className="text-sm font-bold">{s.slogan}</span>
+                      </span>
+                    </span>
+                  </AccordionTrigger>
+                  <AccordionContent className="flex flex-col gap-3 pl-10">
+                    <p className="text-sm text-muted-foreground">{s.text}</p>
+                    <Link href="/scam" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 font-semibold")}>
+                      Check a listing
+                    </Link>
+                  </AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* ---------- 5. Ask ---------- */}
+      <section id="ask" className={cn("scroll-mt-20 border-t border-border bg-muted/40 py-20 md:py-28", pad)}>
+        <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-2 lg:items-end">
+          <div>
+            <SectionHead num="04" kicker="English or français" title={<>Ask anything.<br />Get the source.</>} />
+            <Reveal className="-mt-4 flex flex-col gap-6">
+              <p className="max-w-lg text-lg text-muted-foreground">
+                Describe your situation in your own words. Every answer ends with the official links it relies on, and says so when it isn&apos;t sure.
+              </p>
+              <Link href="/ask" className={cn(cta, "self-start")}>
+                Ask a question <ArrowRightIcon data-icon="inline-end" />
+              </Link>
+            </Reveal>
+          </div>
+          <ul className="flex flex-col gap-3">
+            {ASK_EXAMPLES.map((q, i) => (
+              <Reveal as="li" key={q} index={i}>
+                <p className="rounded-2xl rounded-bl-sm border border-border bg-background px-5 py-4 text-base">“{q}”</p>
+              </Reveal>
+            ))}
+            <Reveal as="li" index={ASK_EXAMPLES.length}>
+              <p className="text-xs text-muted-foreground">Don&apos;t share passport numbers or bank details in your questions.</p>
+            </Reveal>
+          </ul>
+        </div>
+      </section>
+
+      {/* ---------- 6. Closing CTA ---------- */}
+      <section className={cn("bg-brand py-24 text-brand-foreground md:py-32", pad)}>
+        <Reveal className="mx-auto flex max-w-6xl flex-col gap-8">
+          <h2 className={cn(display, "text-6xl sm:text-7xl lg:text-9xl")}>
+            You&apos;re not
+            <br />
+            alone here.
+          </h2>
+          <p className="max-w-xl text-lg opacity-90">Every new student in France faces the same paperwork. Take it one step at a time.</p>
+          <div className="flex flex-col gap-3 sm:flex-row">
+            <Link href="/timeline" className={cn(buttonVariants({ size: "lg" }), "h-12 bg-white px-6 text-base font-semibold text-black hover:bg-white/90")}>
+              Start my checklist <ArrowRightIcon data-icon="inline-end" />
+            </Link>
+            <Link href="/ask" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 px-6 text-base font-semibold ring-1 ring-current hover:bg-white/10 hover:text-current")}>
+              Ask a question
+            </Link>
+          </div>
+        </Reveal>
+      </section>
+    </>
   );
 }

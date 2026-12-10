@@ -1,0 +1,110 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { MenuIcon } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { CitySelect } from "@/components/CitySelect";
+import { TOOLS } from "@/components/landing/content";
+import { cn } from "@/lib/utils";
+
+const ANCHORS = [
+  { href: "/#steps", label: "Steps" },
+  { href: "/#scams", label: "Scams" },
+  { href: "/#ask", label: "Ask" },
+];
+
+export function SiteHeader() {
+  const pathname = usePathname();
+  const landing = pathname === "/";
+  const [scrolled, setScrolled] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  // Over the hero the header is transparent with light text; elsewhere it's a frosted bar.
+  const overHero = landing && !scrolled && !open;
+
+  return (
+    <header
+      className={cn(
+        "no-print sticky top-0 z-40 pt-[env(safe-area-inset-top)] transition-colors duration-300",
+        overHero ? "bg-transparent text-white" : "border-b border-border bg-background/80 text-foreground backdrop-blur-md",
+      )}
+    >
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-[max(1rem,env(safe-area-inset-left))]">
+        <Link href="/" className="flex min-h-11 items-center gap-2 font-display text-xl tracking-wide uppercase">
+          <span aria-hidden className="inline-block size-3 rotate-45 bg-brand" />
+          Survival Copilot
+        </Link>
+
+        <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
+          {ANCHORS.map((a) => (
+            <Link
+              key={a.href}
+              href={a.href}
+              className={cn(
+                "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
+                overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {a.label}
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex items-center gap-2">
+          <Link href="/timeline" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 font-semibold")}>
+            Start
+          </Link>
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger
+              aria-label="Open menu"
+              className={cn(
+                "inline-flex size-11 items-center justify-center rounded-lg md:hidden",
+                overHero ? "text-white hover:bg-white/10" : "hover:bg-muted",
+              )}
+            >
+              <MenuIcon className="size-6" />
+            </SheetTrigger>
+            <SheetContent>
+              <SheetTitle className="font-display text-2xl uppercase">Menu</SheetTitle>
+              <nav aria-label="Menu" className="flex flex-col">
+                <p className="pt-2 pb-1 text-xs tracking-widest text-muted-foreground uppercase">On this page</p>
+                {ANCHORS.map((a) => (
+                  <Link key={a.href} href={a.href} onClick={() => setOpen(false)} className="flex min-h-11 items-center text-lg font-medium">
+                    {a.label}
+                  </Link>
+                ))}
+                <p className="pt-4 pb-1 text-xs tracking-widest text-muted-foreground uppercase">Tools</p>
+                {TOOLS.map((t) => (
+                  <Link
+                    key={t.href}
+                    href={t.href}
+                    onClick={() => setOpen(false)}
+                    className={cn("flex min-h-11 items-center text-lg font-medium", pathname === t.href && "text-brand")}
+                  >
+                    {t.label}
+                  </Link>
+                ))}
+              </nav>
+              <div className="mt-auto flex flex-col gap-3">
+                <CitySelect />
+                <Link href="/timeline" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "h-12 text-base font-semibold")}>
+                  Build my checklist
+                </Link>
+              </div>
+            </SheetContent>
+          </Sheet>
+        </div>
+      </div>
+    </header>
+  );
+}

@@ -198,6 +198,19 @@ export default function TimelinePage() {
     if (loaded) localStorage.setItem(DOCS_KEY, JSON.stringify(docs));
   }, [docs, loaded]);
 
+  // Landing-page links (/timeline?task=<id>) scroll to that task once the checklist is shown.
+  const [focusId, setFocusId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!loaded || !onboarded) return;
+    const id = new URLSearchParams(window.location.search).get("task");
+    const el = id && document.getElementById(`task-${id}`);
+    if (!el) return;
+    setFocusId(id);
+    el.scrollIntoView({ block: "center", behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    const t = setTimeout(() => setFocusId(null), 2500);
+    return () => clearTimeout(t);
+  }, [loaded, onboarded]);
+
   const tasks = useMemo(() => buildTimeline(profile), [profile]);
   const doneSet = useMemo(() => new Set(done), [done]);
   const todo = tasks.filter((x) => !doneSet.has(x.id));
@@ -365,7 +378,7 @@ export default function TimelinePage() {
     const late = !isDone && (task.hardDeadline ?? task.due) < today;
     const docDone = task.documents.filter((d) => docs[`${task.id}:${d.id}`]).length;
     return (
-      <Card key={task.id} size="sm" className={cn(locked && "bg-muted/50 opacity-60", isDone && "opacity-70")}>
+      <Card key={task.id} id={`task-${task.id}`} size="sm" className={cn("scroll-mt-24 transition-shadow", locked && "bg-muted/50 opacity-60", isDone && "opacity-70", focusId === task.id && "ring-2 ring-brand")}>
         <CardContent className="flex items-start gap-3">
           <Checkbox
             className="mt-0.5 size-5"
