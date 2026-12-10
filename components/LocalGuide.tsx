@@ -1,22 +1,23 @@
 "use client";
 
-import { ChevronDownIcon } from "lucide-react";
+import { ChevronDownIcon, MapPinIcon } from "lucide-react";
 import { CITIES, type CityId } from "@/lib/cities";
 import { Card, CardContent } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
-const linkCls = "underline underline-offset-2";
+// Inline links: vertical padding enlarges the tap area to 44px without breaking the sentence.
+const linkCls = "py-3.5 underline underline-offset-2";
 
 export function LocalGuide({ city, lang }: { city: CityId; lang: "en" | "fr" }) {
   const c = CITIES[city];
   const fr = lang === "fr";
-  const title = `📍 ${fr ? "Guide local" : "Local guide"}${city === "other" ? "" : `: ${c.name}`}`;
+  const title = `${fr ? "Guide local" : "Local guide"}${city === "other" ? "" : `: ${c.name}`}`;
   return (
-    <Card size="sm">
+    <Card size="sm" className="rounded-2xl">
       <CardContent>
-        <Collapsible defaultOpen={city !== "other"}>
-          <CollapsibleTrigger className="group flex w-full items-center justify-between gap-2 text-left font-medium">
-            {title}
+        <Collapsible>
+          <CollapsibleTrigger className="group flex min-h-11 w-full items-center justify-between gap-2 text-left font-medium">
+            <span className="flex items-center gap-2"><MapPinIcon aria-hidden className="size-4 text-brand" />{title}</span>
             <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[panel-open]:rotate-180" />
           </CollapsibleTrigger>
           <CollapsibleContent className="pt-2 text-sm">

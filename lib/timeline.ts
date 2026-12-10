@@ -153,7 +153,7 @@ export function buildTimeline(p: Profile): Task[] {
     add({
       id: "transport",
       due: fmt(addDays(start, 7)),
-      title: { en: `Get a transport pass (${city.transport.network})`, fr: `Prendre un abonnement transport (${city.transport.network})` },
+      title: { en: `Get a transport pass: ${city.transport.network}`, fr: `Prendre un abonnement transport : ${city.transport.network}` },
       detail: city.transport.studentPass,
       link: city.transport.url,
     });

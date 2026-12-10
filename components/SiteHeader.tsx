@@ -77,7 +77,7 @@ export function SiteHeader() {
             <SheetContent>
               <SheetTitle className="font-display text-2xl uppercase">Menu</SheetTitle>
               <nav aria-label="Menu" className="flex flex-col">
-                <p className="pt-2 pb-1 text-xs tracking-widest text-muted-foreground uppercase">On this page</p>
+                <p className="pt-2 pb-1 text-xs tracking-widest text-muted-foreground uppercase">{landing ? "On this page" : "Home page"}</p>
                 {ANCHORS.map((a) => (
                   <Link key={a.href} href={a.href} onClick={() => setOpen(false)} className="flex min-h-11 items-center text-lg font-medium">
                     {a.label}

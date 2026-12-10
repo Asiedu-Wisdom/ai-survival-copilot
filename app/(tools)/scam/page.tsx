@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ScaleIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldQuestionIcon, type LucideIcon } from "lucide-react";
+import { ToolHeading } from "@/components/ToolHeading";
 import { useCity } from "@/lib/useCity";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,17 +12,16 @@ import type { KeywordHit, Risk, ScamResult } from "@/lib/scam";
 
 type Response = ScamResult & { keywordHits: KeywordHit[]; ai: boolean; error?: string };
 
-const RISK_TEXT: Record<Risk, { en: string; fr: string; icon: string }> = {
-  high: { en: "High risk", fr: "Risque élevé", icon: "🚨" },
-  medium: { en: "Caution", fr: "Prudence", icon: "⚠️" },
-  low: { en: "Looks safe", fr: "Semble sûr", icon: "✅" },
+const RISK_TEXT: Record<Risk, { en: string; fr: string }> = {
+  high: { en: "High risk", fr: "Risque élevé" },
+  medium: { en: "Caution", fr: "Prudence" },
+  low: { en: "Looks safe", fr: "Semble sûr" },
 };
-// red = destructive (high), yellow = caution (medium), green = safe (low)
-const RISK_BADGE: Record<Risk, "destructive" | "outline"> = { high: "destructive", medium: "outline", low: "outline" };
-const RISK_EXTRA: Record<Risk, string> = {
-  high: "",
-  medium: "border-transparent bg-yellow-100 text-yellow-900 dark:bg-yellow-500/20 dark:text-yellow-200",
-  low: "border-transparent bg-green-100 text-green-900 dark:bg-green-500/20 dark:text-green-200",
+// red = destructive (high), amber = caution (medium), green = safe (low)
+const RISK_STYLE: Record<Risk, { icon: LucideIcon; card: string; tone: string }> = {
+  high: { icon: ShieldAlertIcon, card: "border-l-destructive bg-destructive/5", tone: "text-destructive" },
+  medium: { icon: ShieldQuestionIcon, card: "border-l-amber-500 bg-amber-50 dark:bg-amber-500/10", tone: "text-amber-700 dark:text-amber-300" },
+  low: { icon: ShieldCheckIcon, card: "border-l-green-600 bg-green-50 dark:bg-green-500/10", tone: "text-green-700 dark:text-green-300" },
 };
 
 const EXAMPLE =
@@ -33,6 +33,16 @@ export default function ScamPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Response | null>(null);
   const [lang, setLang] = useState<"en" | "fr">("en");
+  const verdictRef = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
+
+  // Bring the verdict (or error) into view and move focus to it when it arrives.
+  useEffect(() => {
+    const el = verdictRef.current;
+    if (!result || !el) return;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+    el.focus({ preventScroll: true });
+  }, [result]);
 
   async function check() {
     if (busy || text.trim().length < 15) return;
@@ -56,14 +66,18 @@ export default function ScamPage() {
     : "";
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">🛡️ Scam Checker <span className="text-base font-normal text-muted-foreground">/ Vérificateur d&apos;arnaque</span></h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Paste a message from a landlord or a housing listing. We look for the classic scam signs: money before a visit, Western Union or gift cards, a landlord &quot;abroad&quot;, a price too good to be true, pressure.
-          <br />
-          Collez le message d&apos;un propriétaire ou une annonce. Retirez vos données personnelles avant de coller.
-        </p>
-      </div>
+      <ToolHeading
+        tool="Scam Checker"
+        icon={ShieldAlertIcon}
+        title="Scam Checker"
+        sub={
+          <p>
+            Paste a message from a landlord or a housing listing. We look for the classic scam signs: money before a visit, Western Union or gift cards, a landlord &quot;abroad&quot;, a price too good to be true, pressure.
+            <br />
+            Vérificateur d&apos;arnaque : collez le message d&apos;un propriétaire ou une annonce. Retirez vos données personnelles avant de coller.
+          </p>
+        }
+      />
 
       <Textarea
         value={text}
@@ -82,17 +96,28 @@ export default function ScamPage() {
         {!text && <Button variant="outline" size="lg" className="h-11" onClick={() => setText(EXAMPLE)}>Try an example / Exemple</Button>}
       </div>
 
-      {result?.error && <p className="rounded-lg border border-border bg-muted px-3 py-2 text-sm">{result.error}</p>}
+      <div aria-live="polite" className="flex flex-col gap-4">
+      {result?.error && (
+        <p ref={verdictRef} tabIndex={-1} className="scroll-mt-24 rounded-2xl border border-border bg-muted px-4 py-3 text-sm outline-none">{result.error}</p>
+      )}
 
-      {result && !result.error && (
-        <Card>
+      {result && !result.error && (() => {
+        const st = RISK_STYLE[result.risk];
+        const Icon = st.icon;
+        return (
+        <Card className={cn("rounded-2xl border border-border border-l-8 ring-0", st.card)}>
           <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2">
-              <Badge variant={RISK_BADGE[result.risk]} className={cn("h-7 px-3 text-sm", RISK_EXTRA[result.risk])}>
-                {RISK_TEXT[result.risk].icon} {RISK_TEXT[result.risk][lang]}
-              </Badge>
-            </CardTitle>
-            <CardDescription className="text-foreground">{reason}</CardDescription>
+            <div className="flex items-start gap-4">
+              <Icon aria-hidden className={cn("size-10 shrink-0", st.tone)} />
+              <div className="flex flex-col gap-1">
+                <CardTitle>
+                  <h2 ref={verdictRef} tabIndex={-1} className={cn("scroll-mt-24 font-display text-3xl leading-none tracking-tight uppercase outline-none sm:text-4xl", st.tone)}>
+                    {RISK_TEXT[result.risk][lang]}
+                  </h2>
+                </CardTitle>
+                <CardDescription className="text-base text-foreground">{reason}</CardDescription>
+              </div>
+            </div>
           </CardHeader>
           <CardContent className="flex flex-col gap-4 text-sm">
             {(result.red_flags.length > 0 || (!result.ai && result.keywordHits.length > 0)) && (
@@ -135,18 +160,21 @@ export default function ScamPage() {
               <li>{fr ? "Ne payez jamais avant d'avoir visité et signé un bail." : "Never pay before visiting and signing a lease."}</li>
               <li>
                 {fr ? "Arnaqué(e) ? Signalez sur " : "Scammed? Report it on "}
-                <a className="underline" href="https://www.internet-signalement.gouv.fr" target="_blank" rel="noopener noreferrer">internet-signalement.gouv.fr</a>
+                <a className="py-3.5 underline" href="https://www.internet-signalement.gouv.fr" target="_blank" rel="noopener noreferrer">internet-signalement.gouv.fr</a>
                 {fr ? " et appelez votre banque tout de suite." : " and call your bank right away."}
               </li>
             </ul>
-            <p className="border-t border-border pt-3 text-xs text-muted-foreground">
+            <p className="flex gap-2 border-t border-border pt-3 text-xs text-muted-foreground">
+              <ScaleIcon aria-hidden className="size-4 shrink-0" />
               {fr
-                ? "⚖️ Outil d'aide, pas une garantie : un risque faible ne prouve pas qu'une annonce est honnête, et un risque élevé n'est pas une accusation. Vérifiez toujours en personne."
-                : "⚖️ A helper, not a guarantee: low risk doesn't prove a listing is honest, and high risk isn't an accusation. Always check in person."}
+                ? "Outil d'aide, pas une garantie : un risque faible ne prouve pas qu'une annonce est honnête, et un risque élevé n'est pas une accusation. Vérifiez toujours en personne."
+                : "A helper, not a guarantee: low risk doesn't prove a listing is honest, and high risk isn't an accusation. Always check in person."}
             </p>
           </CardContent>
         </Card>
-      )}
+        );
+      })()}
+      </div>
     </div>
   );
 }

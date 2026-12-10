@@ -9,7 +9,11 @@ import { decodeState, encodeState } from "@/lib/share";
 import { CITIES, CITY_IDS, type CityId } from "@/lib/cities";
 import { getStoredCity, setStoredCity, useCity } from "@/lib/useCity";
 import { LocalGuide } from "@/components/LocalGuide";
-import { ChevronDownIcon } from "lucide-react";
+import {
+  AlertTriangleIcon, CalendarPlusIcon, CheckIcon, ChevronDownIcon, FileTextIcon, LinkIcon, ListChecksIcon, LockIcon, PencilIcon, PrinterIcon,
+} from "lucide-react";
+import { ToolHeading } from "@/components/ToolHeading";
+import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -30,7 +34,7 @@ const T = {
     next: "Next",
     back: "Back",
     build: "Build my checklist",
-    edit: "✏️ Edit my situation",
+    edit: "Edit my situation",
     q1: "Where do you live, and what's your nationality?",
     city: "City",
     nationality: "Nationality",
@@ -51,22 +55,26 @@ const T = {
     recommended: "Do by",
     deadline: "Legal deadline",
     overdue: "overdue",
-    saved: "✓ Saved on this device",
-    calAll: "📅 Add all to my calendar",
+    saved: "Saved on this device",
+    calAll: "Calendar",
+    calAllLong: "Add all tasks to my calendar",
     calHint: "iPhone: tap “Add All”. Android/Google: use the Google link on each task.",
-    share: "🔗 Save my checklist link",
+    share: "Save link",
+    shareLong: "Save my checklist link",
     shareHint: "Open the link on any phone or computer to get your checklist back.",
     copied: "Link copied. Paste it in WhatsApp “Notes to self” or your notes app.",
-    pdf: "🖨️ Save as PDF",
+    pdf: "PDF",
+    pdfLong: "Save as PDF",
     google: "Google Calendar",
     ics: "Apple / Outlook",
     official: "Official site",
     todo: "To do",
     doneTitle: "Done",
-    locked: "🔒 First complete:",
+    locked: "First complete:",
     docs: "Required documents",
     badge: { done: "Done", locked: "Locked", urgent: "Important", todo: "To do" },
     arrived: "Arrived",
+    progress: (d: number, n: number) => `${d} of ${n} done`,
     made: "Made with Survival Copilot on",
   },
   fr: {
@@ -77,7 +85,7 @@ const T = {
     next: "Suivant",
     back: "Retour",
     build: "Créer ma checklist",
-    edit: "✏️ Modifier ma situation",
+    edit: "Modifier ma situation",
     q1: "Où habitez-vous et quelle est votre nationalité ?",
     city: "Ville",
     nationality: "Nationalité",
@@ -98,22 +106,26 @@ const T = {
     recommended: "À faire avant le",
     deadline: "Délai légal",
     overdue: "en retard",
-    saved: "✓ Enregistré sur cet appareil",
-    calAll: "📅 Tout ajouter à mon agenda",
+    saved: "Enregistré sur cet appareil",
+    calAll: "Agenda",
+    calAllLong: "Tout ajouter à mon agenda",
     calHint: "iPhone : touchez « Tout ajouter ». Android/Google : utilisez le lien Google de chaque tâche.",
-    share: "🔗 Enregistrer le lien de ma checklist",
+    share: "Lien",
+    shareLong: "Enregistrer le lien de ma checklist",
     shareHint: "Ouvrez ce lien sur n'importe quel téléphone ou ordinateur pour retrouver votre checklist.",
     copied: "Lien copié. Collez-le dans WhatsApp « Notes perso » ou vos notes.",
-    pdf: "🖨️ Enregistrer en PDF",
+    pdf: "PDF",
+    pdfLong: "Enregistrer en PDF",
     google: "Google Agenda",
     ics: "Apple / Outlook",
     official: "Site officiel",
     todo: "À faire",
     doneTitle: "Fait",
-    locked: "🔒 D'abord :",
+    locked: "D'abord :",
     docs: "Documents nécessaires",
     badge: { done: "Fait", locked: "Bloqué", urgent: "Important", todo: "À faire" },
     arrived: "Arrivée le",
+    progress: (d: number, n: number) => `${d} sur ${n} faits`,
     made: "Créé avec Survival Copilot le",
   },
 };
@@ -258,7 +270,7 @@ export default function TimelinePage() {
 
   const langSelect = (
     <select
-      className="no-print h-8 rounded-lg border border-input bg-background px-2 text-sm"
+      className="no-print h-11 rounded-lg border border-input bg-background px-2 text-base"
       value={lang}
       onChange={(e) => setLang(e.target.value as "en" | "fr")}
       aria-label="Language"
@@ -267,7 +279,7 @@ export default function TimelinePage() {
       <option value="fr">Français</option>
     </select>
   );
-  const fieldCls = "h-10 w-full rounded-lg border border-input bg-background px-3 text-base md:text-sm";
+  const fieldCls = "h-11 w-full rounded-lg border border-input bg-background px-3 text-base";
 
   // ---------------- Onboarding ----------------
   if (loaded && !onboarded) {
@@ -276,11 +288,7 @@ export default function TimelinePage() {
     const go = (d: number) => setStep(steps[Math.min(Math.max(idx + d, 0), steps.length - 1)]);
     return (
       <div className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{t.setupTitle}</h1>
-          {langSelect}
-        </div>
-        <p className="text-sm text-muted-foreground">{t.setupSub}</p>
+        <ToolHeading tool="Checklist" icon={ListChecksIcon} title={t.setupTitle} sub={t.setupSub} aside={langSelect} />
         <div>
           <div className="h-1.5 overflow-hidden rounded-full bg-muted">
             <div className="h-full bg-primary transition-all" style={{ width: `${((idx + 1) / steps.length) * 100}%` }} />
@@ -288,7 +296,7 @@ export default function TimelinePage() {
           <p className="mt-1 text-xs text-muted-foreground">{t.step} {idx + 1}/{steps.length}</p>
         </div>
 
-        <Card>
+        <Card className="rounded-2xl">
           <CardHeader>
             <CardTitle>{step === 1 ? t.q1 : step === 2 ? t.q2 : step === 3 ? t.q3 : t.q4}</CardTitle>
           </CardHeader>
@@ -365,9 +373,9 @@ export default function TimelinePage() {
   ].join(" · ");
 
   const statusBadge = (isDone: boolean, locked: boolean, late: boolean, urgent?: boolean) => {
-    if (isDone) return <Badge variant="secondary">✓ {t.badge.done}</Badge>;
-    if (locked) return <Badge variant="outline">🔒 {t.badge.locked}</Badge>;
-    if (late) return <Badge variant="destructive">⚠️ {t.overdue}</Badge>;
+    if (isDone) return <Badge variant="secondary"><CheckIcon aria-hidden />{t.badge.done}</Badge>;
+    if (locked) return <Badge variant="outline"><LockIcon aria-hidden />{t.badge.locked}</Badge>;
+    if (late) return <Badge variant="destructive"><AlertTriangleIcon aria-hidden />{t.overdue}</Badge>;
     if (urgent) return <Badge>{t.badge.urgent}</Badge>;
     return <Badge variant="outline">{t.badge.todo}</Badge>;
   };
@@ -378,10 +386,10 @@ export default function TimelinePage() {
     const late = !isDone && (task.hardDeadline ?? task.due) < today;
     const docDone = task.documents.filter((d) => docs[`${task.id}:${d.id}`]).length;
     return (
-      <Card key={task.id} id={`task-${task.id}`} size="sm" className={cn("scroll-mt-24 transition-shadow", locked && "bg-muted/50 opacity-60", isDone && "opacity-70", focusId === task.id && "ring-2 ring-brand")}>
+      <Card key={task.id} id={`task-${task.id}`} size="sm" className={cn("scroll-mt-24 rounded-2xl transition-shadow", locked && "bg-muted/50 opacity-60", isDone && "opacity-70", focusId === task.id && "ring-2 ring-brand")}>
         <CardContent className="flex items-start gap-3">
           <Checkbox
-            className="mt-0.5 size-5"
+            className="mt-0.5 size-6 rounded-md after:-inset-2.5 [&_svg]:size-4!"
             checked={isDone}
             disabled={locked}
             onCheckedChange={(c) => toggle(task.id, c === true)}
@@ -397,23 +405,23 @@ export default function TimelinePage() {
               {task.hardDeadline && <> · <span className="font-medium text-destructive">{t.deadline}: {niceDate(task.hardDeadline, lang)}</span></>}
             </p>
             {locked && (
-              <p className="text-xs text-muted-foreground">{t.locked} {task.dependencies.filter((d) => !doneSet.has(d)).map((d) => byId.get(d)?.title[lang]).join(", ")}</p>
+              <p className="flex items-start gap-1 text-xs text-muted-foreground"><LockIcon aria-hidden className="mt-px size-3.5 shrink-0" /><span>{t.locked} {task.dependencies.filter((d) => !doneSet.has(d)).map((d) => byId.get(d)?.title[lang]).join(", ")}</span></p>
             )}
             <p className="text-sm text-muted-foreground">{task.detail[lang]}</p>
             {task.documents.length > 0 && (
               <Collapsible className="no-print">
-                <CollapsibleTrigger className="group flex min-h-8 items-center gap-1 text-sm font-medium">
-                  📄 {t.docs} ({docDone}/{task.documents.length})
+                <CollapsibleTrigger className="group flex min-h-11 items-center gap-1.5 text-sm font-medium">
+                  <FileTextIcon aria-hidden className="size-4 text-muted-foreground" /> {t.docs} ({docDone}/{task.documents.length})
                   <ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[panel-open]:rotate-180" />
                 </CollapsibleTrigger>
                 <CollapsibleContent>
-                  <ul className="flex flex-col gap-2 py-1">
+                  <ul className="flex flex-col pb-1">
                     {task.documents.map((d) => {
                       const key = `${task.id}:${d.id}`;
                       return (
                         <li key={key}>
-                          <label className="flex items-start gap-2 text-sm">
-                            <Checkbox className="mt-0.5" checked={!!docs[key]} onCheckedChange={(c) => setDocs((s) => ({ ...s, [key]: c === true }))} />
+                          <label className="flex min-h-11 items-center gap-3 text-sm">
+                            <Checkbox className="size-5 rounded-md" checked={!!docs[key]} onCheckedChange={(c) => setDocs((s) => ({ ...s, [key]: c === true }))} />
                             <span className={cn(docs[key] && "text-muted-foreground line-through")}>{d.label[lang]}</span>
                           </label>
                         </li>
@@ -423,12 +431,12 @@ export default function TimelinePage() {
                 </CollapsibleContent>
               </Collapsible>
             )}
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
-              <a className="src underline underline-offset-2" href={task.link} target="_blank" rel="noopener noreferrer">{t.official}: {domain(task.link)}</a>
+            <div className="flex flex-wrap items-center gap-x-4 text-sm">
+              <a className="src inline-flex min-h-11 items-center underline underline-offset-2" href={task.link} target="_blank" rel="noopener noreferrer">{t.official}: {domain(task.link)}</a>
               {!isDone && (
-                <span className="no-print flex flex-wrap gap-x-4 gap-y-1">
-                  <a className="text-muted-foreground underline underline-offset-2" href={googleCalendarUrl(task, lang)} target="_blank" rel="noopener noreferrer">+ {t.google}</a>
-                  <a className="text-muted-foreground underline underline-offset-2" href={calUrl(task.id)}>+ {t.ics}</a>
+                <span className="no-print flex flex-wrap gap-x-4">
+                  <a className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-2" href={googleCalendarUrl(task, lang)} target="_blank" rel="noopener noreferrer">+ {t.google}</a>
+                  <a className="inline-flex min-h-11 items-center text-muted-foreground underline underline-offset-2" href={calUrl(task.id)}>+ {t.ics}</a>
                 </span>
               )}
             </div>
@@ -440,20 +448,32 @@ export default function TimelinePage() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{t.title}</h1>
-        {langSelect}
-      </div>
-      <p className="text-sm text-muted-foreground">{summary}</p>
-      <p className="no-print flex flex-wrap items-center gap-3 text-sm">
-        {loaded && <span className="font-medium text-green-700 dark:text-green-400">{t.saved}</span>}
-        <Button variant="link" className="h-auto p-0" onClick={() => { setStep(1); setOnboarded(false); }}>{t.edit}</Button>
+      <ToolHeading tool="Checklist" icon={ListChecksIcon} title={t.title} sub={<p>{summary}</p>} aside={langSelect} />
+      <p className="no-print flex flex-wrap items-center gap-x-4 text-sm">
+        {loaded && <span className="inline-flex items-center gap-1 font-medium text-green-700 dark:text-green-400"><CheckIcon aria-hidden className="size-4" />{t.saved}</span>}
+        <Button variant="link" className="h-11 px-0" onClick={() => { setStep(1); setOnboarded(false); }}>
+          <PencilIcon data-icon="inline-start" />{t.edit}
+        </Button>
       </p>
 
-      <div className="no-print grid gap-2 sm:grid-cols-3">
-        <a className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11")} href={calUrl()}>{t.calAll}</a>
-        <Button variant="outline" size="lg" className="h-11" onClick={shareLink}>{t.share}</Button>
-        <Button variant="outline" size="lg" className="h-11" onClick={() => window.print()}>{t.pdf}</Button>
+      <div className="flex flex-col gap-2 rounded-2xl border border-border p-4">
+        <p className="flex items-baseline justify-between text-sm font-medium">
+          <span>{t.progress(finished.length, tasks.length)}</span>
+          <span className="font-display text-2xl leading-none text-brand">{tasks.length ? Math.round((finished.length / tasks.length) * 100) : 0}%</span>
+        </p>
+        <Progress value={tasks.length ? (finished.length / tasks.length) * 100 : 0} aria-label={t.progress(finished.length, tasks.length)} />
+      </div>
+
+      <div className="no-print grid grid-cols-3 gap-2">
+        <a className={cn(buttonVariants({ variant: "outline" }), "h-11 text-xs sm:text-sm")} href={calUrl()} title={t.calAllLong} aria-label={t.calAllLong}>
+          <CalendarPlusIcon data-icon="inline-start" />{t.calAll}
+        </a>
+        <Button variant="outline" className="h-11 text-xs sm:text-sm" onClick={shareLink} title={t.shareLong} aria-label={t.shareLong}>
+          <LinkIcon data-icon="inline-start" />{t.share}
+        </Button>
+        <Button variant="outline" className="h-11 text-xs sm:text-sm" onClick={() => window.print()} title={t.pdfLong} aria-label={t.pdfLong}>
+          <PrinterIcon data-icon="inline-start" />{t.pdf}
+        </Button>
       </div>
       <p className="no-print text-xs text-muted-foreground">{t.calHint}</p>
       {notice && <p className="no-print rounded-lg border border-border bg-muted px-3 py-2 text-sm break-all">{notice}</p>}

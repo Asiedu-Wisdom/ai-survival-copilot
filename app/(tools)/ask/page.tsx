@@ -1,6 +1,8 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { Loader2Icon, MessageCircleQuestionIcon, RotateCcwIcon } from "lucide-react";
+import { ToolHeading } from "@/components/ToolHeading";
 import { Answer } from "@/components/Answer";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,6 +30,15 @@ export default function ChatPage() {
   const endRef = useRef<HTMLDivElement>(null);
   const [city] = useCity();
 
+  // Landing-page example links arrive as /ask?q=<question>: pre-fill, never auto-send.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q) setInput(q.slice(0, 4000));
+  }, []);
+
+  // Follow the stream only if the reader is already near the bottom.
+  const nearBottom = () => window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160;
+
   async function send(text: string) {
     const q = text.trim();
     if (!q || busy) return;
@@ -53,8 +64,9 @@ export default function ChatPage() {
         const { done, value } = await reader.read();
         if (done) break;
         answer += decoder.decode(value, { stream: true });
+        const follow = nearBottom();
         setTurns([...history, { role: "assistant", content: answer }]);
-        endRef.current?.scrollIntoView({ block: "end" });
+        if (follow) endRef.current?.scrollIntoView({ block: "end" });
       }
     } catch {
       setTurns([...history, { role: "assistant", content: "Network error, please retry. / Erreur réseau, réessayez." }]);
@@ -65,27 +77,31 @@ export default function ChatPage() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Your first months in France, step by step</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Ask in English or French: visa validation, CVEC, bank, CAF, Ameli, titre de séjour, housing scams. Every answer lists its official sources.
-          {city !== "other" && <> Local details for <strong className="text-foreground">{CITIES[city].name}</strong>.</>}
-          <br />
-          Posez vos questions en français ou en anglais. Don&apos;t share passport numbers or bank details here.
-        </p>
-      </div>
+      <ToolHeading
+        tool="Ask"
+        icon={MessageCircleQuestionIcon}
+        title="Ask a question"
+        sub={
+          <p>
+            Visa validation, CVEC, bank, CAF, Ameli, titre de séjour, housing scams. Every answer lists its official sources.
+            {city !== "other" && <> Local details for <strong className="text-foreground">{CITIES[city].name}</strong>.</>}
+            <br />
+            Posez vos questions en français ou en anglais.
+          </p>
+        }
+      />
 
       {turns.length === 0 && (
         <div className="flex flex-wrap gap-2">
           {EXAMPLES.map((e) => (
-            <Button key={e} variant="outline" className="h-auto max-w-full py-2 text-left whitespace-normal" onClick={() => send(e)}>
+            <Button key={e} variant="outline" className="h-auto min-h-11 max-w-full rounded-2xl py-2 text-left whitespace-normal" onClick={() => send(e)}>
               {e}
             </Button>
           ))}
         </div>
       )}
 
-      <MessageGroup className="gap-4">
+      <MessageGroup className="gap-4" aria-live="polite" aria-busy={busy}>
         {turns.map((t, i) =>
           t.role === "user" ? (
             <Message key={i} align="end">
@@ -104,8 +120,8 @@ export default function ChatPage() {
                       <Answer text={t.content} streaming={busy && i === turns.length - 1} />
                     ) : (
                       <div className="flex flex-col gap-2" role="status">
-                        <Shimmer className="text-sm font-medium">Checking official French administration sources (service-public.fr, caf.fr, ameli.fr…)</Shimmer>
-                        <Shimmer className="text-xs">Vérification des sources officielles de l&apos;administration française…</Shimmer>
+                        <Shimmer className="text-sm font-medium">Reading our notes from official sites (service-public.fr, caf.fr, ameli.fr)…</Shimmer>
+                        <Shimmer className="text-xs">Lecture de nos fiches tirées des sites officiels…</Shimmer>
                         <Skeleton className="h-4 w-11/12" />
                         <Skeleton className="h-4 w-4/5" />
                         <Skeleton className="h-4 w-2/3" />
@@ -117,11 +133,24 @@ export default function ChatPage() {
             </Message>
           ),
         )}
-        <div ref={endRef} />
+        {/* scroll-margin keeps the end of the answer above the sticky input */}
+        <div ref={endRef} className="scroll-mb-40" />
       </MessageGroup>
 
+      {turns.length > 0 && (
+        <Button
+          variant="ghost"
+          size="lg"
+          className="h-11 self-start"
+          disabled={busy}
+          onClick={() => { setTurns([]); setInput(""); }}
+        >
+          <RotateCcwIcon data-icon="inline-start" /> New question
+        </Button>
+      )}
+
       <form
-        className="sticky bottom-2 flex items-end gap-2 rounded-xl bg-background/95 p-1 backdrop-blur"
+        className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex items-end gap-2 rounded-2xl bg-background/95 p-1 backdrop-blur"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);
@@ -140,10 +169,13 @@ export default function ChatPage() {
           maxLength={4000}
           className="min-h-12 flex-1 text-base md:text-sm"
         />
-        <Button type="submit" size="lg" className="h-12 px-4" disabled={busy || !input.trim()}>
-          {busy ? "…" : "Ask"}
+        <Button type="submit" size="lg" className="h-12 min-w-16 px-4 font-semibold" disabled={busy || !input.trim()} aria-label={busy ? "Answering, please wait" : "Ask"}>
+          {busy ? <Loader2Icon aria-hidden className="size-5 animate-spin motion-reduce:animate-none" /> : "Ask"}
         </Button>
       </form>
+      <p className="-mt-2 text-xs text-muted-foreground">
+        Your question is sent to an AI service to answer it. Don&apos;t include passport or bank numbers. / Votre question est envoyée à un service d&apos;IA.
+      </p>
     </div>
   );
 }

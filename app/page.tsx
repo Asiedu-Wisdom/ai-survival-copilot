@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon, ArrowUpRightIcon, ShieldAlertIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -33,25 +34,20 @@ export default function Landing() {
         aria-labelledby="hero-title"
       >
         {/* Replace public/hero.jpg with a people-led photo of students. */}
-        <div aria-hidden className="absolute inset-0 bg-[url(/hero.jpg)] bg-cover bg-center" />
+        <Image src="/hero.jpg" alt="" fill priority sizes="100vw" className="object-cover object-center" />
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/30" />
         <div className="relative mx-auto w-full max-w-6xl pt-32 pb-16 md:pb-24">
-          <Reveal>
-            <p className={cn(eyebrow, "mb-5 text-white/75")}>For international students in France</p>
-          </Reveal>
-          <Reveal index={1}>
-            <h1 id="hero-title" className={cn(display, "text-6xl sm:text-7xl md:text-8xl lg:text-9xl")}>
-              Survive France.
-              <br />
-              <span className="text-brand-light">Your first 90 days.</span>
-            </h1>
-          </Reveal>
-          <Reveal index={2}>
-            <p className="mt-6 max-w-xl text-lg text-white/85 md:text-xl">
-              Visa, CAF, bank, housing. Step by step, with official sources.
-            </p>
-          </Reveal>
-          <Reveal index={3} className="mt-8 flex flex-col gap-3 sm:flex-row">
+          {/* No <Reveal> here: the first screen must be visible before JavaScript loads. CSS-only fade. */}
+          <p className={cn(eyebrow, "hero-in mb-5 text-white/75")}>For international students in France</p>
+          <h1 id="hero-title" className={cn(display, "hero-in text-6xl sm:text-7xl md:text-8xl lg:text-9xl")} style={{ animationDelay: "80ms" }}>
+            Survive France.
+            <br />
+            <span className="text-brand-light">Your first 90 days.</span>
+          </h1>
+          <p className="hero-in mt-6 max-w-xl text-lg text-white/85 md:text-xl" style={{ animationDelay: "160ms" }}>
+            Visa, CAF, bank, housing. Step by step, with official sources.
+          </p>
+          <div className="hero-in mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "240ms" }}>
             <Link href="/timeline" className={cta}>
               Build my checklist <ArrowRightIcon data-icon="inline-end" />
             </Link>
@@ -61,7 +57,7 @@ export default function Landing() {
             >
               Ask a question
             </Link>
-          </Reveal>
+          </div>
         </div>
       </section>
 
@@ -225,7 +221,13 @@ export default function Landing() {
           <ul className="flex flex-col gap-3">
             {ASK_EXAMPLES.map((q, i) => (
               <Reveal as="li" key={q} index={i}>
-                <p className="rounded-2xl rounded-bl-sm border border-border bg-background px-5 py-4 text-base">“{q}”</p>
+                <Link
+                  href={`/ask?q=${encodeURIComponent(q)}`}
+                  className="group/q flex min-h-11 items-center justify-between gap-3 rounded-2xl rounded-bl-sm border border-border bg-background px-5 py-4 text-base transition-colors hover:border-brand focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                >
+                  <span>“{q}”</span>
+                  <ArrowRightIcon aria-hidden className="size-4 shrink-0 text-brand transition-transform group-hover/q:translate-x-0.5" />
+                </Link>
               </Reveal>
             ))}
             <Reveal as="li" index={ASK_EXAMPLES.length}>
