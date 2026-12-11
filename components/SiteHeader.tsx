@@ -7,6 +7,7 @@ import { MenuIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CitySelect } from "@/components/CitySelect";
+import { AccountLink } from "@/components/AccountLink";
 import { TOOLS } from "@/components/landing/content";
 import { cn } from "@/lib/utils";
 
@@ -61,6 +62,12 @@ export function SiteHeader() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <AccountLink
+            className={cn(
+              "hidden rounded-lg px-3 text-sm transition-colors md:inline-flex",
+              overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
+            )}
+          />
           <Link href="/timeline" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 font-semibold")}>
             Start
           </Link>
@@ -96,6 +103,7 @@ export function SiteHeader() {
                 ))}
               </nav>
               <div className="mt-auto flex flex-col gap-3">
+                <AccountLink className="text-lg" onNavigate={() => setOpen(false)} />
                 <CitySelect />
                 <Link href="/timeline" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "h-12 text-base font-semibold")}>
                   Build my checklist

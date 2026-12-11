@@ -37,6 +37,19 @@ Get an API key at https://console.anthropic.com (Settings → API keys). The che
 - Each visitor gets `RATE_LIMIT_PER_HOUR` AI requests per tool (default 30), and the whole site gets `DAILY_AI_LIMIT` per day (default 2000). Over the limit, the Scam Checker still returns its free keyword scan.
 - Without Upstash Redis the limits are counted per server instance, which is weak on Vercel. Set a monthly spend limit in the Anthropic Console too.
 
+## Accounts (optional)
+
+Students can sign in at `/login` with Google or an emailed link. Signing in is optional: it saves the checklist and document ticks to their account so they follow them to any device (the newer copy wins when a device and the account differ). Without the Supabase variables, the app runs exactly as before and the sign-in links are hidden.
+
+1. Create a free project at https://supabase.com.
+2. **Database:** open SQL Editor, paste [`supabase/migrations/20261211000000_checklists.sql`](supabase/migrations/20261211000000_checklists.sql) and run it. It creates the `checklists` table with Row Level Security (each student can only read and write their own row).
+3. **URLs:** Authentication → URL Configuration. Set *Site URL* to your live site (e.g. `https://your-app.vercel.app`) and add both `http://localhost:3000/**` and `https://your-app.vercel.app/**` to *Redirect URLs*.
+4. **Google:** in Google Cloud Console create an OAuth client (type *Web application*) with the authorized redirect URI `https://<your-project-ref>.supabase.co/auth/v1/callback`. Paste its client ID and secret in Supabase → Authentication → Sign In / Providers → Google, and enable it.
+5. **Email link:** enabled by default. To make links work when opened on another device (email read on the phone, site open on a laptop), edit Authentication → Email Templates → *Magic Link* and use this link: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/timeline`. Supabase's built-in email sender is limited to a few emails per hour: before real launch, add your own SMTP (e.g. Resend's free tier) under Authentication → Emails → SMTP Settings.
+6. **Keys:** from Project Settings → API, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the older *anon* key also works, as `NEXT_PUBLIC_SUPABASE_ANON_KEY`) in `.env.local` and in Vercel. Restart `npm run dev` after changing them.
+
+What's stored: the student's email (by Supabase Auth) and their checklist (the same data as the share link, plus document ticks). Deleting a user in Supabase deletes their checklist too.
+
 ## Updating the knowledge
 
 Edit or add Markdown files in [`knowledge/`](knowledge/) (see its README). Each file needs an `id`, `title`, `last_checked` and a `Sources:` list of official URLs. The files are bundled automatically on `npm run dev` / `npm run build`.
@@ -44,9 +57,12 @@ Edit or add Markdown files in [`knowledge/`](knowledge/) (see its README). Each 
 ## Project layout
 
 ```
-app/page.tsx            chat UI
+app/page.tsx            landing page
+app/(tools)/            Ask, Checklist and Scam Checker pages
+app/login/              optional sign-in (Supabase), app/auth/* finish the sign-in
+proxy.ts                refreshes the login session on each page request
 app/api/chat/route.ts   Claude API call (streaming)
-app/timeline/page.tsx   personal checklist UI
+supabase/migrations/    database table for saved checklists
 lib/timeline.ts         deadline rules (tested in tests/)
 lib/prompt.ts           system prompt + knowledge base
 knowledge/              source-cited facts, one file per topic

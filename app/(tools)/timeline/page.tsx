@@ -9,6 +9,10 @@ import { decodeState, encodeState } from "@/lib/share";
 import { CITIES, CITY_IDS, type CityId } from "@/lib/cities";
 import { getStoredCity, setStoredCity, useCity } from "@/lib/useCity";
 import { LocalGuide } from "@/components/LocalGuide";
+import Link from "next/link";
+import { useUser } from "@/lib/useUser";
+import { getSupabase } from "@/lib/supabase/client";
+import { chooseSource, cleanDocs, type RemoteChecklist } from "@/lib/checklistSync";
 import {
   AlertTriangleIcon, CalendarPlusIcon, CheckIcon, ChevronDownIcon, FileTextIcon, LinkIcon, ListChecksIcon, LockIcon, PencilIcon, PrinterIcon,
 } from "lucide-react";
@@ -24,12 +28,13 @@ import { cn } from "@/lib/utils";
 const today = new Date().toISOString().slice(0, 10);
 const STORAGE_KEY = "sc-timeline-v2";
 const DOCS_KEY = "sc-docs";
+const UPDATED_KEY = "sc-timeline-updated";
 
 const T = {
   en: {
     title: "My personal checklist",
     setupTitle: "Let's build your checklist",
-    setupSub: "4 quick questions. Your answers stay on this device.",
+    setupSub: "4 quick questions. Your answers stay on this device (and in your account, if you sign in).",
     step: "Step",
     next: "Next",
     back: "Back",
@@ -56,6 +61,10 @@ const T = {
     deadline: "Legal deadline",
     overdue: "overdue",
     saved: "Saved on this device",
+    savedAccount: "Saved to your account",
+    savingAccount: "Saving…",
+    syncError: "Saved on this device only (account sync failed)",
+    signInToSync: "Sign in to use it on all your devices",
     calAll: "Calendar",
     calAllLong: "Add all tasks to my calendar",
     calHint: "iPhone: tap “Add All”. Android/Google: use the Google link on each task.",
@@ -80,7 +89,7 @@ const T = {
   fr: {
     title: "Ma checklist personnelle",
     setupTitle: "Créons votre checklist",
-    setupSub: "4 questions rapides. Vos réponses restent sur cet appareil.",
+    setupSub: "4 questions rapides. Vos réponses restent sur cet appareil (et dans votre compte si vous êtes connecté·e).",
     step: "Étape",
     next: "Suivant",
     back: "Retour",
@@ -107,6 +116,10 @@ const T = {
     deadline: "Délai légal",
     overdue: "en retard",
     saved: "Enregistré sur cet appareil",
+    savedAccount: "Enregistré dans votre compte",
+    savingAccount: "Enregistrement…",
+    syncError: "Enregistré sur cet appareil seulement (synchronisation échouée)",
+    signInToSync: "Connectez-vous pour la retrouver sur tous vos appareils",
     calAll: "Agenda",
     calAllLong: "Tout ajouter à mon agenda",
     calHint: "iPhone : touchez « Tout ajouter ». Android/Google : utilisez le lien Google de chaque tâche.",
@@ -201,14 +214,71 @@ export default function TimelinePage() {
   }, [headerCity, loaded]);
 
   const code = useMemo(() => encodeState({ profile, done, lang }), [profile, done, lang]);
+  // Save on this device. UPDATED_KEY records when the checklist last really changed here,
+  // so account sync can tell which copy is newer.
   useEffect(() => {
     if (!loaded || !onboarded) return;
-    localStorage.setItem(STORAGE_KEY, code);
+    if (localStorage.getItem(STORAGE_KEY) !== code) {
+      localStorage.setItem(STORAGE_KEY, code);
+      localStorage.setItem(UPDATED_KEY, String(Date.now()));
+    }
     history.replaceState(null, "", `#s=${code}`);
   }, [code, loaded, onboarded]);
   useEffect(() => {
-    if (loaded) localStorage.setItem(DOCS_KEY, JSON.stringify(docs));
+    if (!loaded) return;
+    const json = JSON.stringify(docs);
+    if (localStorage.getItem(DOCS_KEY) !== json) {
+      localStorage.setItem(DOCS_KEY, json);
+      localStorage.setItem(UPDATED_KEY, String(Date.now()));
+    }
   }, [docs, loaded]);
+
+  // ---- Account sync (only when signed in) ----
+  // On sign-in: keep whichever copy is newer, the account's or this device's. After that,
+  // every change is saved to the account (debounced).
+  const { user } = useUser();
+  const [syncedFor, setSyncedFor] = useState<string | null>(null);
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!loaded || !user || !supabase || syncedFor === user.id) return;
+    let cancelled = false;
+    (async () => {
+      const { data, error } = await supabase.from("checklists").select("state, docs, updated_at").eq("user_id", user.id).maybeSingle();
+      if (cancelled) return;
+      if (error) {
+        console.warn("checklist sync: couldn't load from account", error.message);
+        return; // keep working from the device; retry on next sign-in or reload
+      }
+      const local = { code: localStorage.getItem(STORAGE_KEY), updated: Number(localStorage.getItem(UPDATED_KEY)) || 0 };
+      const remote = data as RemoteChecklist | null;
+      const s = remote && chooseSource(local, remote) === "remote" ? decodeState(remote.state) : null;
+      if (s && remote) {
+        setProfile(s.profile);
+        setDone(s.done);
+        setLang(s.lang);
+        setDocs(cleanDocs(remote.docs));
+        setOnboarded(true);
+        setStoredCity(s.profile.city);
+      }
+      setSyncedFor(user.id);
+    })();
+    return () => { cancelled = true; };
+  }, [loaded, user, syncedFor]);
+
+  const [cloud, setCloud] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  useEffect(() => {
+    const supabase = getSupabase();
+    if (!supabase || !user || syncedFor !== user.id || !onboarded) return;
+    setCloud("saving");
+    const timer = setTimeout(async () => {
+      const { error } = await supabase
+        .from("checklists")
+        .upsert({ user_id: user.id, state: code, docs: cleanDocs(docs), updated_at: new Date().toISOString() });
+      if (error) console.warn("checklist sync: couldn't save to account", error.message);
+      setCloud(error ? "error" : "saved");
+    }, 800);
+    return () => clearTimeout(timer);
+  }, [code, docs, user, syncedFor, onboarded]);
 
   // Landing-page links (/timeline?task=<id>) scroll to that task once the checklist is shown.
   const [focusId, setFocusId] = useState<string | null>(null);
@@ -450,7 +520,17 @@ export default function TimelinePage() {
     <div className="flex flex-col gap-3">
       <ToolHeading tool="Checklist" icon={ListChecksIcon} title={t.title} sub={<p>{summary}</p>} aside={langSelect} />
       <p className="no-print flex flex-wrap items-center gap-x-4 text-sm">
-        {loaded && <span className="inline-flex items-center gap-1 font-medium text-green-700 dark:text-green-400"><CheckIcon aria-hidden className="size-4" />{t.saved}</span>}
+        {loaded && (
+          <span role="status" className={cn("inline-flex items-center gap-1 font-medium", cloud === "error" ? "text-amber-700 dark:text-amber-300" : "text-green-700 dark:text-green-400")}>
+            {cloud === "error" ? <AlertTriangleIcon aria-hidden className="size-4" /> : <CheckIcon aria-hidden className="size-4" />}
+            {!user ? t.saved : cloud === "error" ? t.syncError : cloud === "saving" ? t.savingAccount : t.savedAccount}
+          </span>
+        )}
+        {loaded && !user && getSupabase() && (
+          <Link href="/login?next=/timeline" className="inline-flex min-h-11 items-center font-medium text-brand underline-offset-4 hover:underline">
+            {t.signInToSync}
+          </Link>
+        )}
         <Button variant="link" className="h-11 px-0" onClick={() => { setStep(1); setOnboarded(false); }}>
           <PencilIcon data-icon="inline-start" />{t.edit}
         </Button>
