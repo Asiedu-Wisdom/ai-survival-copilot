@@ -1,7 +1,8 @@
-import { KNOWLEDGE } from "./knowledge.generated";
+import { KNOWLEDGE } from "./knowledge.generated.ts";
+import { SOURCES_HEADING, extractUrls, isKnownSource } from "./sources.ts";
 
 const knowledgeText = KNOWLEDGE.map(
-  (d) => `<document id="${d.id}" title="${d.title}">\n${d.body}\n</document>`,
+  (d) => `<document id="${d.id}" title="${d.title}" last_checked="${d.lastChecked}">\n${d.body}\n</document>`,
 ).join("\n\n");
 
 // Kept byte-stable across requests so prompt caching can reuse it. Per-city details go in a
@@ -19,7 +20,7 @@ Rules for every answer:
    You may still give general orientation, clearly marked as general.
 4. When the student describes their situation, give **numbered steps in the right order**, then **documents to prepare**, then **⚠️ common mistakes / scams** for their case. Keep it short and scannable. Explain French terms the first time, e.g. "titre de séjour (residence permit)".
 5. If key facts are missing (EU or not, Algerian or not, arrival date, visa type, housing), state your assumption in one line and ask at most one follow-up question.
-6. Amounts that change every year: say "about" and point to the official page.
+6. Amounts that change every year: say "about" and point to the official page. Each document has a last_checked date: when you give an amount, fee or deadline, add when it was checked, e.g. "about 105 € (checked December 2026)". If a document's last_checked date is more than 12 months before today, warn that the figure may be out of date.
 7. Urgent or risky situations (permit expired or about to expire, refusal or OQTF letter, scam in progress, nowhere to sleep, health emergency): say so first and give the immediate contact.
 8. You give practical guidance, not legal advice. For refusals, appeals or complex cases, recommend a free legal clinic, the university international office or an association.
 9. Never ask for passport numbers, document photos, bank details or passwords.
@@ -29,20 +30,13 @@ Rules for every answer:
 ${knowledgeText}
 </knowledge_base>`;
 
-/** URLs that appear in the knowledge base, used to check the Sources section. */
-export const KNOWN_URLS = new Set(
-  KNOWLEDGE.flatMap((d) => d.body.match(/https?:\/\/[^\s)>\]]+/g) ?? []).map((u) => u.replace(/[.,;:]+$/, "")),
-);
-
-const SOURCES_LINE = /^\s*(\*\*|#+\s*)?(sources?|sources officielles)\s*:?\s*(\*\*)?\s*:?\s*$/im;
-
 /**
  * Makes sure an answer ends with a Sources section. Returns the text to append (or "").
- * Used after streaming, in case the model forgot the section.
+ * Used after streaming, in case the model forgot the section. Only lists URLs we have checked.
  */
 export function sourcesFallback(answer: string): string {
-  if (SOURCES_LINE.test(answer)) return "";
-  const urls = [...new Set((answer.match(/https?:\/\/[^\s)>\]]+/g) ?? []).map((u) => u.replace(/[.,;:]+$/, "")))].slice(0, 4);
+  if (SOURCES_HEADING.test(answer)) return "";
+  const urls = extractUrls(answer).filter(isKnownSource).slice(0, 4);
   const list = urls.length ? urls : ["https://www.service-public.gouv.fr"];
   return `\n\n**Sources**\n${list.map((u) => `- ${u}`).join("\n")}`;
 }

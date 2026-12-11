@@ -1,22 +1,28 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM_PROMPT, sourcesFallback } from "@/lib/prompt";
 import { cityPromptBlock, isCityId } from "@/lib/cities";
-import { allow } from "@/lib/rateLimit";
+import { allow, clientIp } from "@/lib/rateLimit";
+import { MODEL, fallbackParams } from "@/lib/model";
+import { unknownSourcesIn } from "@/lib/sources";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY
-const MODEL = process.env.CLAUDE_MODEL ?? "claude-opus-5-5";
 const MAX_TURNS = 20;
 const MAX_CHARS = 4000;
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
 
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
-  if (!allow(ip)) {
-    return new Response("Too many questions this hour. Please try again later. / Trop de questions cette heure-ci, réessayez plus tard.", { status: 429 });
+  const limit = await allow("chat:" + clientIp(req));
+  if (!limit.ok) {
+    return new Response(
+      limit.reason === "site"
+        ? "The assistant has reached its daily limit. Please come back tomorrow. / L'assistant a atteint sa limite du jour, revenez demain."
+        : "Too many questions this hour. Please try again later. / Trop de questions cette heure-ci, réessayez plus tard.",
+      { status: 429 },
+    );
   }
 
   let turns: ChatTurn[];
@@ -38,12 +44,12 @@ export async function POST(req: Request) {
     model: MODEL,
     max_tokens: 4000,
     output_config: { effort: "low" },
-    // If the model declines for policy reasons, the API retries on a default fallback model.
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
+    // On models that support it, a policy decline is retried on a default fallback model.
+    ...fallbackParams(MODEL),
     system: [
       { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-      { type: "text", text: `<local_city_facts>\n${cityPromptBlock(city)}\n</local_city_facts>` },
+      // Uncached: today's date (for the last_checked rule) and the city, after the cached block.
+      { type: "text", text: `Today's date: ${new Date().toISOString().slice(0, 10)}\n\n<local_city_facts>\n${cityPromptBlock(city)}\n</local_city_facts>` },
     ],
     messages: turns,
   });
@@ -63,6 +69,9 @@ export async function POST(req: Request) {
         if (final.stop_reason === "end_turn") {
           const extra = sourcesFallback(answer);
           if (extra) controller.enqueue(encoder.encode(extra));
+          // Grounding check: the page marks these links as unchecked; the log shows how often it happens.
+          const invented = unknownSourcesIn(answer);
+          if (invented.length) console.warn("chat: sources not in knowledge base", { model: MODEL, invented });
         }
         if (final.stop_reason === "refusal") {
           controller.enqueue(encoder.encode("\n\nSorry, I can't help with that request. / Désolé, je ne peux pas répondre à cette demande."));
@@ -73,7 +82,7 @@ export async function POST(req: Request) {
         console.error("chat error", err);
         const msg = err instanceof Anthropic.RateLimitError
           ? "The assistant is busy right now. Please retry in a minute."
-          : err instanceof Anthropic.AuthenticationError
+          : err instanceof Anthropic.AuthenticationError || err instanceof Anthropic.CredentialsError
             ? "Server is missing a valid ANTHROPIC_API_KEY."
             : "Something went wrong. Please try again.";
         controller.enqueue(encoder.encode(`\n\n[${msg}]`));
