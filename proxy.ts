@@ -3,11 +3,20 @@
 // (Next.js 16 renamed middleware.ts to proxy.ts.)
 import { NextResponse, userAgent, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { AUTH_CHOICE_KEY, SUPABASE_KEY, SUPABASE_URL, authEnabled, shouldShowWelcome } from "@/lib/supabase/config";
+import { AUTH_CHOICE_KEY, SUPABASE_KEY, SUPABASE_URL, authEnabled, phoneOpensApp, shouldShowWelcome } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
-  if (!authEnabled) return response;
+  if (!authEnabled) {
+    // No accounts: no welcome page, but phones still open the app.
+    const ua = userAgent(request);
+    if (phoneOpensApp({ path: request.nextUrl.pathname, method: request.method, isPhone: ua.device.type === "mobile", isBot: ua.isBot, ua: ua.ua })) {
+      const redirect = NextResponse.redirect(new URL("/home", request.url));
+      redirect.headers.set("Cache-Control", "private, no-store");
+      return redirect;
+    }
+    return response;
+  }
 
   const supabase = createServerClient(SUPABASE_URL, SUPABASE_KEY, {
     cookies: {
@@ -26,20 +35,25 @@ export async function proxy(request: NextRequest) {
   // createServerClient and this call.
   const { data } = await supabase.auth.getClaims();
 
-  // First visit: show the welcome page ("sign in or continue without an account") before anything else.
   const ua = userAgent(request);
+  const path = request.nextUrl.pathname;
+  // Phones: the main address opens the app's Home screen (also after the welcome choice).
+  const openApp = phoneOpensApp({ path, method: request.method, isPhone: ua.device.type === "mobile", isBot: ua.isBot, ua: ua.ua });
+  const destination = openApp ? "/home" : path + request.nextUrl.search;
+
+  // First visit: show the welcome page ("sign in or continue without an account") before anything else.
   const welcome = shouldShowWelcome({
-    path: request.nextUrl.pathname,
+    path,
     method: request.method,
     hasChoice: request.cookies.has(AUTH_CHOICE_KEY),
     signedIn: !!data?.claims,
     isBot: ua.isBot,
     ua: ua.ua,
   });
-  if (welcome) {
+  if (welcome || openApp) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = `?welcome=1&next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`;
+    url.pathname = welcome ? "/login" : "/home";
+    url.search = welcome ? `?welcome=1&next=${encodeURIComponent(destination)}` : "";
     const redirect = NextResponse.redirect(url);
     // Keep any refreshed session cookies, and never let a CDN cache this per-visitor redirect.
     for (const c of response.cookies.getAll()) redirect.cookies.set(c);

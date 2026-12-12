@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chooseSource, cleanDocs } from "../lib/checklistSync.ts";
-import { safeNext, shouldShowWelcome } from "../lib/supabase/config.ts";
+import { phoneOpensApp, safeNext, shouldShowWelcome } from "../lib/supabase/config.ts";
 
 const remote = (updated: string) => ({ state: "abc", docs: {}, updated_at: updated });
 const at = (iso: string) => Date.parse(iso);
@@ -75,4 +75,17 @@ test("isAuthCode accepts 6 to 10 digits only", async () => {
   assert.equal(isAuthCode("12345"), false);
   assert.equal(isAuthCode("12a456"), false);
   assert.equal(isAuthCode(""), false);
+});
+
+const phone = (over: Partial<Parameters<typeof phoneOpensApp>[0]> = {}) =>
+  phoneOpensApp({ path: "/", method: "GET", isPhone: true, isBot: false, ua: "Mozilla/5.0 (iPhone)", ...over });
+
+test("phones open the app from the main address; desktops, bots and other pages don't", () => {
+  assert.equal(phone(), true);
+  assert.equal(phone({ isPhone: false }), false);
+  assert.equal(phone({ isBot: true }), false);
+  assert.equal(phone({ ua: "WhatsApp/2.23 (iPhone)" }), false);
+  assert.equal(phone({ path: "/privacy" }), false);
+  assert.equal(phone({ path: "/home" }), false);
+  assert.equal(phone({ method: "HEAD" }), false);
 });

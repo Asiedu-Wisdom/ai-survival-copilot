@@ -25,6 +25,14 @@ export function shouldShowWelcome(r: { path: string; method: string; hasChoice: 
   return !/^\/(login|timeline|privacy|offline)(\/|$)/.test(r.path);
 }
 
+/**
+ * On a phone, the main address opens the app (Home) instead of the website landing page, so a
+ * phone browser feels like the app without installing it. Desktops and bots keep the landing page.
+ */
+export function phoneOpensApp(r: { path: string; method: string; isPhone: boolean; isBot: boolean; ua: string }): boolean {
+  return r.path === "/" && r.method === "GET" && r.isPhone && !r.isBot && !PREVIEW_BOTS.test(r.ua);
+}
+
 /** Only same-site paths are allowed as a post-login destination (no open redirects). */
 export function safeNext(next: string | null | undefined, fallback = "/timeline"): string {
   return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;
