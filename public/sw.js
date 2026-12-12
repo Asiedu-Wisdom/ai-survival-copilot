@@ -1,6 +1,6 @@
 /* Survival Copilot service worker: lets the installed app open without a connection.
  *
- * - App pages (checklist, ask, scam, resources, home, privacy): network first, saved copy when offline
+ * - App pages (home, journey and its task pages, documents, setup, ask, scam, resources, privacy): network first, saved copy when offline
  *   or when the network takes longer than a few seconds (airports, arrival day without a SIM).
  * - Build files (/_next/static, icons, images): saved on first use. Their names change with
  *   every build, so a saved copy is never stale.
@@ -9,11 +9,14 @@
  *
  * Bump VERSION to drop everything saved by an older worker.
  */
-const VERSION = "v1";
+const VERSION = "v2";
 const PAGES = `sc-pages-${VERSION}`;
 const STATIC = `sc-static-${VERSION}`;
-const PRECACHE = ["/timeline", "/ask", "/scam", "/resources", "/offline"];
-const SAVED_PAGES = new Set(["/", "/timeline", "/ask", "/scam", "/resources", "/privacy", "/offline"]);
+const PRECACHE = ["/home", "/journey", "/documents", "/timeline", "/ask", "/scam", "/resources", "/offline"];
+const SAVED_PAGES = new Set(["/", "/home", "/journey", "/documents", "/timeline", "/ask", "/scam", "/resources", "/privacy", "/offline"]);
+// Journey stages and task pages (/journey/<stage>, /journey/task/<id>). Their HTML holds no personal
+// data: the journey is filled in by the browser from this device's storage.
+const isSavedPage = (path) => SAVED_PAGES.has(path) || /^\/journey\/(task\/)?[a-z0-9-]+$/.test(path);
 const STATIC_LIMIT = 300;
 const NETWORK_WAIT_MS = 4000;
 
@@ -76,7 +79,7 @@ async function page(req, path) {
   const cache = await caches.open(PAGES);
   const network = fetch(req).then((res) => {
     // Only save real pages: not redirects (welcome screen) or errors.
-    if (SAVED_PAGES.has(path) && res.ok && res.type === "basic" && !res.redirected) {
+    if (isSavedPage(path) && res.ok && res.type === "basic" && !res.redirected) {
       cache.put(path, res.clone()).catch(() => {});
     }
     return res;

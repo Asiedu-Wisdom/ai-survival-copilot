@@ -17,12 +17,14 @@ export function ToolTabs() {
     const el = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
     if (el && nav.current) nav.current.scrollLeft = el.offsetLeft - (nav.current.clientWidth - el.offsetWidth) / 2;
   }, [pathname]);
+  // The city changes answers on these tools. On the journey screens it's one of the setup answers instead.
+  const showCity = ["/ask", "/scam", "/resources"].includes(pathname);
   return (
-    <div className="no-print border-b border-border">
+    <div className={cn("no-print border-b border-border", !showCity && "standalone:hidden")}>
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 px-[max(1rem,env(safe-area-inset-left))]">
         <nav ref={nav} aria-label="Tools" className="-mb-px flex max-w-full overflow-x-auto standalone:hidden">
           {TOOLS.map((t) => {
-            const active = pathname === t.href;
+            const active = pathname === t.href || !!t.match?.some((m) => pathname.startsWith(m));
             return (
               <Link
                 key={t.href}
@@ -38,9 +40,11 @@ export function ToolTabs() {
             );
           })}
         </nav>
-        <div className="order-first w-full py-2 sm:order-none sm:w-auto sm:py-0">
-          <CitySelect />
-        </div>
+        {showCity && (
+          <div className="order-first w-full py-2 sm:order-none sm:w-auto sm:py-0">
+            <CitySelect />
+          </div>
+        )}
       </div>
     </div>
   );

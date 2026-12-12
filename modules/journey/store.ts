@@ -4,7 +4,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { decodeState } from "../../lib/share.ts";
 import { cleanDocs } from "../../lib/checklistSync.ts";
 import type { TaskProgress } from "./engine.ts";
-import { progressToRows, rowsToProgress, v1ToRows, type ProfileRow } from "./rows.ts";
+import { cleanDocStatuses, type DocStatus, type JourneyData } from "./local.ts";
+import { profileToRow, progressToRows, rowsToProgress, v1ToRows, type ProfileRow } from "./rows.ts";
+import { IN_FRANCE_V1, type JourneyTemplate } from "./stages.ts";
 
 export type StoreResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -15,18 +17,23 @@ export interface LoadedJourney {
   templateId: string | null;
   templateVersion: number | null;
   progress: ReturnType<typeof rowsToProgress>;
-  readyDocuments: string[];
+  docs: Record<string, DocStatus>;
+  /** Latest updated_at across the student's rows, in ms (0 when there are none). */
+  updatedAt: number;
 }
 
 export async function loadJourney(db: SupabaseClient, userId: string): Promise<StoreResult<LoadedJourney>> {
   const [profile, journey, progress, documents] = await Promise.all([
     db.from("student_profiles").select("*").eq("user_id", userId).maybeSingle(),
-    db.from("student_journeys").select("template_id, template_version").eq("user_id", userId).maybeSingle(),
-    db.from("student_task_progress").select("task_id, status, na_reason, note, completed_at").eq("user_id", userId),
-    db.from("student_documents").select("document_id, status").eq("user_id", userId),
+    db.from("student_journeys").select("template_id, template_version, updated_at").eq("user_id", userId).maybeSingle(),
+    db.from("student_task_progress").select("task_id, status, na_reason, note, completed_at, updated_at").eq("user_id", userId),
+    db.from("student_documents").select("document_id, status, updated_at").eq("user_id", userId),
   ]);
   const err = profile.error ?? journey.error ?? progress.error ?? documents.error;
   if (err) return fail(err);
+  const stamps = [profile.data, journey.data, ...(progress.data ?? []), ...(documents.data ?? [])]
+    .map((r) => Date.parse((r as { updated_at?: string } | null)?.updated_at ?? ""))
+    .filter((n) => !Number.isNaN(n));
   return {
     ok: true,
     data: {
@@ -34,7 +41,8 @@ export async function loadJourney(db: SupabaseClient, userId: string): Promise<S
       templateId: journey.data?.template_id ?? null,
       templateVersion: journey.data?.template_version ?? null,
       progress: rowsToProgress(progress.data),
-      readyDocuments: (documents.data ?? []).filter((d) => d.status === "ready").map((d) => String(d.document_id)),
+      docs: cleanDocStatuses(Object.fromEntries((documents.data ?? []).map((d) => [d.document_id, d.status]))),
+      updatedAt: stamps.length ? Math.max(...stamps) : 0,
     },
   };
 }
@@ -86,4 +94,26 @@ export async function saveProfile(db: SupabaseClient, row: ProfileRow): Promise<
 export async function setDocumentStatus(db: SupabaseClient, userId: string, documentId: string, status: "needed" | "ready" | "not_needed"): Promise<StoreResult<null>> {
   const { error } = await db.from("student_documents").upsert({ user_id: userId, document_id: documentId, status }, { onConflict: "user_id,document_id" });
   return error ? fail(error) : { ok: true, data: null };
+}
+
+/**
+ * Saves the whole journey (profile, every task status, every document status, template).
+ * Used after sign-in when this device's copy is newer, and after each change. Upserts only:
+ * nothing is deleted, so a task that disappears from the journey keeps its progress.
+ */
+export async function saveAll(db: SupabaseClient, userId: string, data: JourneyData, lang: "en" | "fr", template: JourneyTemplate = IN_FRANCE_V1): Promise<StoreResult<null>> {
+  if (!data.profile) return { ok: true, data: null };
+  const progress = progressToRows(userId, data.progress);
+  const docs = Object.entries(data.docs).map(([document_id, status]) => ({ user_id: userId, document_id, status }));
+  const steps = [
+    () => db.from("student_profiles").upsert(profileToRow(userId, data.profile!, lang), { onConflict: "user_id" }),
+    () => (progress.length ? db.from("student_task_progress").upsert(progress, { onConflict: "user_id,task_id" }) : null),
+    () => (docs.length ? db.from("student_documents").upsert(docs, { onConflict: "user_id,document_id" }) : null),
+    () => db.from("student_journeys").upsert({ user_id: userId, template_id: template.id, template_version: template.version }, { onConflict: "user_id" }),
+  ];
+  for (const step of steps) {
+    const res = await step();
+    if (res?.error) return fail(res.error);
+  }
+  return { ok: true, data: null };
 }

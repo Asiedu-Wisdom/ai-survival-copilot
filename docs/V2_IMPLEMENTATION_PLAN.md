@@ -1,6 +1,6 @@
 # Survival Copilot: V2 implementation plan
 
-**Status:** approved. M0, M1 and M2 done (see each milestone).
+**Status:** approved. M0–M3 done (see each milestone).
 **Inputs:** `docs/V1_AUDIT.md` (evidence base), the V2 brief.
 **Approach:** incremental, modular monolith, on the existing Next.js + Supabase stack. No rewrite. Each milestone ships on its own and leaves the app working.
 
@@ -259,6 +259,31 @@ Each milestone lists scope, files, acceptance criteria and risks. **Implementati
 - `/documents` built from task documents.
 - Bottom nav becomes **Home · Journey · Ask · Explore · Profile**.
 - **Acceptance:** brief §15 criteria 1, 5, 6, 10 and 11 met for the settle-in stage.
+
+**Status (12 Dec 2026):** done on branch `v2-m3`.
+- **Screens.** `/home`, `/journey`, `/journey/[stage]` and `/journey/task/[id]` are prebuilt per stage and task, so unknown ids return 404. `/documents` is new.
+  - Home shows overall progress, the current stage, the next step, the next 30 days (overdue included), steps that are waiting, and quick actions (Ask, scam check, documents, places).
+  - Task detail follows §6.6: explanation, why you see this (`modules/journey/reasons.ts`), dates and calendar links, prerequisites with their status, documents, official source, status control (including not applicable with a reason), private notes, "Ask about this step" (pre-fills `/ask`, never sends) and the next step.
+  - Documents lists each document once with the steps that need it: needed / ready / not needed. Status only, no uploads.
+- **One store.** `modules/journey/useJourney.tsx` serves every screen.
+  - Guests are saved on the device (`modules/journey/local.ts`). V1 device data, document ticks included, opens with the same progress.
+  - Signed-in students run `migrateFromV1` once, then the newer copy wins (device or account), and every change is saved to the V2 tables.
+  - Tabs stay in step: a change or a device clear in one tab is picked up by the others, and a language switch never writes an older copy back.
+  - The V1 `checklists` row is no longer written (kept as the rollback copy).
+- **`/timeline`** is now the setup questions only, until M4's `/start`.
+  - Old links still work: `/timeline` opens the journey, `?task=` opens that task, and shared `#s=` links are imported.
+  - `?edit=1` edits the answers, with progress kept per task.
+- **Navigation:** bottom tabs Home · Journey · Ask · Explore (`/resources`, scam check inside) · Profile (`/account`). The browser tool tabs gain Home and My journey. The installed app opens on `/home`.
+  - The offline worker (v2) saves the new pages. Their HTML holds no personal data: the journey is filled in from device storage.
+- **Verified:**
+  - Typecheck and the production build pass, and 112 unit tests pass.
+  - 35 headless-browser checks at 390 px cover: V1 guest → V2 parity, every task section, status/note/document kept after reload, blocked explanation, documents, old-link forwarding, shared-link import, French, and new-guest setup.
+  - Two-tab checks pass.
+  - `saveAll`/`loadJourney` ran against a local Supabase database through PostgREST.
+- **Gaps:**
+  - From §6.6, "step-by-step instructions", "last verified date" and "estimated time" aren't shown. No reviewed per-task content exists for them yet, and they will come with the content front-matter (M5/M6) rather than be invented here.
+  - The signed-in sync was tested at the database level. It also needs testing with a real account once the journey migration has been run in Supabase.
+  - Document expiry dates aren't collected yet.
 
 ### M4: Onboarding v2 (P1)
 

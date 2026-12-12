@@ -2,8 +2,8 @@
 // Personal data is removed on request (sign-out on a shared computer, account deletion);
 // preferences stay so the app still opens in the right language and city.
 
-/** The checklist, document ticks and the 7-day Ask / Scam Checker history. */
-export const PERSONAL_KEYS = ["sc-timeline-v2", "sc-timeline-updated", "sc-docs", "sc-ask", "sc-scam"] as const;
+/** The checklist and journey (statuses, notes, documents) and the 7-day Ask / Scam Checker history. */
+export const PERSONAL_KEYS = ["sc-timeline-v2", "sc-timeline-updated", "sc-docs", "sc-journey", "sc-ask", "sc-scam"] as const;
 
 /** Kept: language, city, sign-in choice, welcome already seen. */
 export const PREFERENCE_KEYS = ["sc-lang", "sc-city", "sc-auth-choice", "sc-welcome-seen"] as const;

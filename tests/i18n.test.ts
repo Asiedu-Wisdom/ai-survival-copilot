@@ -13,10 +13,11 @@ import { COPY as ANSWER } from "../components/Answer.copy.ts";
 import { COPY as FOOTER } from "../components/SiteFooter.copy.ts";
 import { COPY as HEADER } from "../components/SiteHeader.copy.ts";
 import { T as WELCOME } from "../components/Welcome.copy.ts";
+import { COPY as JOURNEY } from "../modules/journey/journey.copy.ts";
 
 const TABLES: Record<string, { en: unknown; fr: unknown }> = {
   landing: LANDING, ask: ASK, resources: RESOURCES, timeline: TIMELINE, account: ACCOUNT,
-  login: LOGIN, answer: ANSWER, footer: FOOTER, header: HEADER, welcome: WELCOME,
+  login: LOGIN, answer: ANSWER, footer: FOOTER, header: HEADER, welcome: WELCOME, journey: JOURNEY,
 };
 
 for (const [name, table] of Object.entries(TABLES)) {

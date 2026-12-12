@@ -7,7 +7,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Survival Copilot",
     short_name: "Survival Copilot",
     description: "Your move to France, step by step: checklist, answers with official sources, and a scam checker for international students.",
-    start_url: "/timeline",
+    start_url: "/home",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
@@ -21,7 +21,7 @@ export default function manifest(): MetadataRoute.Manifest {
       { src: "/icons/maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
     ],
     shortcuts: [
-      { name: "My checklist", url: "/timeline" },
+      { name: "My journey", url: "/journey" },
       { name: "Ask a question", url: "/ask" },
       { name: "Scam Checker", url: "/scam" },
     ],

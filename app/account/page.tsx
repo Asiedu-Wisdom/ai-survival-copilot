@@ -37,14 +37,19 @@ export default function AccountPage() {
     if (supabase && ready && !user && !deleted) router.replace("/login?next=/account");
   }, [supabase, ready, user, deleted, router]);
 
+  // Last save: the V2 journey tables, or the V1 checklist row for accounts not opened since V2.
   useEffect(() => {
     if (!supabase || !user) return;
-    supabase
-      .from("checklists")
-      .select("updated_at")
-      .eq("user_id", user.id)
-      .maybeSingle()
-      .then(({ data }) => setSavedAt((data as { updated_at: string } | null)?.updated_at ?? null));
+    (async () => {
+      const latest = await Promise.all([
+        supabase.from("student_journeys").select("updated_at").eq("user_id", user.id).maybeSingle(),
+        supabase.from("student_task_progress").select("updated_at").eq("user_id", user.id).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+        supabase.from("student_profiles").select("updated_at").eq("user_id", user.id).maybeSingle(),
+        supabase.from("checklists").select("updated_at").eq("user_id", user.id).maybeSingle(),
+      ]);
+      const stamps = latest.map((r) => (r.data as { updated_at?: string } | null)?.updated_at).filter((d): d is string => !!d).sort();
+      setSavedAt(stamps.at(-1) ?? null);
+    })();
   }, [supabase, user]);
 
   async function signOut() {
@@ -152,7 +157,7 @@ export default function AccountPage() {
             {savedAt ? t.savedAt(fmt(savedAt, lang, true)) : t.notSaved}
           </p>
         )}
-        <Link href="/timeline" className={cn(buttonVariants({ size: "lg" }), "h-11 self-start font-semibold")}>
+        <Link href={savedAt ? "/journey" : "/timeline"} className={cn(buttonVariants({ size: "lg" }), "h-11 self-start font-semibold")}>
           {savedAt ? t.open : t.build} <ArrowRightIcon data-icon="inline-end" />
         </Link>
       </section>

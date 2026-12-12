@@ -58,7 +58,7 @@ Students can sign in at `/login` with Google or a code sent by email. Signing in
 What's stored: the student's email (by Supabase Auth) and their checklist (the same data as the share link, plus document ticks). Deleting a user in Supabase deletes their checklist too.
 
 7. **Self-service deletion:** run [`supabase/migrations/20261212000000_delete_account.sql`](supabase/migrations/20261212000000_delete_account.sql) in the SQL Editor. It powers the *Delete my account* button on `/account`.
-8. **V2 journey tables:** run [`supabase/migrations/20261213000000_journey.sql`](supabase/migrations/20261213000000_journey.sql) in the SQL Editor. It adds `student_profiles`, `student_journeys`, `student_task_progress` and `student_documents`, each limited to the student's own rows. It is safe to run twice and doesn't touch `checklists`. Nothing uses these tables until the V2 screens ship (M3), so you can run it any time before then.
+8. **V2 journey tables:** run [`supabase/migrations/20261213000000_journey.sql`](supabase/migrations/20261213000000_journey.sql) in the SQL Editor. It adds `student_profiles`, `student_journeys`, `student_task_progress` and `student_documents`, each limited to the student's own rows. It is safe to run twice and doesn't touch `checklists`. **Run it before deploying the V2 screens (M3):** signed-in students' journeys are saved there. Without it, they are kept on the device only and the app shows "Couldn't reach your account".
 
 ## Installable app (PWA)
 
@@ -76,14 +76,15 @@ Edit or add Markdown files in [`knowledge/`](knowledge/) (see its README). Each 
 
 ```
 app/page.tsx            landing page
-app/(tools)/            Ask, Checklist and Scam Checker pages
+app/(tools)/            Home, Journey (stages, tasks), Documents, setup (/timeline), Ask, Scam Checker, Resources
 app/login/, app/account/ optional sign-in (Supabase) and account page; app/auth/* finish the sign-in
 app/manifest.ts         installable app; public/sw.js offline support; components/pwa/ tab bar, offline notice
 proxy.ts                refreshes the login session on each page request
 app/api/chat/route.ts   Claude API call (streaming)
 supabase/migrations/    database tables (V1 checklists, V2 journey) and account deletion
 supabase/tests/         access-rule (RLS) test for a throwaway local database
-modules/journey/        timeline.ts deadline rules; stages.ts, engine.ts the V2 journey; rows.ts, store.ts its Supabase tables
+modules/journey/        timeline.ts deadline rules; stages.ts, engine.ts the V2 journey; useJourney.tsx the shared store
+                        (local.ts on the device, rows.ts + store.ts in Supabase); reasons.ts, documents.ts
 lib/prompt.ts           system prompt + knowledge base
 knowledge/              source-cited facts, one file per topic
 docs/                   interview script and WhatsApp posts for user research
