@@ -53,7 +53,7 @@ Students can sign in at `/login` with Google or a code sent by email. Signing in
    <p>Enter this code in the app. It expires in one hour.</p>
    <p>On a computer you can also <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/timeline">sign in with this link</a>.</p>
    ```
-6. **Keys:** from Project Settings → API, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the older *anon* key also works, as `NEXT_PUBLIC_SUPABASE_ANON_KEY`) in `.env.local` and in Vercel. Restart `npm run dev` after changing them.
+6. **Keys:** from Project Settings → API, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the older *anon* key also works, as `NEXT_PUBLIC_SUPABASE_ANON_KEY`) in `.env.local` for development. Production builds read them from the committed [`.env.production`](.env.production) (public values only; Vercel dashboard variables override it). Restart `npm run dev` after changing them.
 
 What's stored: the student's email (by Supabase Auth) and their checklist (the same data as the share link, plus document ticks). Deleting a user in Supabase deletes their checklist too.
 
