@@ -1,0 +1,77 @@
+// The stages of a student's journey and the template that places each task in one.
+// Rules for *what* a task says and *when* it is due stay in timeline.ts; this file only orders them.
+
+type L = { en: string; fr: string };
+
+/** Every stage V2 will use, in journey order. Ids are stable: progress and links refer to them. */
+export const STAGE_IDS = [
+  "explore",
+  "apply",
+  "campus-france",
+  "admission",
+  "visa",
+  "pre-departure",
+  "travel",
+  "arrival",
+  "settle-in",
+  "student-life",
+] as const;
+export type StageId = (typeof STAGE_IDS)[number];
+
+export const STAGE_LABELS: Record<StageId, L> = {
+  explore: { en: "Explore your options", fr: "Explorer vos options" },
+  apply: { en: "Apply", fr: "Candidater" },
+  "campus-france": { en: "Campus France", fr: "Campus France" },
+  admission: { en: "Admission", fr: "Admission" },
+  visa: { en: "Student visa", fr: "Visa étudiant" },
+  "pre-departure": { en: "Before you leave", fr: "Avant le départ" },
+  travel: { en: "Travel to France", fr: "Voyage vers la France" },
+  arrival: { en: "First weeks in France", fr: "Premières semaines en France" },
+  "settle-in": { en: "Settle in", fr: "S'installer" },
+  "student-life": { en: "During your studies", fr: "Pendant vos études" },
+};
+
+export interface JourneyTemplate {
+  id: string;
+  /** Raise when tasks are added, removed or moved. Progress is kept per task id, so a new version never loses it. */
+  version: number;
+  stages: StageId[];
+  /** Which stage each task id belongs to. Every id buildTimeline can return must be listed. */
+  taskStage: Record<string, StageId>;
+  /** Ids used by an earlier version and no longer produced. Never reuse one for a different task. */
+  retiredTaskIds: string[];
+}
+
+/**
+ * Students already in France: the V1 checklist, split into stages. Task ids are the V1 ids,
+ * so existing progress and share links keep working.
+ */
+export const IN_FRANCE_V1: JourneyTemplate = {
+  id: "in-france",
+  version: 1,
+  stages: ["arrival", "settle-in", "student-life"],
+  taskStage: {
+    housing: "arrival",
+    "attestation-hebergement": "arrival",
+    phone: "arrival",
+    transport: "arrival",
+    "visa-validation": "arrival",
+    "residence-certificate": "arrival",
+    work: "arrival",
+    bank: "settle-in",
+    cvec: "settle-in",
+    health: "settle-in",
+    "carte-vitale": "settle-in",
+    caf: "settle-in",
+    renewal: "student-life",
+    "aps-change-status": "student-life",
+  },
+  retiredTaskIds: [],
+};
+
+/** Every version a template has had, oldest first. Add the new one here when a version is raised. */
+export const TEMPLATE_HISTORY: Record<string, { version: number; taskIds: string[] }[]> = {
+  "in-france": [{ version: 1, taskIds: Object.keys(IN_FRANCE_V1.taskStage) }],
+};
+
+export const TEMPLATES: Record<string, JourneyTemplate> = { [IN_FRANCE_V1.id]: IN_FRANCE_V1 };

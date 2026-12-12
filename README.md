@@ -58,6 +58,7 @@ Students can sign in at `/login` with Google or a code sent by email. Signing in
 What's stored: the student's email (by Supabase Auth) and their checklist (the same data as the share link, plus document ticks). Deleting a user in Supabase deletes their checklist too.
 
 7. **Self-service deletion:** run [`supabase/migrations/20261212000000_delete_account.sql`](supabase/migrations/20261212000000_delete_account.sql) in the SQL Editor. It powers the *Delete my account* button on `/account`.
+8. **V2 journey tables:** run [`supabase/migrations/20261213000000_journey.sql`](supabase/migrations/20261213000000_journey.sql) in the SQL Editor. It adds `student_profiles`, `student_journeys`, `student_task_progress` and `student_documents`, each limited to the student's own rows. It is safe to run twice and doesn't touch `checklists`. Nothing uses these tables until the V2 screens ship (M3), so you can run it any time before then.
 
 ## Installable app (PWA)
 
@@ -80,8 +81,9 @@ app/login/, app/account/ optional sign-in (Supabase) and account page; app/auth/
 app/manifest.ts         installable app; public/sw.js offline support; components/pwa/ tab bar, offline notice
 proxy.ts                refreshes the login session on each page request
 app/api/chat/route.ts   Claude API call (streaming)
-supabase/migrations/    database table for saved checklists
-modules/journey/timeline.ts  deadline rules (tested in tests/)
+supabase/migrations/    database tables (V1 checklists, V2 journey) and account deletion
+supabase/tests/         access-rule (RLS) test for a throwaway local database
+modules/journey/        timeline.ts deadline rules; stages.ts, engine.ts the V2 journey; rows.ts, store.ts its Supabase tables
 lib/prompt.ts           system prompt + knowledge base
 knowledge/              source-cited facts, one file per topic
 docs/                   interview script and WhatsApp posts for user research
@@ -90,9 +92,23 @@ docs/                   interview script and WhatsApp posts for user research
 ## Tests
 
 ```bash
-npm test         # timeline rules
+npm test         # rules, journey engine, share links, copy, migrations
 npm run typecheck
 ```
+
+### Testing the database rules
+
+`npm test` checks the migration files, but not a real database. To test the access rules for real (needs Docker), start a **throwaway** local Supabase database, never your production one:
+
+```bash
+docker run -d --rm --name sc-rls-test -e POSTGRES_PASSWORD=localtest public.ecr.aws/supabase/postgres:17.12.0.006
+# wait a few seconds, then apply the migrations in order and run the test:
+for f in supabase/migrations/*.sql; do docker exec -i sc-rls-test psql -U postgres -v ON_ERROR_STOP=1 -q < "$f"; done
+docker exec -i sc-rls-test psql -U postgres -v ON_ERROR_STOP=1 -q < supabase/tests/journey_rls.sql
+docker stop sc-rls-test
+```
+
+It ends with `ALL RLS CHECKS PASSED`, or stops at the first check that fails. It covers the owner, another signed-in user and an anonymous visitor on every table, plus account deletion.
 
 ## UI components
 

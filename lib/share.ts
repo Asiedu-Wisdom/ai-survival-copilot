@@ -7,6 +7,9 @@ export interface SavedState {
   profile: Profile;
   done: string[];
   lang: "en" | "fr";
+  /** V2 statuses (share link v4). Absent or empty in older links. */
+  inProgress?: string[];
+  notApplicable?: string[];
 }
 
 const HOUSING: Housing[] = ["crous", "private", "homestay", "none"];
@@ -28,12 +31,17 @@ function fromB64Url(s: string): string {
 const pick = <T,>(list: T[], i: unknown, fallback: T): T => (typeof i === "number" && list[i] !== undefined ? list[i] : fallback);
 const doneList = (d: unknown) => (Array.isArray(d) ? d.filter((x): x is string => typeof x === "string").slice(0, 50) : []);
 
+/**
+ * v3: [3, arrival, expiry, flags, housing, nationality, status, city, done[], lang]
+ * v4: the same, then inProgress[], notApplicable[]. v3 is still written when those are empty,
+ * so links from people who only tick tasks stay readable by older copies of the app.
+ */
 export function encodeState(s: SavedState): string {
   const p = s.profile;
   const flags = (p.hasBank ? 1 : 0) | (p.crousScholarship ? 2 : 0);
-  return toB64Url(
-    JSON.stringify([3, p.arrivalDate, p.permitExpiry ?? "", flags, HOUSING.indexOf(p.housing), NATIONALITY.indexOf(p.nationality), STATUS.indexOf(p.status), CITY_IDS.indexOf(p.city), s.done, s.lang]),
-  );
+  const extra = s.inProgress?.length || s.notApplicable?.length;
+  const fields = [p.arrivalDate, p.permitExpiry ?? "", flags, HOUSING.indexOf(p.housing), NATIONALITY.indexOf(p.nationality), STATUS.indexOf(p.status), CITY_IDS.indexOf(p.city), s.done, s.lang];
+  return toB64Url(JSON.stringify(extra ? [4, ...fields, s.inProgress ?? [], s.notApplicable ?? []] : [3, ...fields]));
 }
 
 export function decodeState(raw: string | null | undefined): SavedState | null {
@@ -41,10 +49,12 @@ export function decodeState(raw: string | null | undefined): SavedState | null {
   try {
     const a = JSON.parse(fromB64Url(raw));
     if (!Array.isArray(a)) return null;
-    if (a[0] === 3) {
-      const [, arrival, expiry, flags, housing, nat, status, city, done, lang] = a;
+    if (a[0] === 3 || a[0] === 4) {
+      const [version, arrival, expiry, flags, housing, nat, status, city, done, lang, inProgress, na] = a;
       if (typeof arrival !== "string" || !DATE.test(arrival)) return null;
+      const v4 = version === 4 ? { inProgress: doneList(inProgress), notApplicable: doneList(na) } : {};
       return {
+        ...v4,
         profile: {
           arrivalDate: arrival,
           permitExpiry: typeof expiry === "string" && DATE.test(expiry) ? expiry : undefined,

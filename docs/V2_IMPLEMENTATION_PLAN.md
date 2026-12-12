@@ -1,6 +1,6 @@
 # Survival Copilot: V2 implementation plan
 
-**Status:** approved. M0 and M1 done (see each milestone).
+**Status:** approved. M0, M1 and M2 done (see each milestone).
 **Inputs:** `docs/V1_AUDIT.md` (evidence base), the V2 brief.
 **Approach:** incremental, modular monolith, on the existing Next.js + Supabase stack. No rewrite. Each milestone ships on its own and leaves the app working.
 
@@ -225,6 +225,32 @@ Each milestone lists scope, files, acceptance criteria and risks. **Implementati
   - the migration tests (v3 link → v4, `checklists` row → progress rows) pass;
   - the RLS matrix is verified with anon / other-user / owner requests.
 - **Risk:** progress loss. Mitigation: keep the old row for 90 days and use idempotent migration.
+
+**Status (13 Dec 2026):** done on branch `v2-m2`. Nothing visible changes yet: the screens that use it come in M3.
+- **Engine:** `modules/journey/engine.ts`. `buildJourney(profile, progress)` returns the V1 tasks grouped into stages, with a status for each and progress per stage and overall. It also provides `nextTask` and `upcoming`.
+  - "Blocked" is computed, never saved: a task is blocked while a prerequisite is neither done nor marked not applicable.
+  - Progress for tasks a profile no longer has is reported as `archived`, never dropped.
+- **Template:** `modules/journey/stages.ts`, template `in-france` v1.
+  - The V1 tasks fall into three stages: **arrival**, **settle-in** and **student-life**. Renewal and the APS change of status sit in student-life, since they come a year later.
+  - All ten V2 stage ids and their EN/FR labels are defined.
+  - `TEMPLATE_HISTORY` and `retiredTaskIds` exist, and a test enforces that no task id is lost or reused.
+- **Share link v4:** v3 plus in-progress and not-applicable lists (`lib/share.ts`). v3 is still written when those lists are empty, so links stay readable by older cached copies of the app. v3 and earlier links still decode.
+- **Tables:** `supabase/migrations/20261213000000_journey.sql` creates the four tables in §4.1, with RLS, `updated_at` triggers and cascade deletion. Two additions to §4.1:
+  - `student_profiles` also has `immigration_status` (the V1 `status`). `destination_city` holds the city id.
+  - Anonymous access is revoked outright.
+- **V1 → V2 migration:** `modules/journey/rows.ts` (pure mapping) and `store.ts` (`migrateFromV1`, `loadJourney`, `saveTaskProgress`, `saveProfile`, `setDocumentStatus`).
+  - Rows are inserted with "ignore duplicates", and the journey row goes in last as the "finished" marker. Running it twice, or after a half-finished run, never overwrites newer V2 changes.
+  - The `checklists` row is read but never changed.
+  - V1 per-task document ticks become one "ready" status per document.
+- **Verified:**
+  - 22 engine/share/migration unit tests. The 12 V1 timeline tests still pass, and a parity test compares the V1 and V2 tasks for all 320 form combinations.
+  - The RLS matrix (owner / other signed-in user / anonymous, every table, plus account deletion) was run on a local Supabase Postgres: `supabase/tests/journey_rls.sql`, method in the README.
+  - The migration code ran through PostgREST as two users. A deliberately broken policy was caught.
+  - CI has a static guard (`tests/migrations.test.ts`) that fails if a table lacks RLS or owner-only policies.
+- **Owner action:** run the new migration in the Supabase SQL Editor before M3 ships (README step 8).
+- **Not done here, moved to M3:**
+  - Calling `migrateFromV1` and the guest `localStorage` conversion, which run when the V2 screens first load.
+  - The privacy policy, which needs to mention notes and institution once the screens collect them (privacy work is deferred).
 
 ### M3: Dashboard, journey and task screens (P1)
 
