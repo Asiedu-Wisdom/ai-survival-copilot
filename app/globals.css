@@ -3,13 +3,21 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
-/* Installed app (home screen). The attribute covers older iPhones and the ?pwa preview in dev. */
-@custom-variant standalone {
+/* App look: bottom tab bar, no footer, compact header. Used when the app is installed (home
+   screen; the attribute covers older iPhones and the ?pwa preview in dev), and on phone-sized
+   screens for the app screens (pages marked data-area="app"), so a phone browser looks like the
+   app too. The landing page and desktop keep the website look. */
+@custom-variant app {
   @media (display-mode: standalone) {
     @slot;
   }
   &:where([data-display="standalone"], [data-display="standalone"] *) {
     @slot;
+  }
+  @media (width < 48rem) {
+    &:where(:root:has([data-area="app"]), :root:has([data-area="app"]) *) {
+      @slot;
+    }
   }
 }
 
@@ -167,6 +175,40 @@
 .hero-in { animation: hero-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
 @keyframes hero-in { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-in { animation: none; } }
+
+/* Typing headline (CSS only, so it works before JavaScript loads). Each letter appears at its
+   own --d delay; a caret passes over each letter, then blinks after the last one. */
+.type-ch { position: relative; opacity: 0; animation: type-in 1ms linear forwards; animation-delay: var(--d); }
+.type-ch::after {
+  content: ""; position: absolute; top: 0.08em; bottom: 0.08em; right: -0.07em; width: 0.07em;
+  background: currentColor; opacity: 0; animation: caret-pass var(--s) step-end var(--d);
+}
+.type-caret {
+  display: inline-block; width: 0.07em; height: 0.85em; margin-left: 0.05em; vertical-align: -0.04em;
+  background: currentColor; opacity: 0; animation: caret-blink 1.1s step-end var(--d) infinite;
+}
+@keyframes type-in { to { opacity: 1; } }
+@keyframes caret-pass { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes caret-blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .type-ch { opacity: 1; animation: none; }
+  .type-ch::after, .type-caret { display: none; }
+}
+
+/* Journey feedback: toast, confetti, a tick that pops, panels that slide open. */
+.toast-in { animation: toast-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(0.75rem) scale(0.98); } to { opacity: 1; transform: none; } }
+.confetti { animation: confetti-fall 1.8s cubic-bezier(0.25, 0.6, 0.4, 1) both; }
+@keyframes confetti-fall {
+  0% { transform: translate3d(0, 0, 0) rotate(0); opacity: 1; }
+  85% { opacity: 1; }
+  100% { transform: translate3d(var(--drift), 105vh, 0) rotate(var(--spin)); opacity: 0; }
+}
+.pop { animation: pop 0.38s cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes pop { 0% { transform: scale(0.6); } 60% { transform: scale(1.18); } 100% { transform: scale(1); } }
+.slide-in { animation: slide-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes slide-in { from { opacity: 0; transform: translateX(1rem); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .toast-in, .pop, .slide-in { animation: none; } .confetti { display: none; } }
 
 /* ---------- App-specific styles (kept small; most styling is Tailwind) ---------- */
 

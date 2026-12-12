@@ -54,7 +54,7 @@ export default function ResourcesPage() {
         icon={ShoppingBasketIcon}
         title={t.title}
         sub={<p>{t.sub}</p>}
-        aside={<LanguageToggle className="shrink-0 md:hidden standalone:hidden" />}
+        aside={<LanguageToggle className="shrink-0 md:hidden app:hidden" />}
       />
 
       {/* Category filter chips (several can be on at once). */}

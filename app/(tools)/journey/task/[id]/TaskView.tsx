@@ -14,6 +14,7 @@ import { STAGE_LABELS } from "@/modules/journey/stages";
 import { whyShown } from "@/modules/journey/reasons";
 import { COPY } from "@/modules/journey/journey.copy";
 import { useJourney } from "@/modules/journey/useJourney";
+import { useChangeStatus } from "@/components/journey/feedback";
 
 /** One row of the details card: icon, small label, content. */
 function Detail({ icon: Icon, title, children }: { icon: typeof InfoIcon; title: string; children: React.ReactNode }) {
@@ -35,6 +36,7 @@ export function TaskView({ id }: { id: string }) {
   const [lang] = useLang();
   const t = COPY[lang];
   const { data, code, setTaskStatus, setNote, setDocStatus } = useJourney();
+  const change = useChangeStatus();
 
   return (
     <JourneyGate>
@@ -78,10 +80,10 @@ export function TaskView({ id }: { id: string }) {
                       type="button"
                       role="radio"
                       aria-checked={on}
-                      onClick={() => setTaskStatus(task.id, s)}
+                      onClick={() => change(task, s)}
                       className={cn("flex h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-medium transition-colors", on ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}
                     >
-                      {on && <StatusDot status={s} className="size-4 [&_svg]:size-2.5 [&>span]:size-1.5" />}
+                      {on && <StatusDot status={s} className="pop size-4 [&_svg]:size-2.5 [&>span]:size-1.5" />}
                       {t.status[s]}
                     </button>
                   );

@@ -17,7 +17,7 @@ export function SiteFooter() {
   const t = COPY[lang];
   if (NO_FOOTER.has(pathname)) return null;
   return (
-    <footer className="no-print standalone:hidden border-t border-border bg-background px-[max(1rem,env(safe-area-inset-left))] pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+    <footer className="no-print app:hidden border-t border-border bg-background px-[max(1rem,env(safe-area-inset-left))] pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[2fr_1fr_1fr]">
         <div className="flex flex-col gap-2">
           <p className="font-display text-xl tracking-wide uppercase">Survival Copilot</p>

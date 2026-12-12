@@ -1,14 +1,18 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CheckIcon, ChevronRightIcon, CloudAlertIcon, CloudCheckIcon, CloudIcon, HourglassIcon, LoaderCircleIcon, MinusIcon, SmartphoneIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ChevronRightIcon, CloudAlertIcon, CloudCheckIcon, CloudIcon, HourglassIcon, LoaderCircleIcon, MinusIcon, SmartphoneIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { getSupabase } from "@/lib/supabase/client";
 import { useLang } from "@/lib/useLang";
-import type { Journey, JourneyTask, TaskStatus } from "@/modules/journey/engine";
+import { SAVED_STATUSES, type Journey, type JourneyTask, type TaskStatus } from "@/modules/journey/engine";
+import { whyShown } from "@/modules/journey/reasons";
 import { COPY } from "@/modules/journey/journey.copy";
 import { useJourney } from "@/modules/journey/useJourney";
+import { TypeText } from "@/components/TypeText";
+import { useChangeStatus, useFeedback } from "@/components/journey/feedback";
 
 export const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -101,28 +105,149 @@ export function List({ children, className }: { children: React.ReactNode; class
   return <ul className={cn("divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card", className)}>{children}</ul>;
 }
 
-/** One task as a list row, linking to its detail page. */
+/**
+ * The round marker at the start of a row, as a button: tap to tick the step done (or untick it).
+ * A waiting step can't be ticked: tapping says which step to finish first.
+ */
+export function TickButton({ task }: { task: JourneyTask }) {
+  const [lang] = useLang();
+  const t = COPY[lang];
+  const { journey } = useJourney();
+  const change = useChangeStatus();
+  const { toast } = useFeedback();
+  const [popped, setPopped] = useState(false);
+  const done = task.savedStatus === "done";
+  const tap = "no-print -my-2 -ml-2 flex size-11 shrink-0 items-center justify-center rounded-full transition-colors hover:bg-muted active:bg-muted";
+
+  if (task.status === "blocked") {
+    const first = task.blockedBy.map((id) => journey?.tasks.find((x) => x.id === id)?.title[lang]).filter(Boolean).join(", ");
+    return (
+      <button type="button" className={tap} aria-label={`${task.title[lang]}: ${t.status.blocked}`} onClick={() => toast({ message: t.feedback.waitingOn(first) })}>
+        <StatusDot status="blocked" />
+      </button>
+    );
+  }
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={done}
+      aria-label={done ? t.feedback.markUndone(task.title[lang]) : t.feedback.markDone(task.title[lang])}
+      className={tap}
+      onClick={() => { setPopped(true); change(task, done ? "not_started" : "done"); }}
+    >
+      <StatusDot key={task.status} status={task.status} className={cn(popped && "pop")} />
+    </button>
+  );
+}
+
+/** What a row shows when opened in place: the essentials, status buttons and a link to the full step. */
+function TaskPanel({ task }: { task: JourneyTask }) {
+  const [lang] = useLang();
+  const t = COPY[lang];
+  const { data } = useJourney();
+  const change = useChangeStatus();
+  const why = data.profile ? whyShown(task.id, data.profile) : null;
+  const ready = task.documents.filter((d) => data.docs[d.id] === "ready").length;
+  return (
+    <div className="flex flex-col gap-3 pr-4 pb-4 pl-[3.25rem]">
+      <p className="text-sm leading-relaxed">{task.detail[lang]}</p>
+      {why && <p className="text-[13px] leading-snug text-muted-foreground"><span className="font-medium text-foreground">{t.task.whyShown}</span> · {why[lang]}</p>}
+      {task.documents.length > 0 && (
+        <Link href="/documents" className="self-start text-[13px] font-medium text-brand hover:underline">{t.feedback.docsReady(ready, task.documents.length)}</Link>
+      )}
+      <div role="radiogroup" aria-label={t.task.statusTitle} className="no-print grid grid-cols-2 gap-1 rounded-xl bg-muted p-1 sm:grid-cols-4">
+        {SAVED_STATUSES.map((st) => {
+          const on = task.savedStatus === st;
+          return (
+            <button
+              key={st}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              onClick={() => change(task, st)}
+              className={cn("h-10 rounded-lg px-2 text-[13px] font-medium transition-colors", on ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}
+            >
+              {t.status[st]}
+            </button>
+          );
+        })}
+      </div>
+      <Link href={`/journey/task/${task.id}`} className="group inline-flex min-h-11 items-center gap-1 self-start text-sm font-semibold text-brand">
+        {t.feedback.openFull}<ArrowRightIcon aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
+      </Link>
+    </div>
+  );
+}
+
+/** One task as a list row: tick it from the list, or tap it to open the details in place. */
 export function TaskRow({ task }: { task: JourneyTask }) {
   const [lang] = useLang();
+  const [open, setOpen] = useState(false);
   const finished = task.savedStatus === "done" || task.savedStatus === "not_applicable";
+  const panelId = `panel-${task.id}`;
   return (
-    <li>
-      <Link href={`/journey/task/${task.id}`} className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 active:bg-muted">
-        <StatusDot status={task.status} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className={cn("text-[15px] leading-snug font-medium", finished && "text-muted-foreground")}>{task.title[lang]}</span>
-          <span className="text-[13px]"><TaskMeta task={task} /></span>
-        </span>
-        <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground/60" />
-      </Link>
+    <li className={cn("transition-colors", open && "bg-muted/30")}>
+      <div className="flex min-h-16 items-center gap-1.5 pl-4">
+        <TickButton task={task} />
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={() => setOpen((o) => !o)}
+          className="flex min-h-16 min-w-0 flex-1 items-center gap-3 py-3 pr-4 text-left"
+        >
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className={cn("text-[15px] leading-snug font-medium transition-colors", finished && "text-muted-foreground")}>{task.title[lang]}</span>
+            <span className="text-[13px]"><TaskMeta task={task} /></span>
+          </span>
+          <ChevronRightIcon aria-hidden className={cn("size-4 shrink-0 text-muted-foreground/60 transition-transform duration-300", open && "rotate-90")} />
+        </button>
+      </div>
+      <div id={panelId} className={cn("grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none", open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")}>
+        <div className="overflow-hidden" inert={!open}>
+          <TaskPanel task={task} />
+        </div>
+      </div>
     </li>
   );
 }
 
+/** Counts from the last value to `target` (from 0 the first time). Instant with reduced motion. */
+function useCountUp(target: number, ms = 900) {
+  const [value, setValue] = useState(0);
+  const latest = useRef(0);
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      latest.current = target;
+      setValue(target);
+      return;
+    }
+    const from = latest.current;
+    const t0 = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const k = Math.min(1, (now - t0) / ms);
+      latest.current = from + (target - from) * (1 - Math.pow(1 - k, 3));
+      setValue(latest.current);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [target, ms]);
+  return value;
+}
+
 export function ProgressBar({ percent, label, className }: { percent: number | null; label: string; className?: string }) {
+  // Start empty, then fill, so the bar grows when the screen opens.
+  const [shown, setShown] = useState(0);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setShown(percent ?? 0));
+    return () => cancelAnimationFrame(id);
+  }, [percent]);
   return (
     <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent ?? 0} className={cn("h-1.5 overflow-hidden rounded-full bg-muted", className)}>
-      <div className="h-full rounded-full bg-brand transition-[width] duration-500" style={{ width: `${percent ?? 0}%` }} />
+      <div className="h-full rounded-full bg-brand transition-[width] duration-700 ease-out motion-reduce:transition-none" style={{ width: `${shown}%` }} />
     </div>
   );
 }
@@ -130,14 +255,14 @@ export function ProgressBar({ percent, label, className }: { percent: number | n
 export function ProgressRing({ percent, size = 72 }: { percent: number | null; size?: number }) {
   const r = (size - 8) / 2;
   const c = 2 * Math.PI * r;
-  const p = percent ?? 0;
+  const p = useCountUp(percent ?? 0);
   return (
     <span className="relative inline-flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="-rotate-90">
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={7} className="stroke-muted" />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={7} strokeLinecap="round" className="stroke-brand transition-[stroke-dashoffset] duration-700" strokeDasharray={c} strokeDashoffset={c - (c * p) / 100} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" strokeWidth={7} strokeLinecap="round" className="stroke-brand" strokeDasharray={c} strokeDashoffset={c - (c * p) / 100} />
       </svg>
-      <span className="absolute text-base font-semibold tabular-nums">{p}%</span>
+      <span className="absolute text-base font-semibold tabular-nums">{Math.round(p)}%</span>
     </span>
   );
 }
@@ -157,7 +282,7 @@ export function SaveStatus({ className }: { className?: string }) {
 }
 
 /** Compact screen header for the app screens (the landing page keeps the big display type). */
-export function ScreenHeader({ title, sub, back, actions }: { title: string; sub?: React.ReactNode; back?: { href: string; label: string }; actions?: React.ReactNode }) {
+export function ScreenHeader({ title, sub, back, actions, typed }: { title: string; sub?: React.ReactNode; back?: { href: string; label: string }; actions?: React.ReactNode; typed?: boolean }) {
   return (
     <header className="flex flex-col gap-1">
       {back && (
@@ -166,7 +291,7 @@ export function ScreenHeader({ title, sub, back, actions }: { title: string; sub
         </Link>
       )}
       <div className="flex items-start justify-between gap-3">
-        <h1 className="text-[26px] leading-tight font-semibold tracking-tight sm:text-3xl">{title}</h1>
+        <h1 key={typed ? title : undefined} className="text-[26px] leading-tight font-semibold tracking-tight sm:text-3xl">{typed ? <TypeText text={title} step={60} caret /> : title}</h1>
         {actions}
       </div>
       {sub && <div className="text-sm text-muted-foreground">{sub}</div>}

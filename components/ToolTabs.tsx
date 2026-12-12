@@ -20,9 +20,9 @@ export function ToolTabs() {
   // The city changes answers on these tools. On the journey screens it's one of the setup answers instead.
   const showCity = ["/ask", "/scam", "/resources"].includes(pathname);
   return (
-    <div className={cn("no-print border-b border-border", !showCity && "standalone:hidden")}>
+    <div className={cn("no-print border-b border-border", !showCity && "app:hidden")}>
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 px-[max(1rem,env(safe-area-inset-left))]">
-        <nav ref={nav} aria-label="Tools" className="-mb-px flex max-w-full overflow-x-auto standalone:hidden">
+        <nav ref={nav} aria-label="Tools" className="-mb-px flex max-w-full overflow-x-auto app:hidden">
           {TOOLS.map((t) => {
             const active = pathname === t.href || !!t.match?.some((m) => pathname.startsWith(m));
             return (

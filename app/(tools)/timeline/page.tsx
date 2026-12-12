@@ -112,7 +112,7 @@ export default function TimelinePage() {
     router.push(task ? `/journey/task/${encodeURIComponent(task)}` : editing ? "/journey" : "/home");
   }
 
-  const langSelect = <LanguageToggle className="no-print shrink-0 md:hidden standalone:hidden" />;
+  const langSelect = <LanguageToggle className="no-print shrink-0 md:hidden app:hidden" />;
   const fieldCls = "h-11 w-full rounded-lg border border-input bg-background px-3 text-base";
 
   // Waiting to know where to go: render nothing rather than flash the form.

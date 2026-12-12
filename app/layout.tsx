@@ -34,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script dangerouslySetInnerHTML={{ __html: setLangScript }} />
       </head>
-      <body className="min-h-dvh overflow-x-clip bg-background text-foreground antialiased standalone:pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      <body className="min-h-dvh overflow-x-clip bg-background text-foreground antialiased app:pb-[calc(4rem+env(safe-area-inset-bottom))]">
         <LanguageProvider>
           <PwaSetup />
           <SiteHeader />

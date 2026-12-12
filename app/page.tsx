@@ -6,6 +6,7 @@ import { ArrowRightIcon, ArrowUpRightIcon, ShieldAlertIcon } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Reveal } from "@/components/Reveal";
+import { TypeText, typeDuration } from "@/components/TypeText";
 import { LANDING, OFFICIAL_SOURCES, STAT_SOURCES, STEP_TASKS } from "@/components/landing/content";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
@@ -43,10 +44,11 @@ export default function Landing() {
         <div className="relative mx-auto w-full max-w-6xl pt-32 pb-16 md:pb-24">
           {/* No <Reveal> here: the first screen must be visible before JavaScript loads. CSS-only fade. */}
           <p className={cn(eyebrow, "hero-in mb-5 text-white/75")}>{t.hero.eyebrow}</p>
-          <h1 id="hero-title" className={cn(display, "hero-in text-6xl sm:text-7xl md:text-8xl lg:text-9xl")} style={{ animationDelay: "80ms" }}>
-            {t.hero.title1}
+          {/* Types itself out; a new key on language change types the new text. */}
+          <h1 key={lang} id="hero-title" className={cn(display, "text-6xl sm:text-7xl md:text-8xl lg:text-9xl")}>
+            <TypeText text={t.hero.title1} start={150} />
             <br />
-            <span className="text-brand-light">{t.hero.title2}</span>
+            <span className="text-brand-light"><TypeText text={t.hero.title2} start={150 + typeDuration(t.hero.title1) + 250} caret /></span>
           </h1>
           <p className="hero-in mt-6 max-w-xl text-lg text-white/85 md:text-xl" style={{ animationDelay: "160ms" }}>
             {t.hero.sub}

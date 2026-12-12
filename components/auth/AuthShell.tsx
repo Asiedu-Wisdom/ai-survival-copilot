@@ -32,7 +32,7 @@ const PANEL = {
 export function AuthShell({ lang, children, compactOnMobile = true }: { lang: Lang; children: React.ReactNode; compactOnMobile?: boolean }) {
   const p = PANEL[lang];
   return (
-    <main className="grid min-h-[calc(100svh-4rem)] lg:grid-cols-[1.05fr_1fr]">
+    <main data-area="app" className="grid min-h-[calc(100svh-4rem)] lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel (large screens) */}
       <aside className="relative hidden overflow-hidden bg-[#14193a] text-white lg:flex" aria-hidden={false}>
         <Image src="/hero.jpg" alt="" fill sizes="50vw" className="object-cover object-center opacity-60" priority />

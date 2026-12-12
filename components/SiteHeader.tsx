@@ -70,7 +70,7 @@ export function SiteHeader() {
           Survival Copilot
         </Link>
 
-        <nav aria-label="Sections" className="hidden items-center gap-1 md:flex standalone:hidden">
+        <nav aria-label="Sections" className="hidden items-center gap-1 md:flex app:hidden">
           {ANCHORS.map((a) => (
             <Link
               key={a.href}
@@ -103,8 +103,8 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-2">
         {/* In the browser the phone menu holds the switch; the installed app has no menu, so it shows here. */}
-        <LanguageToggle onDark={overHero} className="hidden md:flex standalone:flex" />
-        <div className="flex items-center gap-2 standalone:hidden">
+        <LanguageToggle onDark={overHero} className="hidden md:flex app:flex" />
+        <div className="flex items-center gap-2 app:hidden">
           <AccountLink
             className={cn(
               "hidden rounded-lg px-3 text-sm transition-colors md:inline-flex",

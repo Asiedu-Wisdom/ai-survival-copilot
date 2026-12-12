@@ -1,7 +1,8 @@
 "use client";
 
+import { useRef } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, ChevronRightIcon, FileTextIcon, MapPinIcon, MessageCircleQuestionIcon, ShieldAlertIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ChevronRightIcon, FileTextIcon, MapPinIcon, MessageCircleQuestionIcon, ShieldAlertIcon } from "lucide-react";
 import { LocalGuide } from "@/components/LocalGuide";
 import { JourneyGate, LatePill, List, ProgressRing, SaveStatus, ScreenHeader, SignInCard, TaskRow, dueLine, lateness, todayIso } from "@/components/journey/parts";
 import { CITIES } from "@/lib/cities";
@@ -10,6 +11,8 @@ import { nextTask, overallProgress, upcoming } from "@/modules/journey/engine";
 import { STAGE_LABELS } from "@/modules/journey/stages";
 import { COPY } from "@/modules/journey/journey.copy";
 import { useJourney } from "@/modules/journey/useJourney";
+import { CheckIn } from "@/components/journey/CheckIn";
+import { useChangeStatus } from "@/components/journey/feedback";
 
 function SectionTitle({ id, children, href, linkLabel }: { id: string; children: React.ReactNode; href?: string; linkLabel?: string }) {
   return (
@@ -24,13 +27,19 @@ export default function HomePage() {
   const [lang] = useLang();
   const t = COPY[lang];
   const { data: { profile } } = useJourney();
+  const change = useChangeStatus();
+  // Steps ticked here stay in "Coming up" until the page is left, so the tick is seen (and can be undone).
+  const shown = useRef<Set<string>>(new Set());
   return (
     <JourneyGate>
       {(journey) => {
         const all = overallProgress(journey);
         const next = nextTask(journey);
         const current = journey.stages.find((s) => s.tasks.some((x) => x.savedStatus !== "done" && x.savedStatus !== "not_applicable"));
-        const soon = upcoming(journey, todayIso(), 30).filter((x) => x.status !== "blocked" && x.id !== next?.id).slice(0, 4);
+        const fresh = upcoming(journey, todayIso(), 30).filter((x) => x.status !== "blocked" && x.id !== next?.id).slice(0, 4);
+        const kept = journey.tasks.filter((x) => shown.current.has(x.id) && !fresh.includes(x) && x.id !== next?.id);
+        const soon = [...kept, ...fresh].sort((a, b) => a.due.localeCompare(b.due));
+        shown.current = new Set(soon.map((x) => x.id));
         const waiting = journey.tasks.filter((x) => x.status === "blocked").slice(0, 3);
         const nextLate = next ? lateness(next, todayIso()) : null;
         const actions = [
@@ -43,6 +52,7 @@ export default function HomePage() {
           <div className="flex flex-col gap-6">
             <ScreenHeader
               title={t.home.title}
+              typed
               sub={<span className="flex flex-wrap items-center gap-x-2">{profile && <span>{CITIES[profile.city].name}</span>}{profile && <span aria-hidden>·</span>}<SaveStatus /></span>}
             />
 
@@ -64,24 +74,29 @@ export default function HomePage() {
               </div>
             </section>
 
-            {/* Next step */}
+            {/* Next step: open it, or tick it off right here. */}
             {next && (
-              <section aria-labelledby="next-step">
-                <Link href={`/journey/task/${next.id}`} className="group flex flex-col gap-3 rounded-3xl bg-brand p-5 text-brand-foreground shadow-sm transition-transform active:scale-[0.99]">
-                  <span className="flex items-center justify-between gap-2">
-                    <span id="next-step" className="text-xs font-semibold tracking-wide uppercase opacity-80">{t.home.next}</span>
-                    {nextLate && <span className="rounded-full bg-white"><LatePill kind={nextLate} /></span>}
-                  </span>
-                  <span className="text-xl leading-snug font-semibold">{next.title[lang]}</span>
-                  <span className="-mt-1 text-sm opacity-85">{dueLine(next, lang)}</span>
-                  <span className="flex">
-                    <span className="inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-white px-4 text-sm font-semibold text-brand">
-                      {t.home.open}<ArrowRightIcon aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
-                    </span>
-                  </span>
-                </Link>
+              <section aria-labelledby="next-step" key={next.id} className="slide-in flex flex-col gap-3 rounded-3xl bg-brand p-5 text-brand-foreground shadow-sm">
+                <span className="flex items-center justify-between gap-2">
+                  <span id="next-step" className="text-xs font-semibold tracking-wide uppercase opacity-80">{t.home.next}</span>
+                  {nextLate && <span className="rounded-full bg-white"><LatePill kind={nextLate} /></span>}
+                </span>
+                <Link href={`/journey/task/${next.id}`} className="text-xl leading-snug font-semibold hover:underline">{next.title[lang]}</Link>
+                <span className="-mt-1 text-sm opacity-85">{dueLine(next, lang)}</span>
+                <span className="flex flex-wrap gap-2">
+                  <Link href={`/journey/task/${next.id}`} className="group inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-white px-4 text-sm font-semibold text-brand transition-transform active:scale-[0.97]">
+                    {t.home.open}<ArrowRightIcon aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+                  {next.status !== "blocked" && (
+                    <button type="button" onClick={() => change(next, "done")} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold ring-1 ring-white/50 transition-[background-color,transform] hover:bg-white/10 active:scale-[0.97]">
+                      <CheckIcon aria-hidden className="size-4" strokeWidth={2.5} />{t.home.markDone}
+                    </button>
+                  )}
+                </span>
               </section>
             )}
+
+            <CheckIn journey={journey} skip={next?.id} />
 
             <SignInCard next="/home" />
 

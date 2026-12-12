@@ -7,7 +7,7 @@ import { useUser } from "@/lib/useUser";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
 
-/** Tab bar for the installed app. Hidden in the browser, where the header and tool tabs do this job. */
+/** Tab bar for the app look (installed app, and app screens on phones). Hidden on the landing page and on desktop, where the header and tool tabs do this job, and on the sign-in page, to keep it focused. */
 export function BottomNav() {
   const pathname = usePathname();
   const { user, enabled } = useUser();
@@ -27,7 +27,7 @@ export function BottomNav() {
   return (
     <nav
       aria-label={fr ? "Navigation de l'application" : "App navigation"}
-      className="no-print fixed inset-x-0 bottom-0 z-40 hidden border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md standalone:block"
+      className="no-print fixed inset-x-0 bottom-0 z-40 hidden border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md app:block"
     >
       <ul className="mx-auto flex h-16 max-w-md items-stretch px-[env(safe-area-inset-left)]">
         {tabs.map(({ href, label, Icon, match }) => {
