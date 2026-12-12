@@ -1,7 +1,11 @@
+"use client";
+
 import { AlertTriangleIcon, CheckIcon, ExternalLinkIcon } from "lucide-react";
+import { useLang } from "@/lib/useLang";
 import { Markdown } from "./Markdown";
 import { cn } from "@/lib/utils";
 import { SOURCES_HEADING, isKnownSource } from "@/lib/sources";
+import { COPY } from "./Answer.copy";
 
 function parseSources(block: string) {
   const out: { label: string; url: string }[] = [];
@@ -29,11 +33,13 @@ export function Answer({ text, streaming }: { text: string; streaming: boolean }
   const sources = m ? parseSources(text.slice(m.index + m[0].length)) : [];
   // While streaming, the last URL may still be half-written, so only judge links once the answer is complete.
   const unchecked = streaming ? [] : sources.filter((s) => !isKnownSource(s.url));
+  const [lang] = useLang();
+  const t = COPY[lang];
   return (
     <>
       <Markdown text={body} />
       {sources.length > 0 && (
-        <ul className="mt-1 flex flex-wrap gap-x-1.5" aria-label="Sources">
+        <ul className="mt-1 flex flex-wrap gap-x-1.5" aria-label={t.sources}>
           {sources.map((s) => {
             const checked = isKnownSource(s.url);
             const warn = unchecked.includes(s);
@@ -46,7 +52,7 @@ export function Answer({ text, streaming }: { text: string; streaming: boolean }
                   href={s.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  title={warn ? `Not one of our checked sources: ${s.url}` : s.url}
+                  title={warn ? `${t.uncheckedTitle} ${s.url}` : s.url}
                   className="group/chip inline-flex min-h-11 max-w-full items-center outline-none"
                 >
                   <span
@@ -59,8 +65,8 @@ export function Answer({ text, streaming }: { text: string; streaming: boolean }
                           : "border-border",
                     )}
                   >
-                    {checked && <CheckIcon aria-label="Checked source" className="size-3.5 shrink-0 text-brand" />}
-                    {warn && <AlertTriangleIcon aria-label="Unchecked link" className="size-3.5 shrink-0 text-amber-600 dark:text-amber-300" />}
+                    {checked && <CheckIcon aria-label={t.checked} className="size-3.5 shrink-0 text-brand" />}
+                    {warn && <AlertTriangleIcon aria-label={t.unchecked} className="size-3.5 shrink-0 text-amber-600 dark:text-amber-300" />}
                     <span className="max-w-[14rem] truncate sm:max-w-[20rem]">{label}</span>
                     <ExternalLinkIcon aria-hidden className="size-3.5 shrink-0 text-muted-foreground" />
                   </span>
@@ -72,12 +78,12 @@ export function Answer({ text, streaming }: { text: string; streaming: boolean }
       )}
       {unchecked.length > 0 && (
         <p className="text-xs text-muted-foreground">
-          Links marked ⚠ are not in our checked sources. Verify them before relying on them. / Les liens marqués ⚠ ne font pas partie de nos sources vérifiées.
+          {t.uncheckedNote}
         </p>
       )}
       {!streaming && !m && body.trim() && (
         <p className="text-xs text-muted-foreground">
-          No source given for this answer. Please check{" "}
+          {t.noSource}{" "}
           <a className="underline" href="https://www.service-public.gouv.fr" target="_blank" rel="noopener noreferrer">service-public.gouv.fr</a>.
         </p>
       )}

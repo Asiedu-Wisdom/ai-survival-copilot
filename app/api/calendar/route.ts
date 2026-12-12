@@ -1,4 +1,4 @@
-import { buildTimeline, toICS } from "@/lib/timeline";
+import { buildTimeline, toICS } from "@/modules/journey/timeline";
 import { decodeState } from "@/lib/share";
 
 // Serves the checklist as a real .ics file with the right Content-Type.

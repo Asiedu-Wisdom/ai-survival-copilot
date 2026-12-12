@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   STATUS_LABELS, buildTimeline, googleCalendarUrl, isLocked,
   type Housing, type Nationality, type Profile, type Status, type Task,
-} from "@/lib/timeline";
+} from "@/modules/journey/timeline";
 import { decodeState, encodeState } from "@/lib/share";
 import { CITIES, CITY_IDS, type CityId } from "@/lib/cities";
 import { getStoredCity, setStoredCity, useCity } from "@/lib/useCity";
@@ -25,124 +25,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { cn } from "@/lib/utils";
+import { hasChosenLang, useLang } from "@/lib/useLang";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { T } from "./timeline.copy";
 
 const today = new Date().toISOString().slice(0, 10);
 const STORAGE_KEY = "sc-timeline-v2";
 const DOCS_KEY = "sc-docs";
 const UPDATED_KEY = "sc-timeline-updated";
-
-const T = {
-  en: {
-    title: "My personal checklist",
-    setupTitle: "Let's build your checklist",
-    setupSub: "4 quick questions. Your answers stay on this device (and in your account, if you sign in).",
-    step: "Step",
-    next: "Next",
-    back: "Back",
-    build: "Build my checklist",
-    edit: "Edit my situation",
-    q1: "Where do you live, and what's your nationality?",
-    city: "City",
-    nationality: "Nationality",
-    nat: { eu: "EU / EEA / Swiss", algerian: "Algerian", ghanaian: "Ghanaian", other: "Other non-EU" } as Record<Nationality, string>,
-    q2: "Which visa or residence permit do you have?",
-    q3: "Housing and bank",
-    housing: "Housing right now",
-    h: { crous: "CROUS residence", private: "Private rental / colocation", homestay: "Hosted / homestay", none: "No housing yet" } as Record<Housing, string>,
-    bank: "Do you have a French bank account?",
-    yes: "Yes",
-    no: "No",
-    q4: "Key dates",
-    arrival: "Arrival date in France",
-    arrivalRenewal: "Today's date (we plan from today)",
-    expiry: "End date of your visa / permit",
-    expiryHint: "Printed on your visa or card. Used for renewal deadlines.",
-    sch: "I have a Crous scholarship",
-    recommended: "Do by",
-    deadline: "Legal deadline",
-    overdue: "overdue",
-    saved: "Saved on this device",
-    savedAccount: "Saved to your account",
-    savingAccount: "Saving…",
-    syncError: "Saved on this device only (account sync failed)",
-    signInToSync: "Sign in to use it on all your devices",
-    calAll: "Calendar",
-    calAllLong: "Add all tasks to my calendar",
-    calHint: "iPhone: tap “Add All”. Android/Google: use the Google link on each task.",
-    share: "Save link",
-    shareLong: "Save my checklist link",
-    shareHint: "Open the link on any phone or computer to get your checklist back.",
-    copied: "Link copied. Paste it in WhatsApp “Notes to self” or your notes app.",
-    pdf: "PDF",
-    pdfLong: "Save as PDF",
-    google: "Google Calendar",
-    ics: "Apple / Outlook",
-    official: "Official site",
-    todo: "To do",
-    doneTitle: "Done",
-    locked: "First complete:",
-    docs: "Required documents",
-    badge: { done: "Done", locked: "Locked", urgent: "Important", todo: "To do" },
-    arrived: "Arrived",
-    progress: (d: number, n: number) => `${d} of ${n} done`,
-    made: "Made with Survival Copilot on",
-  },
-  fr: {
-    title: "Ma checklist personnelle",
-    setupTitle: "Créons votre checklist",
-    setupSub: "4 questions rapides. Vos réponses restent sur cet appareil (et dans votre compte si vous êtes connecté·e).",
-    step: "Étape",
-    next: "Suivant",
-    back: "Retour",
-    build: "Créer ma checklist",
-    edit: "Modifier ma situation",
-    q1: "Où habitez-vous et quelle est votre nationalité ?",
-    city: "Ville",
-    nationality: "Nationalité",
-    nat: { eu: "UE / EEE / Suisse", algerian: "Algérienne", ghanaian: "Ghanéenne", other: "Autre (hors UE)" } as Record<Nationality, string>,
-    q2: "Quel visa ou titre de séjour avez-vous ?",
-    q3: "Logement et banque",
-    housing: "Logement actuel",
-    h: { crous: "Résidence CROUS", private: "Location privée / colocation", homestay: "Hébergé(e) chez quelqu'un", none: "Pas encore de logement" } as Record<Housing, string>,
-    bank: "Avez-vous un compte bancaire français ?",
-    yes: "Oui",
-    no: "Non",
-    q4: "Dates clés",
-    arrival: "Date d'arrivée en France",
-    arrivalRenewal: "Date du jour (on planifie à partir d'aujourd'hui)",
-    expiry: "Date de fin de votre visa / titre",
-    expiryHint: "Indiquée sur votre visa ou votre carte. Sert aux délais de renouvellement.",
-    sch: "J'ai une bourse Crous",
-    recommended: "À faire avant le",
-    deadline: "Délai légal",
-    overdue: "en retard",
-    saved: "Enregistré sur cet appareil",
-    savedAccount: "Enregistré dans votre compte",
-    savingAccount: "Enregistrement…",
-    syncError: "Enregistré sur cet appareil seulement (synchronisation échouée)",
-    signInToSync: "Connectez-vous pour la retrouver sur tous vos appareils",
-    calAll: "Agenda",
-    calAllLong: "Tout ajouter à mon agenda",
-    calHint: "iPhone : touchez « Tout ajouter ». Android/Google : utilisez le lien Google de chaque tâche.",
-    share: "Lien",
-    shareLong: "Enregistrer le lien de ma checklist",
-    shareHint: "Ouvrez ce lien sur n'importe quel téléphone ou ordinateur pour retrouver votre checklist.",
-    copied: "Lien copié. Collez-le dans WhatsApp « Notes perso » ou vos notes.",
-    pdf: "PDF",
-    pdfLong: "Enregistrer en PDF",
-    google: "Google Agenda",
-    ics: "Apple / Outlook",
-    official: "Site officiel",
-    todo: "À faire",
-    doneTitle: "Fait",
-    locked: "D'abord :",
-    docs: "Documents nécessaires",
-    badge: { done: "Fait", locked: "Bloqué", urgent: "Important", todo: "À faire" },
-    arrived: "Arrivée le",
-    progress: (d: number, n: number) => `${d} sur ${n} faits`,
-    made: "Créé avec Survival Copilot le",
-  },
-};
 
 function niceDate(d: string, lang: "en" | "fr") {
   return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
@@ -179,7 +69,9 @@ function Choice<V extends string>({ value, options, onChange, name }: { value: V
 }
 
 export default function TimelinePage() {
-  const [lang, setLang] = useState<"en" | "fr">("en");
+  const [lang, setLang] = useLang();
+  // A saved checklist remembers its language; use it only if the student hasn't picked one for the app.
+  const adoptLang = (l: "en" | "fr") => { if (!hasChosenLang()) setLang(l); };
   const [profile, setProfile] = useState<Profile>(DEFAULT);
   const [done, setDone] = useState<string[]>([]);
   const [docs, setDocs] = useState<Record<string, boolean>>({});
@@ -197,11 +89,10 @@ export default function TimelinePage() {
     if (s) {
       setProfile(s.profile);
       setDone(s.done);
-      setLang(s.lang);
+      adoptLang(s.lang);
       setOnboarded(true);
       setStoredCity(s.profile.city);
     } else {
-      if (navigator.language?.startsWith("fr")) setLang("fr");
       const c = getStoredCity();
       if (c) setProfile((p) => ({ ...p, city: c }));
     }
@@ -270,7 +161,7 @@ export default function TimelinePage() {
       if (s && remote) {
         setProfile(s.profile);
         setDone(s.done);
-        setLang(s.lang);
+        adoptLang(s.lang);
         setDocs(cleanDocs(remote.docs));
         setOnboarded(true);
         setStoredCity(s.profile.city);
@@ -353,17 +244,7 @@ export default function TimelinePage() {
     window.scrollTo({ top: 0 });
   }
 
-  const langSelect = (
-    <select
-      className="no-print h-11 rounded-lg border border-input bg-background px-2 text-base"
-      value={lang}
-      onChange={(e) => setLang(e.target.value as "en" | "fr")}
-      aria-label="Language"
-    >
-      <option value="en">English</option>
-      <option value="fr">Français</option>
-    </select>
-  );
+  const langSelect = <LanguageToggle className="no-print shrink-0 md:hidden standalone:hidden" />;
   const fieldCls = "h-11 w-full rounded-lg border border-input bg-background px-3 text-base";
 
   // Waiting to know whether to show the sign-in choice first: render nothing rather than flash the form.

@@ -1,6 +1,6 @@
 # Survival Copilot: V2 implementation plan
 
-**Status:** proposal for review. No V2 code has been written.
+**Status:** approved. M0 and M1 done (see each milestone).
 **Inputs:** `docs/V1_AUDIT.md` (evidence base), the V2 brief.
 **Approach:** incremental, modular monolith, on the existing Next.js + Supabase stack. No rewrite. Each milestone ships on its own and leaves the app working.
 
@@ -204,6 +204,14 @@ Each milestone lists scope, files, acceptance criteria and risks. **Implementati
   - a test fails if any dictionary is missing a key in either language;
   - V1 tests still pass.
 - **Risk:** large copy diff. Mitigation: move copy without rewording it.
+
+**Status (12 Dec 2026):** done on branch `v2-m1`.
+- One `LanguageProvider` (`lib/useLang.tsx`) saved in `localStorage` (`sc-lang`). A small script in `<head>` sets `<html lang>` before the page paints, so no cookie was needed. An EN | FR switch is in the header, the mobile menu and on the checklist and resources pages (shown only where the header has none).
+- Landing, header, footer, tool tabs, bottom tab bar, welcome screen, login, account, Ask, scam checker, checklist and resources follow the one setting. Stacked "English / Français" text is gone from those pages, and a test fails if it comes back.
+- Copy lives in `*.copy.ts` files next to the page that uses them, not under `modules/*/copy.ts`. That is easier to find while pages are still in `app/`. `tests/i18n.test.ts` checks EN/FR key parity for each file and fails if a new copy file isn't tested.
+- `lib/timeline.ts` moved unchanged to `modules/journey/timeline.ts`.
+- Small wording changes: the welcome screen subtitle, and the scam checker no longer guesses the language from the pasted text.
+- Still bilingual stacked, on purpose: `/privacy` (privacy work deferred), `/offline` (shown before the app knows the language) and the API rate-limit messages.
 
 ### M2: Journey engine and settle-in parity (P1)
 

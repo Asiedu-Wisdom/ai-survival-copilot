@@ -30,7 +30,7 @@ test("every storage key the app uses is classified as personal or preference", (
       }
     }
   };
-  for (const d of ["app", "components", "lib"]) walk(d);
+  for (const d of ["app", "components", "lib", "modules"]) walk(d);
   const unknown = [...found].filter((k) => !known.has(k));
   assert.deepEqual(unknown, [], `new storage key(s) to classify in lib/deviceData.ts: ${unknown.join(", ")}`);
 });

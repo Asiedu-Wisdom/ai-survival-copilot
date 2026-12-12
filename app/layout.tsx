@@ -6,6 +6,8 @@ import { Welcome } from "@/components/Welcome";
 import { BottomNav } from "@/components/pwa/BottomNav";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 import { PwaSetup } from "@/components/pwa/PwaSetup";
+import { LanguageProvider } from "@/lib/useLang";
+import { LANG_KEY } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 
@@ -21,17 +23,27 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
 
+// Sets <html lang> from the saved choice (or the browser) before the first paint.
+// The page itself is prerendered in English; LanguageProvider switches the text after loading.
+const setLangScript = `try{var l=localStorage.getItem(${JSON.stringify(LANG_KEY)});if(l!=="en"&&l!=="fr")l=(navigator.language||"").toLowerCase().indexOf("fr")===0?"fr":"en";document.documentElement.lang=l}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={cn("font-sans", geist.variable, anton.variable)}>
+    // suppressHydrationWarning: the script below may change `lang` before React hydrates.
+    <html lang="en" className={cn("font-sans", geist.variable, anton.variable)} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: setLangScript }} />
+      </head>
       <body className="min-h-dvh overflow-x-clip bg-background text-foreground antialiased standalone:pb-[calc(4rem+env(safe-area-inset-bottom))]">
-        <PwaSetup />
-        <SiteHeader />
-        <OfflineBanner />
-        {children}
-        <SiteFooter />
-        <BottomNav />
-        <Welcome />
+        <LanguageProvider>
+          <PwaSetup />
+          <SiteHeader />
+          <OfflineBanner />
+          {children}
+          <SiteFooter />
+          <BottomNav />
+          <Welcome />
+        </LanguageProvider>
       </body>
     </html>
   );

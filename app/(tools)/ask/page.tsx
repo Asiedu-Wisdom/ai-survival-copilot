@@ -13,18 +13,12 @@ import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { useCity } from "@/lib/useCity";
 import { CITIES } from "@/lib/cities";
 import { loadSaved, SAVED_DAYS, SAVED_KEYS, storeSaved } from "@/lib/saved";
+import { useLang } from "@/lib/useLang";
+import { COPY } from "./ask.copy";
 
 const SAVE_KEY = SAVED_KEYS.ask;
 
 type Turn = { role: "user" | "assistant"; content: string };
-
-const EXAMPLES = [
-  "I just arrived with a Ghanaian passport. No French bank account yet, and I want CAF. What do I do first?",
-  "My titre de séjour expires in 6 weeks and I haven't applied. What should I do?",
-  "A landlord wants a deposit by Western Union before I visit. Is this a scam?",
-  "Je viens d'arriver, comment valider mon visa VLS-TS ?",
-  "Can I work as a student? How many hours?",
-];
 
 export default function ChatPage() {
   const [turns, setTurns] = useState<Turn[]>([]);
@@ -33,6 +27,8 @@ export default function ChatPage() {
   const endRef = useRef<HTMLDivElement>(null);
   const [city] = useCity();
   const [restored, setRestored] = useState(false);
+  const [lang] = useLang();
+  const t = COPY[lang];
 
   // Bring back this device's conversation from the last few days.
   useEffect(() => {
@@ -41,8 +37,10 @@ export default function ChatPage() {
       const clean = saved.filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.content === "string").slice(-40);
       const last = clean[clean.length - 1];
       // An answer cut off by leaving the page mid-stream: say so instead of showing nothing.
-      if (last?.role === "assistant" && !last.content) last.content = "This answer was interrupted. Please ask again. / Réponse interrompue, reposez la question.";
-      if (last?.role === "user") clean.push({ role: "assistant", content: "This answer was interrupted. Please ask again. / Réponse interrompue, reposez la question." });
+      // Both languages: this runs before the saved language choice is read.
+      const interrupted = `${COPY.en.interrupted} / ${COPY.fr.interrupted}`;
+      if (last?.role === "assistant" && !last.content) last.content = interrupted;
+      if (last?.role === "user") clean.push({ role: "assistant", content: interrupted });
       setTurns(clean);
     }
     setRestored(true);
@@ -77,7 +75,7 @@ export default function ChatPage() {
       });
       if (!res.ok || !res.body) {
         const msg = await res.text();
-        setTurns([...history, { role: "assistant", content: msg || "Error, please retry." }]);
+        setTurns([...history, { role: "assistant", content: msg || t.error }]);
         return;
       }
       const reader = res.body.getReader();
@@ -92,7 +90,7 @@ export default function ChatPage() {
         if (follow) endRef.current?.scrollIntoView({ block: "end" });
       }
     } catch {
-      setTurns([...history, { role: "assistant", content: "Network error, please retry. / Erreur réseau, réessayez." }]);
+      setTurns([...history, { role: "assistant", content: t.network }]);
     } finally {
       setBusy(false);
     }
@@ -101,22 +99,22 @@ export default function ChatPage() {
   return (
     <div className="flex flex-col gap-4">
       <ToolHeading
-        tool="Ask"
+        tool={t.tool}
         icon={MessageCircleQuestionIcon}
-        title="Ask a question"
+        title={t.title}
         sub={
           <p>
-            Visa validation, CVEC, bank, CAF, Ameli, titre de séjour, housing scams. Every answer lists its official sources.
-            {city !== "other" && <> Local details for <strong className="text-foreground">{CITIES[city].name}</strong>.</>}
+            {t.sub}
+            {city !== "other" && <> {t.local} <strong className="text-foreground">{CITIES[city].name}</strong>.</>}
             <br />
-            Posez vos questions en français ou en anglais.
+            {t.anyLang}
           </p>
         }
       />
 
       {turns.length === 0 && (
         <div className="flex flex-wrap gap-2">
-          {EXAMPLES.map((e) => (
+          {t.examples.map((e) => (
             <Button key={e} variant="outline" className="h-auto min-h-11 max-w-full rounded-2xl py-2 text-left whitespace-normal" onClick={() => send(e)}>
               {e}
             </Button>
@@ -125,12 +123,12 @@ export default function ChatPage() {
       )}
 
       <MessageGroup className="gap-4" aria-live="polite" aria-busy={busy}>
-        {turns.map((t, i) =>
-          t.role === "user" ? (
+        {turns.map((turn, i) =>
+          turn.role === "user" ? (
             <Message key={i} align="end">
               <MessageContent>
                 <Bubble align="end">
-                  <BubbleContent className="whitespace-pre-wrap">{t.content}</BubbleContent>
+                  <BubbleContent className="whitespace-pre-wrap">{turn.content}</BubbleContent>
                 </Bubble>
               </MessageContent>
             </Message>
@@ -139,12 +137,11 @@ export default function ChatPage() {
               <MessageContent>
                 <Bubble align="start" variant="ghost">
                   <BubbleContent className="w-full">
-                    {t.content ? (
-                      <Answer text={t.content} streaming={busy && i === turns.length - 1} />
+                    {turn.content ? (
+                      <Answer text={turn.content} streaming={busy && i === turns.length - 1} />
                     ) : (
                       <div className="flex flex-col gap-2" role="status">
-                        <Shimmer className="text-sm font-medium">Reading our notes from official sites (service-public.fr, caf.fr, ameli.fr)…</Shimmer>
-                        <Shimmer className="text-xs">Lecture de nos fiches tirées des sites officiels…</Shimmer>
+                        <Shimmer className="text-sm font-medium">{t.reading}</Shimmer>
                         <Skeleton className="h-4 w-11/12" />
                         <Skeleton className="h-4 w-4/5" />
                         <Skeleton className="h-4 w-2/3" />
@@ -168,7 +165,7 @@ export default function ChatPage() {
           disabled={busy}
           onClick={() => { setTurns([]); setInput(""); }}
         >
-          <Trash2Icon data-icon="inline-start" /> Clear history / Effacer l&apos;historique
+          <Trash2Icon data-icon="inline-start" /> {t.clear}
         </Button>
       )}
 
@@ -188,16 +185,16 @@ export default function ChatPage() {
               send(input);
             }
           }}
-          placeholder="Describe your situation… / Décrivez votre situation…"
+          placeholder={t.placeholder}
           maxLength={4000}
           className="min-h-12 flex-1 text-base md:text-sm"
         />
-        <Button type="submit" size="lg" className="h-12 min-w-16 px-4 font-semibold" disabled={busy || !input.trim()} aria-label={busy ? "Answering, please wait" : "Ask"}>
-          {busy ? <Loader2Icon aria-hidden className="size-5 animate-spin motion-reduce:animate-none" /> : "Ask"}
+        <Button type="submit" size="lg" className="h-12 min-w-16 px-4 font-semibold" disabled={busy || !input.trim()} aria-label={busy ? t.waiting : t.ask}>
+          {busy ? <Loader2Icon aria-hidden className="size-5 animate-spin motion-reduce:animate-none" /> : t.ask}
         </Button>
       </form>
       <p className="-mt-2 text-xs text-muted-foreground">
-        Your question is sent to an AI service to answer it. Don&apos;t include passport or bank numbers. This chat stays on this device for {SAVED_DAYS} days. / Votre question est envoyée à un service d&apos;IA. La conversation reste sur cet appareil {SAVED_DAYS} jours.
+        {t.note(SAVED_DAYS)}
       </p>
     </div>
   );

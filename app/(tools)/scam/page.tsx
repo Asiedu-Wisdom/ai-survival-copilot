@@ -7,6 +7,7 @@ import { useCity } from "@/lib/useCity";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
 import type { KeywordHit, Risk, ScamResult } from "@/lib/scam";
 import { loadSaved, SAVED_DAYS, SAVED_KEYS, storeSaved } from "@/lib/saved";
@@ -36,7 +37,8 @@ export default function ScamPage() {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Response | null>(null);
-  const [lang, setLang] = useState<"en" | "fr">("en");
+  // The page follows the app language; the AI writes its verdict in the language of the pasted message.
+  const [lang] = useLang();
   const verdictRef = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
   const [restored, setRestored] = useState(false);
   const jumpToVerdict = useRef(false);
@@ -47,7 +49,6 @@ export default function ScamPage() {
     if (saved && typeof saved.text === "string") {
       setText(saved.text);
       if (saved.result && !saved.result.error && Array.isArray(saved.result.red_flags)) setResult(saved.result);
-      setLang(saved.lang === "fr" ? "fr" : "en");
     }
     setRestored(true);
   }, []);
@@ -72,13 +73,12 @@ export default function ScamPage() {
     setBusy(true);
     setResult(null);
     jumpToVerdict.current = true;
-    setLang(/[àâçéèêëîïôûùüœ]|\b(le|la|les|vous|bonjour|loyer)\b/i.test(text) ? "fr" : "en");
     try {
       const res = await fetch("/api/scam", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, city }) });
       const data = await res.json();
       setResult(res.ok ? data : { risk: "low", summary: "", red_flags: [], next_steps: [], keywordHits: [], ai: false, error: data.error });
     } catch {
-      setResult({ risk: "low", summary: "", red_flags: [], next_steps: [], keywordHits: [], ai: false, error: "Network error, please retry." });
+      setResult({ risk: "low", summary: "", red_flags: [], next_steps: [], keywordHits: [], ai: false, error: lang === "fr" ? "Erreur réseau, réessayez." : "Network error, please retry." });
     } finally {
       setBusy(false);
     }
@@ -91,14 +91,14 @@ export default function ScamPage() {
   return (
     <div className="flex flex-col gap-4">
       <ToolHeading
-        tool="Scam Checker"
+        tool={fr ? "Arnaques" : "Scam Checker"}
         icon={ShieldAlertIcon}
-        title="Scam Checker"
+        title={fr ? "Vérificateur d'arnaque" : "Scam Checker"}
         sub={
           <p>
-            Paste a message from a landlord or a housing listing. We look for the classic scam signs: money before a visit, Western Union or gift cards, a landlord &quot;abroad&quot;, a price too good to be true, pressure.
-            <br />
-            Vérificateur d&apos;arnaque : collez le message d&apos;un propriétaire ou une annonce. Retirez vos données personnelles avant de coller.
+            {fr
+              ? "Collez le message d'un propriétaire ou une annonce de logement. Nous cherchons les signes d'arnaque classiques : argent demandé avant la visite, Western Union ou cartes cadeaux, propriétaire « à l'étranger », prix trop beau pour être vrai, pression. Retirez vos données personnelles avant de coller."
+              : "Paste a message from a landlord or a housing listing. We look for the classic scam signs: money before a visit, Western Union or gift cards, a landlord \"abroad\", a price too good to be true, pressure. Remove your personal details before pasting."}
           </p>
         }
       />
@@ -106,7 +106,7 @@ export default function ScamPage() {
       <Textarea
         value={text}
         onChange={(e) => setText(e.target.value)}
-        placeholder="Paste the message or listing here… / Collez le message ou l'annonce ici…"
+        placeholder={fr ? "Collez le message ou l'annonce ici…" : "Paste the message or listing here…"}
         maxLength={6000}
         rows={8}
         readOnly={busy}
@@ -115,17 +115,19 @@ export default function ScamPage() {
       />
       <div className="flex flex-wrap gap-2">
         <Button size="lg" className="h-11 flex-1 sm:flex-none" onClick={check} disabled={busy || text.trim().length < 15}>
-          {busy ? "Checking… / Analyse…" : "Check this message / Vérifier"}
+          {busy ? (fr ? "Analyse…" : "Checking…") : fr ? "Vérifier ce message" : "Check this message"}
         </Button>
-        {!text && <Button variant="outline" size="lg" className="h-11" onClick={() => setText(EXAMPLE)}>Try an example / Exemple</Button>}
+        {!text && <Button variant="outline" size="lg" className="h-11" onClick={() => setText(EXAMPLE)}>{fr ? "Essayer un exemple" : "Try an example"}</Button>}
         {(text || result) && !busy && (
           <Button variant="ghost" size="lg" className="h-11" onClick={() => { setText(""); setResult(null); }}>
-            <Trash2Icon data-icon="inline-start" /> Clear history / Effacer
+            <Trash2Icon data-icon="inline-start" /> {fr ? "Effacer" : "Clear"}
           </Button>
         )}
       </div>
       <p className="-mt-2 text-xs text-muted-foreground">
-        Your last check stays on this device for {SAVED_DAYS} days. / Votre dernière vérification reste sur cet appareil {SAVED_DAYS} jours.
+        {fr
+          ? `Votre dernière vérification reste sur cet appareil ${SAVED_DAYS} jours.`
+          : `Your last check stays on this device for ${SAVED_DAYS} days.`}
       </p>
 
       <div aria-live="polite" className="flex flex-col gap-4">

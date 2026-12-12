@@ -1,5 +1,5 @@
 // Personalised, branched to-do list. Deterministic rules, no AI call, so it's free and predictable.
-import { CITIES, type CityId } from "./cities.ts";
+import { CITIES, type CityId } from "../../lib/cities.ts";
 
 export type Housing = "crous" | "private" | "homestay" | "none";
 /** "ghanaian" follows the standard non-EU rules (no bilateral regime); it is a clearer label for that audience. */

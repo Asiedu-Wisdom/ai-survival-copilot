@@ -81,7 +81,7 @@ app/manifest.ts         installable app; public/sw.js offline support; component
 proxy.ts                refreshes the login session on each page request
 app/api/chat/route.ts   Claude API call (streaming)
 supabase/migrations/    database table for saved checklists
-lib/timeline.ts         deadline rules (tested in tests/)
+modules/journey/timeline.ts  deadline rules (tested in tests/)
 lib/prompt.ts           system prompt + knowledge base
 knowledge/              source-cited facts, one file per topic
 docs/                   interview script and WhatsApp posts for user research

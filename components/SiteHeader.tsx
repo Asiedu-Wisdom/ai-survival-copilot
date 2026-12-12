@@ -11,17 +11,22 @@ import { AccountLink } from "@/components/AccountLink";
 import { syncAuthChoiceCookie } from "@/lib/useUser";
 import { TOOLS } from "@/components/landing/content";
 import { WelcomeLink } from "@/components/Welcome";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
+import { COPY } from "./SiteHeader.copy";
 
 const ANCHORS = [
-  { href: "/#steps", label: "Steps" },
-  { href: "/#scams", label: "Scams" },
-  { href: "/#ask", label: "Ask" },
+  { href: "/#steps", label: { en: "Steps", fr: "Étapes" } },
+  { href: "/#scams", label: { en: "Scams", fr: "Arnaques" } },
+  { href: "/#ask", label: { en: "Ask", fr: "Questions" } },
 ];
 
 export function SiteHeader() {
   const pathname = usePathname();
   const landing = pathname === "/";
+  const [lang] = useLang();
+  const t = COPY[lang];
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -75,7 +80,7 @@ export function SiteHeader() {
                 overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
               )}
             >
-              {a.label}
+              {a.label[lang]}
             </Link>
           ))}
           <Link
@@ -85,10 +90,10 @@ export function SiteHeader() {
               overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
             )}
           >
-            Resources
+            {t.resources}
           </Link>
           <WelcomeLink
-            label="How it works"
+            label={t.howItWorks}
             className={cn(
               "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
               overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
@@ -96,6 +101,9 @@ export function SiteHeader() {
           />
         </nav>
 
+        <div className="flex items-center gap-2">
+        {/* In the browser the phone menu holds the switch; the installed app has no menu, so it shows here. */}
+        <LanguageToggle onDark={overHero} className="hidden md:flex standalone:flex" />
         <div className="flex items-center gap-2 standalone:hidden">
           <AccountLink
             className={cn(
@@ -104,11 +112,11 @@ export function SiteHeader() {
             )}
           />
           <Link href="/timeline" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 font-semibold")}>
-            Start
+            {t.start}
           </Link>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
-              aria-label="Open menu"
+              aria-label={t.openMenu}
               className={cn(
                 "inline-flex size-11 items-center justify-center rounded-lg md:hidden",
                 overHero ? "text-white hover:bg-white/10" : "hover:bg-muted",
@@ -117,36 +125,38 @@ export function SiteHeader() {
               <MenuIcon className="size-6" />
             </SheetTrigger>
             <SheetContent>
-              <SheetTitle className="font-display text-2xl uppercase">Menu</SheetTitle>
+              <SheetTitle className="font-display text-2xl uppercase">{t.menu}</SheetTitle>
               <nav aria-label="Menu" className="flex flex-col">
-                <p className="pt-2 pb-1 text-xs tracking-widest text-muted-foreground uppercase">{landing ? "On this page" : "Home page"}</p>
+                <p className="pt-2 pb-1 text-xs tracking-widest text-muted-foreground uppercase">{landing ? t.onThisPage : t.homePage}</p>
                 {ANCHORS.map((a) => (
                   <Link key={a.href} href={a.href} onClick={() => setOpen(false)} className="flex min-h-11 items-center text-lg font-medium">
-                    {a.label}
+                    {a.label[lang]}
                   </Link>
                 ))}
-                <p className="pt-4 pb-1 text-xs tracking-widest text-muted-foreground uppercase">Tools</p>
-                {TOOLS.map((t) => (
+                <p className="pt-4 pb-1 text-xs tracking-widest text-muted-foreground uppercase">{t.tools}</p>
+                {TOOLS.map((tool) => (
                   <Link
-                    key={t.href}
-                    href={t.href}
+                    key={tool.href}
+                    href={tool.href}
                     onClick={() => setOpen(false)}
-                    className={cn("flex min-h-11 items-center text-lg font-medium", pathname === t.href && "text-brand")}
+                    className={cn("flex min-h-11 items-center text-lg font-medium", pathname === tool.href && "text-brand")}
                   >
-                    {t.label}
+                    {tool.label[lang]}
                   </Link>
                 ))}
-                <WelcomeLink className="flex min-h-11 items-center text-left text-lg font-medium text-muted-foreground" onClick={() => setOpen(false)} />
+                <WelcomeLink label={t.howItWorks} className="flex min-h-11 items-center text-left text-lg font-medium text-muted-foreground" onClick={() => setOpen(false)} />
               </nav>
               <div className="mt-auto flex flex-col gap-3">
+                <LanguageToggle className="self-start" />
                 <AccountLink className="text-lg" onNavigate={() => setOpen(false)} />
                 <CitySelect />
                 <Link href="/timeline" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "h-12 text-base font-semibold")}>
-                  Build my checklist
+                  {t.build}
                 </Link>
               </div>
             </SheetContent>
           </Sheet>
+        </div>
         </div>
       </div>
     </header>

@@ -4,25 +4,28 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ListChecksIcon, MapPinIcon, MessageCircleQuestionIcon, ShieldAlertIcon, UserRoundIcon } from "lucide-react";
 import { useUser } from "@/lib/useUser";
+import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
 
 /** Tab bar for the installed app. Hidden in the browser, where the header and tool tabs do this job. */
 export function BottomNav() {
   const pathname = usePathname();
   const { user, enabled } = useUser();
+  const [lang] = useLang();
+  const fr = lang === "fr";
   if (pathname === "/login") return null;
 
   const tabs = [
     { href: "/timeline", label: "Checklist", Icon: ListChecksIcon },
-    { href: "/ask", label: "Ask", Icon: MessageCircleQuestionIcon },
-    { href: "/scam", label: "Scam check", Icon: ShieldAlertIcon },
-    { href: "/resources", label: "Places", Icon: MapPinIcon },
-    ...(enabled ? [{ href: user ? "/account" : "/login?next=/account", label: user ? "Account" : "Sign in", Icon: UserRoundIcon }] : []),
+    { href: "/ask", label: fr ? "Questions" : "Ask", Icon: MessageCircleQuestionIcon },
+    { href: "/scam", label: fr ? "Arnaques" : "Scam check", Icon: ShieldAlertIcon },
+    { href: "/resources", label: fr ? "Lieux" : "Places", Icon: MapPinIcon },
+    ...(enabled ? [{ href: user ? "/account" : "/login?next=/account", label: user ? (fr ? "Compte" : "Account") : fr ? "Connexion" : "Sign in", Icon: UserRoundIcon }] : []),
   ];
 
   return (
     <nav
-      aria-label="App"
+      aria-label={fr ? "Navigation de l'application" : "App navigation"}
       className="no-print fixed inset-x-0 bottom-0 z-40 hidden border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md standalone:block"
     >
       <ul className="mx-auto flex h-16 max-w-md items-stretch px-[env(safe-area-inset-left)]">

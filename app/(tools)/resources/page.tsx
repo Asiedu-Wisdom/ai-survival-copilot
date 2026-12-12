@@ -10,6 +10,9 @@ import {
   CATEGORIES, CATEGORY_IDS, directionsUrl, hasPin, RESOURCES, SUGGEST_EMAIL, type ResourceCategory,
 } from "@/data/resources";
 import { cn } from "@/lib/utils";
+import { useLang } from "@/lib/useLang";
+import { LanguageToggle } from "@/components/LanguageToggle";
+import { T } from "./resources.copy";
 
 // Leaflet needs `window`: load the map in the browser only.
 const ResourceMap = dynamic(() => import("@/components/ResourceMap").then((m) => m.ResourceMap), {
@@ -20,54 +23,13 @@ const ResourceMap = dynamic(() => import("@/components/ResourceMap").then((m) =>
 type View = "list" | "map";
 const isCategory = (v: string): v is ResourceCategory => (CATEGORY_IDS as string[]).includes(v);
 
-const T = {
-  en: {
-    tool: "Resources",
-    title: "Food, shops & help",
-    sub: "Free food, African markets, cheap groceries and admin help around Lille and Roubaix.",
-    all: "All",
-    list: "List",
-    map: "Map",
-    showOnMap: "Show on map",
-    directions: "Directions",
-    how: "How",
-    when: "When",
-    approx: "The pin shows the campus or street, not the exact door.",
-    noPin: "No fixed address: see the link.",
-    checked: "Checked",
-    none: "Nothing in this category yet.",
-    notOnMap: (n: number) => `${n} without a fixed address ${n === 1 ? "is" : "are"} only in the list.`,
-    suggest: "Suggest a place or report a mistake",
-    note: "Opening hours and rules change. Check the link before you go.",
-  },
-  fr: {
-    tool: "Ressources",
-    title: "Manger, acheter, se faire aider",
-    sub: "Aide alimentaire, épiceries africaines, courses pas chères et aide administrative à Lille et Roubaix.",
-    all: "Tout",
-    list: "Liste",
-    map: "Carte",
-    showOnMap: "Voir sur la carte",
-    directions: "Itinéraire",
-    how: "Comment",
-    when: "Quand",
-    approx: "Le repère indique le campus ou la rue, pas l'entrée exacte.",
-    noPin: "Pas d'adresse fixe : voir le lien.",
-    checked: "Vérifié le",
-    none: "Rien dans cette catégorie pour l'instant.",
-    notOnMap: (n: number) => `${n} sans adresse fixe ${n === 1 ? "n'apparaît" : "n'apparaissent"} que dans la liste.`,
-    suggest: "Proposer une adresse ou signaler une erreur",
-    note: "Les horaires et conditions changent. Vérifiez le lien avant d'y aller.",
-  },
-};
-
 const domain = (url: string) => {
   if (url.startsWith("mailto:")) return url.slice(7);
   try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; }
 };
 
 export default function ResourcesPage() {
-  const [lang, setLang] = useState<"en" | "fr">("en");
+  const [lang] = useLang();
   const [selected, setSelected] = useState<ResourceCategory[]>([]); // empty = all
   const [view, setView] = useState<View>("list");
   const [focus, setFocus] = useState<{ id: string; n: number } | null>(null);
@@ -78,7 +40,6 @@ export default function ResourcesPage() {
   useEffect(() => {
     const c = new URLSearchParams(window.location.search).get("c");
     if (c) setSelected(c.split(",").filter(isCategory));
-    if (navigator.language?.startsWith("fr")) setLang("fr");
     setApple(/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent));
   }, []);
 
@@ -93,15 +54,7 @@ export default function ResourcesPage() {
         icon={ShoppingBasketIcon}
         title={t.title}
         sub={<p>{t.sub}</p>}
-        aside={
-          <div className="flex shrink-0 rounded-xl border border-border p-0.5" role="group" aria-label="Language / Langue">
-            {(["en", "fr"] as const).map((l) => (
-              <Button key={l} variant={lang === l ? "secondary" : "ghost"} aria-pressed={lang === l} className="h-11 min-w-11 uppercase" onClick={() => setLang(l)}>
-                {l}
-              </Button>
-            ))}
-          </div>
-        }
+        aside={<LanguageToggle className="shrink-0 md:hidden standalone:hidden" />}
       />
 
       {/* Category filter chips (several can be on at once). */}

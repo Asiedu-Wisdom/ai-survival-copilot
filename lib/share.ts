@@ -1,6 +1,6 @@
 // Encodes the checklist state into a short URL-safe string, so it can live in a link
 // (bookmark, WhatsApp, other device) and be read by the calendar route. No server storage.
-import type { Housing, Nationality, Profile, Status } from "./timeline.ts";
+import type { Housing, Nationality, Profile, Status } from "../modules/journey/timeline.ts";
 import { CITY_IDS, type CityId } from "./cities.ts";
 
 export interface SavedState {

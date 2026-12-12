@@ -6,7 +6,9 @@ import { Dialog } from "@base-ui/react/dialog";
 import {
   CheckIcon, ClipboardListIcon, MessageCircleQuestionIcon, ShieldAlertIcon, ShoppingBasketIcon, SoupIcon, XIcon, type LucideIcon,
 } from "lucide-react";
+import { useLang, type Lang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
+import { T } from "./Welcome.copy";
 
 const SEEN_KEY = "sc-welcome-seen";
 const OPEN_EVENT = "sc-welcome-open";
@@ -16,7 +18,6 @@ export function openWelcome() {
   window.dispatchEvent(new Event(OPEN_EVENT));
 }
 
-type Lang = "en" | "fr";
 const CHOICES: { href: string; icon: LucideIcon; title: Record<Lang, string>; hint: Record<Lang, string> }[] = [
   {
     href: "/timeline",
@@ -50,33 +51,6 @@ const CHOICES: { href: string; icon: LucideIcon; title: Record<Lang, string>; hi
   },
 ];
 
-const T = {
-  en: {
-    eyebrow: "Welcome",
-    title: "What do you need?",
-    sub: "Pick one. You can switch any time from the menu.",
-    trust: [
-      "Answers come from official sites (service-public, CAF, Ameli) and show their sources.",
-      "An account is optional. Without one, your checklist and history stay on this phone.",
-      "Practical help, not legal advice. Check the official link before you act.",
-    ],
-    skip: "Skip",
-    close: "Close",
-  },
-  fr: {
-    eyebrow: "Bienvenue",
-    title: "De quoi avez-vous besoin ?",
-    sub: "Choisissez. Vous pouvez changer à tout moment depuis le menu.",
-    trust: [
-      "Les réponses viennent des sites officiels (service-public, CAF, Ameli) et citent leurs sources.",
-      "Le compte est facultatif. Sans compte, votre checklist et votre historique restent sur ce téléphone.",
-      "Aide pratique, pas un avis juridique. Vérifiez le lien officiel avant d'agir.",
-    ],
-    skip: "Passer",
-    close: "Fermer",
-  },
-};
-
 // Pages where the welcome screen would get in the way. On a first visit the sign-in /
 // continue-without-account screen (/login) comes first; this opens on the page after it.
 const NEVER_ON = ["/login", "/auth", "/account", "/privacy", "/offline"];
@@ -88,7 +62,7 @@ const NEVER_ON = ["/login", "/auth", "/account", "/privacy", "/offline"];
  */
 export function Welcome() {
   const [open, setOpen] = useState(false);
-  const [lang, setLang] = useState<Lang>("en");
+  const [lang, setLang] = useLang();
   const router = useRouter();
   const pathname = usePathname();
   const t = T[lang];
@@ -96,7 +70,6 @@ export function Welcome() {
   const arrivedWithIntent = useRef<boolean | null>(null);
 
   useEffect(() => {
-    if (navigator.language?.startsWith("fr")) setLang("fr");
     const reopen = () => setOpen(true);
     window.addEventListener(OPEN_EVENT, reopen);
     return () => window.removeEventListener(OPEN_EVENT, reopen);
@@ -208,7 +181,7 @@ export function Welcome() {
 }
 
 /** Replays the welcome screen (menu and footer). */
-export function WelcomeLink({ className, onClick, label = "How it works / Mode d'emploi" }: { className?: string; onClick?: () => void; label?: string }) {
+export function WelcomeLink({ className, onClick, label }: { className?: string; onClick?: () => void; label: string }) {
   return (
     <button
       type="button"

@@ -5,10 +5,12 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CitySelect } from "@/components/CitySelect";
 import { TOOLS } from "@/components/landing/content";
+import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
 
 export function ToolTabs() {
   const pathname = usePathname();
+  const [lang] = useLang();
   const nav = useRef<HTMLElement>(null);
   // On narrow phones the tabs scroll sideways: keep the current one visible.
   useEffect(() => {
@@ -31,7 +33,7 @@ export function ToolTabs() {
                   active ? "border-brand text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
                 )}
               >
-                {t.label}
+                {t.label[lang]}
               </Link>
             );
           })}

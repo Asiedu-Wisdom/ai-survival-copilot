@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { buildTimeline, googleCalendarUrl, isLocked, toICS, type Profile } from "../lib/timeline.ts";
+import { buildTimeline, googleCalendarUrl, isLocked, toICS, type Profile } from "../modules/journey/timeline.ts";
 import { decodeState, encodeState } from "../lib/share.ts";
 
 const base: Profile = {
