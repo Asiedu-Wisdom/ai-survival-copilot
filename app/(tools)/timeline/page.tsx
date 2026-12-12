@@ -43,7 +43,7 @@ const T = {
     q1: "Where do you live, and what's your nationality?",
     city: "City",
     nationality: "Nationality",
-    nat: { eu: "EU / EEA / Swiss", algerian: "Algerian", other: "Other non-EU" } as Record<Nationality, string>,
+    nat: { eu: "EU / EEA / Swiss", algerian: "Algerian", ghanaian: "Ghanaian", other: "Other non-EU" } as Record<Nationality, string>,
     q2: "Which visa or residence permit do you have?",
     q3: "Housing and bank",
     housing: "Housing right now",
@@ -98,7 +98,7 @@ const T = {
     q1: "Où habitez-vous et quelle est votre nationalité ?",
     city: "Ville",
     nationality: "Nationalité",
-    nat: { eu: "UE / EEE / Suisse", algerian: "Algérienne", other: "Autre (hors UE)" } as Record<Nationality, string>,
+    nat: { eu: "UE / EEE / Suisse", algerian: "Algérienne", ghanaian: "Ghanéenne", other: "Autre (hors UE)" } as Record<Nationality, string>,
     q2: "Quel visa ou titre de séjour avez-vous ?",
     q3: "Logement et banque",
     housing: "Logement actuel",
@@ -380,7 +380,7 @@ export default function TimelinePage() {
                 </label>
                 <span className="text-sm font-medium">{t.nationality}</span>
                 <Choice name={t.nationality} value={profile.nationality} onChange={(v) => set({ nationality: v })}
-                  options={(["other", "algerian", "eu"] as Nationality[]).map((n) => [n, t.nat[n]])} />
+                  options={(["ghanaian", "other", "algerian", "eu"] as Nationality[]).map((n) => [n, t.nat[n]])} />
               </>
             )}
 

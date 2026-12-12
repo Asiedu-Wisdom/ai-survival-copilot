@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Loader2Icon, MessageCircleQuestionIcon, RotateCcwIcon } from "lucide-react";
+import { Loader2Icon, MessageCircleQuestionIcon, Trash2Icon } from "lucide-react";
 import { ToolHeading } from "@/components/ToolHeading";
 import { Answer } from "@/components/Answer";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,9 @@ import { Message, MessageContent, MessageGroup } from "@/components/ui/message";
 import { Bubble, BubbleContent } from "@/components/ui/bubble";
 import { useCity } from "@/lib/useCity";
 import { CITIES } from "@/lib/cities";
+import { loadSaved, SAVED_DAYS, SAVED_KEYS, storeSaved } from "@/lib/saved";
+
+const SAVE_KEY = SAVED_KEYS.ask;
 
 type Turn = { role: "user" | "assistant"; content: string };
 
@@ -29,6 +32,26 @@ export default function ChatPage() {
   const [busy, setBusy] = useState(false);
   const endRef = useRef<HTMLDivElement>(null);
   const [city] = useCity();
+  const [restored, setRestored] = useState(false);
+
+  // Bring back this device's conversation from the last few days.
+  useEffect(() => {
+    const saved = loadSaved<Turn[]>(SAVE_KEY);
+    if (Array.isArray(saved)) {
+      const clean = saved.filter((t) => (t?.role === "user" || t?.role === "assistant") && typeof t.content === "string").slice(-40);
+      const last = clean[clean.length - 1];
+      // An answer cut off by leaving the page mid-stream: say so instead of showing nothing.
+      if (last?.role === "assistant" && !last.content) last.content = "This answer was interrupted. Please ask again. / Réponse interrompue, reposez la question.";
+      if (last?.role === "user") clean.push({ role: "assistant", content: "This answer was interrupted. Please ask again. / Réponse interrompue, reposez la question." });
+      setTurns(clean);
+    }
+    setRestored(true);
+  }, []);
+
+  // Save after every change (including mid-answer), only once the saved copy was read.
+  useEffect(() => {
+    if (restored) storeSaved(SAVE_KEY, turns.length ? turns : null);
+  }, [turns, restored]);
 
   // Landing-page example links arrive as /ask?q=<question>: pre-fill, never auto-send.
   useEffect(() => {
@@ -145,7 +168,7 @@ export default function ChatPage() {
           disabled={busy}
           onClick={() => { setTurns([]); setInput(""); }}
         >
-          <RotateCcwIcon data-icon="inline-start" /> New question
+          <Trash2Icon data-icon="inline-start" /> Clear history / Effacer l&apos;historique
         </Button>
       )}
 
@@ -174,7 +197,7 @@ export default function ChatPage() {
         </Button>
       </form>
       <p className="-mt-2 text-xs text-muted-foreground">
-        Your question is sent to an AI service to answer it. Don&apos;t include passport or bank numbers. / Votre question est envoyée à un service d&apos;IA.
+        Your question is sent to an AI service to answer it. Don&apos;t include passport or bank numbers. This chat stays on this device for {SAVED_DAYS} days. / Votre question est envoyée à un service d&apos;IA. La conversation reste sur cet appareil {SAVED_DAYS} jours.
       </p>
     </div>
   );

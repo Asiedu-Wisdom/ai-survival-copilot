@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { OFFICIAL_SOURCES, TOOLS } from "@/components/landing/content";
+import { WelcomeLink } from "@/components/Welcome";
 
 export function SiteFooter() {
   return (
@@ -21,6 +22,9 @@ export function SiteFooter() {
                 <Link href={t.href} className="inline-flex min-h-11 items-center text-sm hover:text-brand">{t.label}</Link>
               </li>
             ))}
+            <li>
+              <WelcomeLink className="inline-flex min-h-11 items-center text-sm hover:text-brand" />
+            </li>
           </ul>
         </div>
         <div>
