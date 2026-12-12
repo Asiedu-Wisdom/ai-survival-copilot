@@ -11,7 +11,7 @@ export function ToolTabs() {
   return (
     <div className="no-print border-b border-border">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 px-[max(1rem,env(safe-area-inset-left))]">
-        <nav aria-label="Tools" className="-mb-px flex max-w-full overflow-x-auto">
+        <nav aria-label="Tools" className="-mb-px flex standalone:hidden max-w-full overflow-x-auto">
           {TOOLS.map((t) => {
             const active = pathname === t.href;
             return (

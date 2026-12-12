@@ -10,7 +10,8 @@ import { CITIES, CITY_IDS, type CityId } from "@/lib/cities";
 import { getStoredCity, setStoredCity, useCity } from "@/lib/useCity";
 import { LocalGuide } from "@/components/LocalGuide";
 import Link from "next/link";
-import { useUser } from "@/lib/useUser";
+import { useRouter } from "next/navigation";
+import { getAuthChoice, useUser } from "@/lib/useUser";
 import { getSupabase } from "@/lib/supabase/client";
 import { chooseSource, cleanDocs, type RemoteChecklist } from "@/lib/checklistSync";
 import {
@@ -236,7 +237,21 @@ export default function TimelinePage() {
   // ---- Account sync (only when signed in) ----
   // On sign-in: keep whichever copy is newer, the account's or this device's. After that,
   // every change is saved to the account (debounced).
-  const { user } = useUser();
+  const { user, ready: userReady } = useUser();
+
+  // First visit: offer "sign in or continue without an account" once, before the checklist.
+  // Skipped when accounts aren't configured, when signed in, when this device already has a
+  // checklist (or a shared link brought one), and after the student has chosen once.
+  const router = useRouter();
+  const [gateOpen, setGateOpen] = useState(false);
+  useEffect(() => {
+    if (gateOpen || !loaded || !userReady) return;
+    if (!getSupabase() || user || onboarded || getAuthChoice()) {
+      setGateOpen(true);
+      return;
+    }
+    router.replace(`/login?next=${encodeURIComponent("/timeline" + window.location.search)}`);
+  }, [gateOpen, loaded, userReady, user, onboarded, router]);
   const [syncedFor, setSyncedFor] = useState<string | null>(null);
   useEffect(() => {
     const supabase = getSupabase();
@@ -350,6 +365,9 @@ export default function TimelinePage() {
     </select>
   );
   const fieldCls = "h-11 w-full rounded-lg border border-input bg-background px-3 text-base";
+
+  // Waiting to know whether to show the sign-in choice first: render nothing rather than flash the form.
+  if (!gateOpen && !onboarded) return <div aria-busy="true" className="min-h-[60vh]" />;
 
   // ---------------- Onboarding ----------------
   if (loaded && !onboarded) {

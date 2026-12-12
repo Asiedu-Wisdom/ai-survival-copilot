@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chooseSource, cleanDocs } from "../lib/checklistSync.ts";
-import { safeNext } from "../lib/supabase/config.ts";
+import { safeNext, shouldShowWelcome } from "../lib/supabase/config.ts";
 
 const remote = (updated: string) => ({ state: "abc", docs: {}, updated_at: updated });
 const at = (iso: string) => Date.parse(iso);
@@ -40,4 +40,39 @@ test("after sign-in we only redirect within the site", () => {
   assert.equal(safeNext("//evil.example"), "/timeline");
   assert.equal(safeNext("/\\evil.example"), "/timeline");
   assert.equal(safeNext(null), "/timeline");
+});
+
+const visit = (over: Partial<Parameters<typeof shouldShowWelcome>[0]> = {}) =>
+  shouldShowWelcome({ path: "/", method: "GET", hasChoice: false, signedIn: false, isBot: false, ua: "Mozilla/5.0 (iPhone)", ...over });
+
+test("a first visit to any page goes to the welcome page first", () => {
+  assert.equal(visit(), true);
+  assert.equal(visit({ path: "/ask" }), true);
+  assert.equal(visit({ path: "/scam" }), true);
+});
+
+test("no welcome page once chosen, when signed in, or on the login and checklist pages", () => {
+  assert.equal(visit({ hasChoice: true }), false);
+  assert.equal(visit({ signedIn: true }), false);
+  assert.equal(visit({ path: "/login" }), false);
+  assert.equal(visit({ path: "/privacy" }), false); // Google review + visitors read it directly
+  assert.equal(visit({ path: "/offline" }), false); // the service worker's fallback page
+  assert.equal(visit({ path: "/timeline" }), false); // handled in the browser: shared links live in the #fragment
+  assert.equal(visit({ method: "POST" }), false);
+});
+
+test("link previews and search engines still see the real page", () => {
+  assert.equal(visit({ ua: "WhatsApp/2.23.20.0 A" }), false);
+  assert.equal(visit({ ua: "facebookexternalhit/1.1" }), false);
+  assert.equal(visit({ ua: "Mozilla/5.0 (compatible; Googlebot/2.1)" }), false);
+  assert.equal(visit({ isBot: true }), false);
+});
+
+test("isAuthCode accepts 6 to 10 digits only", async () => {
+  const { isAuthCode } = await import("../lib/supabase/config.ts");
+  assert.equal(isAuthCode("123456"), true);
+  assert.equal(isAuthCode("12345678"), true);
+  assert.equal(isAuthCode("12345"), false);
+  assert.equal(isAuthCode("12a456"), false);
+  assert.equal(isAuthCode(""), false);
 });

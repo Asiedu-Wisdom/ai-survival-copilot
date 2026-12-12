@@ -3,6 +3,15 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Installed app (home screen). The attribute covers older iPhones and the ?pwa preview in dev. */
+@custom-variant standalone {
+  @media (display-mode: standalone) {
+    @slot;
+  }
+  &:where([data-display="standalone"], [data-display="standalone"] *) {
+    @slot;
+  }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -188,6 +197,14 @@
 .md ol { list-style: decimal; } .md ul { list-style: disc; }
 .md h4 { font-weight: 600; margin: 0.5rem 0 0.25rem; }
 .md a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Privacy policy and other long-form pages */
+.prose-policy h2 { font-size: 1.25rem; font-weight: 700; margin: 1.25rem 0 0.25rem; }
+.prose-policy h3 { font-size: 1.05rem; font-weight: 600; margin: 0.75rem 0 0; }
+.prose-policy ul { list-style: disc; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; }
+.prose-policy a { text-decoration: underline; text-underline-offset: 2px; }
+.prose-policy a:hover { color: var(--color-brand); }
+.prose-policy mark { background: color-mix(in oklab, orange 25%, transparent); padding: 0 0.25rem; border-radius: 0.25rem; }
 
 .print-only { display: none; }
 

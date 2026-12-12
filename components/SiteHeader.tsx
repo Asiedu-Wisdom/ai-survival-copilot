@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CitySelect } from "@/components/CitySelect";
 import { AccountLink } from "@/components/AccountLink";
+import { syncAuthChoiceCookie } from "@/lib/useUser";
 import { TOOLS } from "@/components/landing/content";
 import { cn } from "@/lib/utils";
 
@@ -23,6 +24,9 @@ export function SiteHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
+  // The header is on every page, so it's where older visitors get the "already chose" cookie.
+  useEffect(() => syncAuthChoiceCookie(), []);
+
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24);
     onScroll();
@@ -32,6 +36,20 @@ export function SiteHeader() {
 
   // Over the hero the header is transparent with light text; elsewhere it's a frosted bar.
   const overHero = landing && !scrolled && !open;
+
+  // Sign-in and account pages: just the logo, so nothing competes with the form.
+  if (pathname === "/login" || pathname === "/account") {
+    return (
+      <header className="no-print sticky top-0 z-40 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center px-[max(1rem,env(safe-area-inset-left))]">
+          <Link href="/" className="flex min-h-11 items-center gap-2 font-display text-xl tracking-wide uppercase">
+            <span aria-hidden className="inline-block size-3 rotate-45 bg-brand" />
+            Survival Copilot
+          </Link>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header
@@ -46,7 +64,7 @@ export function SiteHeader() {
           Survival Copilot
         </Link>
 
-        <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
+        <nav aria-label="Sections" className="hidden items-center gap-1 md:flex standalone:hidden">
           {ANCHORS.map((a) => (
             <Link
               key={a.href}
@@ -61,7 +79,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 standalone:hidden">
           <AccountLink
             className={cn(
               "hidden rounded-lg px-3 text-sm transition-colors md:inline-flex",

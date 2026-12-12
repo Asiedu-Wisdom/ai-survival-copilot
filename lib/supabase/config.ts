@@ -7,7 +7,30 @@ export const SUPABASE_KEY =
 
 export const authEnabled = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
+/** Cookie (and localStorage key) set once a visitor has chosen "sign in" or "continue without an account". */
+export const AUTH_CHOICE_KEY = "sc-auth-choice";
+
+// Link-preview fetchers (WhatsApp, Facebook, …) and search crawlers must see the real page, not the
+// welcome page, so shared links keep their preview. userAgent().isBot catches most; these are extra.
+const PREVIEW_BOTS = /whatsapp|facebookexternalhit|facebot|twitterbot|slackbot|telegrambot|linkedinbot|discordbot|skypeuripreview|googlebot|bingbot|applebot|embedly|pinterest|redditbot/i;
+
+/**
+ * Whether a page request should go to the welcome page (/login?welcome=1) first.
+ * /timeline handles it in the browser instead, because shared checklist links carry their data in
+ * the #fragment, which the server never sees.
+ */
+export function shouldShowWelcome(r: { path: string; method: string; hasChoice: boolean; signedIn: boolean; isBot: boolean; ua: string }): boolean {
+  if (r.method !== "GET" || r.hasChoice || r.signedIn || r.isBot || PREVIEW_BOTS.test(r.ua)) return false;
+  // /privacy stays open: Google's app review and visitors must be able to read it directly.
+  return !/^\/(login|timeline|privacy|offline)(\/|$)/.test(r.path);
+}
+
 /** Only same-site paths are allowed as a post-login destination (no open redirects). */
 export function safeNext(next: string | null | undefined, fallback = "/timeline"): string {
   return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;
+}
+
+/** A Supabase email sign-in code: digits only, 6 by default (the project can set up to 10). */
+export function isAuthCode(code: string) {
+  return /^\d{6,10}$/.test(code);
 }

@@ -1,9 +1,9 @@
 // Keeps the Supabase login session fresh: on each page request it refreshes an expiring
 // access token and writes the new cookies to the response. Does nothing if accounts aren't set up.
 // (Next.js 16 renamed middleware.ts to proxy.ts.)
-import { NextResponse, type NextRequest } from "next/server";
+import { NextResponse, userAgent, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { SUPABASE_KEY, SUPABASE_URL, authEnabled } from "@/lib/supabase/config";
+import { AUTH_CHOICE_KEY, SUPABASE_KEY, SUPABASE_URL, authEnabled, shouldShowWelcome } from "@/lib/supabase/config";
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -24,11 +24,32 @@ export async function proxy(request: NextRequest) {
 
   // Validates the session and triggers the refresh above when needed. Don't put code between
   // createServerClient and this call.
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  // First visit: show the welcome page ("sign in or continue without an account") before anything else.
+  const ua = userAgent(request);
+  const welcome = shouldShowWelcome({
+    path: request.nextUrl.pathname,
+    method: request.method,
+    hasChoice: request.cookies.has(AUTH_CHOICE_KEY),
+    signedIn: !!data?.claims,
+    isBot: ua.isBot,
+    ua: ua.ua,
+  });
+  if (welcome) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/login";
+    url.search = `?welcome=1&next=${encodeURIComponent(request.nextUrl.pathname + request.nextUrl.search)}`;
+    const redirect = NextResponse.redirect(url);
+    // Keep any refreshed session cookies, and never let a CDN cache this per-visitor redirect.
+    for (const c of response.cookies.getAll()) redirect.cookies.set(c);
+    redirect.headers.set("Cache-Control", "private, no-store");
+    return redirect;
+  }
   return response;
 }
 
 export const config = {
   // Pages only: skip API routes, auth callbacks, Next.js internals and static files.
-  matcher: ["/((?!api|auth|_next/static|_next/image|icon.svg|favicon.ico|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
+  matcher: ["/((?!api|auth|_next/static|_next/image|icon.svg|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
 };

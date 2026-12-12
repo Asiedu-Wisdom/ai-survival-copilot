@@ -150,7 +150,7 @@ export default function ChatPage() {
       )}
 
       <form
-        className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] flex items-end gap-2 rounded-2xl bg-background/95 p-1 backdrop-blur"
+        className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] standalone:bottom-[calc(4.5rem+env(safe-area-inset-bottom))] flex items-end gap-2 rounded-2xl bg-background/95 p-1 backdrop-blur"
         onSubmit={(e) => {
           e.preventDefault();
           send(input);

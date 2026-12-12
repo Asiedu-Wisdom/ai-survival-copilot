@@ -39,16 +39,33 @@ Get an API key at https://console.anthropic.com (Settings → API keys). The che
 
 ## Accounts (optional)
 
-Students can sign in at `/login` with Google or an emailed link. Signing in is optional: it saves the checklist and document ticks to their account so they follow them to any device (the newer copy wins when a device and the account differ). Without the Supabase variables, the app runs exactly as before and the sign-in links are hidden.
+Students can sign in at `/login` with Google or a code sent by email. Signing in is optional: it saves the checklist and document ticks to their account so they follow them to any device (the newer copy wins when a device and the account differ). Without the Supabase variables, the app runs exactly as before and the sign-in links are hidden.
 
 1. Create a free project at https://supabase.com.
 2. **Database:** open SQL Editor, paste [`supabase/migrations/20261211000000_checklists.sql`](supabase/migrations/20261211000000_checklists.sql) and run it. It creates the `checklists` table with Row Level Security (each student can only read and write their own row).
 3. **URLs:** Authentication → URL Configuration. Set *Site URL* to your live site (e.g. `https://your-app.vercel.app`) and add both `http://localhost:3000/**` and `https://your-app.vercel.app/**` to *Redirect URLs*.
 4. **Google:** in Google Cloud Console create an OAuth client (type *Web application*) with the authorized redirect URI `https://<your-project-ref>.supabase.co/auth/v1/callback`. Paste its client ID and secret in Supabase → Authentication → Sign In / Providers → Google, and enable it.
-5. **Email link:** enabled by default. To make links work when opened on another device (email read on the phone, site open on a laptop), edit Authentication → Email Templates → *Magic Link* and use this link: `{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/timeline`. Supabase's built-in email sender is limited to a few emails per hour: before real launch, add your own SMTP (e.g. Resend's free tier) under Authentication → Emails → SMTP Settings.
+5. **Email code:** the sign-in page asks for the code from the email, because an app installed on an iPhone's home screen doesn't share its storage with Safari, where email links open. Supabase's built-in email sender is limited to a few emails per hour and its templates can't be edited, so first add your own SMTP (e.g. Resend's free tier) under Authentication → Emails → SMTP Settings. Then, in Authentication → Email Templates, edit both *Magic Link* and *Confirm signup* so the email shows the code, keeping a link as a backup for desktop browsers:
+
+   ```html
+   <h2>Your Survival Copilot sign-in code</h2>
+   <p style="font-size:28px;font-weight:bold;letter-spacing:6px">{{ .Token }}</p>
+   <p>Enter this code in the app. It expires in one hour.</p>
+   <p>On a computer you can also <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email&next=/timeline">sign in with this link</a>.</p>
+   ```
 6. **Keys:** from Project Settings → API, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (the older *anon* key also works, as `NEXT_PUBLIC_SUPABASE_ANON_KEY`) in `.env.local` and in Vercel. Restart `npm run dev` after changing them.
 
 What's stored: the student's email (by Supabase Auth) and their checklist (the same data as the share link, plus document ticks). Deleting a user in Supabase deletes their checklist too.
+
+7. **Self-service deletion:** run [`supabase/migrations/20261212000000_delete_account.sql`](supabase/migrations/20261212000000_delete_account.sql) in the SQL Editor. It powers the *Delete my account* button on `/account`.
+
+## Installable app (PWA)
+
+The site installs to the home screen (Android: *Install app*; iPhone: Share → *Add to Home Screen*). Installed, it opens on the checklist with a bottom tab bar instead of the website header and footer.
+
+- `app/manifest.ts`: name, icons (`public/icons/`, `app/apple-icon.png`), start page.
+- `public/sw.js`: the service worker (production only). App pages and build files are saved so the checklist opens offline; `/api` and `/auth` are never cached. Bump `VERSION` in it to clear old caches.
+- `standalone:` Tailwind variant (in `app/globals.css`) styles the installed app only. In development, add `?pwa` to a URL to preview that layout in a normal tab.
 
 ## Updating the knowledge
 
@@ -59,7 +76,8 @@ Edit or add Markdown files in [`knowledge/`](knowledge/) (see its README). Each 
 ```
 app/page.tsx            landing page
 app/(tools)/            Ask, Checklist and Scam Checker pages
-app/login/              optional sign-in (Supabase), app/auth/* finish the sign-in
+app/login/, app/account/ optional sign-in (Supabase) and account page; app/auth/* finish the sign-in
+app/manifest.ts         installable app; public/sw.js offline support; components/pwa/ tab bar, offline notice
 proxy.ts                refreshes the login session on each page request
 app/api/chat/route.ts   Claude API call (streaming)
 supabase/migrations/    database table for saved checklists
