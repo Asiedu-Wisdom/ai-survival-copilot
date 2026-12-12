@@ -67,7 +67,7 @@ test("dependencies gate tasks until the prerequisites are done", () => {
 });
 
 test("every dependency points to an existing task, in every combination", () => {
-  for (const nationality of ["eu", "algerian", "other"] as const)
+  for (const nationality of ["eu", "algerian", "ghanaian", "other"] as const)
     for (const status of ["vls-ts-student", "student-renewal", "aps", "talent", "other"] as const)
       for (const housing of ["crous", "private", "homestay", "none"] as const)
         for (const hasBank of [true, false]) {
@@ -98,4 +98,10 @@ test("ICS uses CRLF, all-day DTEND and folds long lines", () => {
 test("Google Calendar link is an all-day event on the recommended date", () => {
   const task = buildTimeline(base).find((x) => x.id === "visa-validation")!;
   assert.equal(new URL(googleCalendarUrl(task, "en")).searchParams.get("dates"), "20260908/20260909");
+});
+
+test("Ghanaian students follow the standard non-EU steps, and the choice survives a share link", () => {
+  assert.deepEqual(ids({ nationality: "ghanaian" }), ids({ nationality: "other" }));
+  const s = { profile: { ...base, nationality: "ghanaian" as const }, done: [], lang: "en" as const };
+  assert.equal(decodeState(encodeState(s))?.profile.nationality, "ghanaian");
 });

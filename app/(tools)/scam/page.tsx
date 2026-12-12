@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ScaleIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldQuestionIcon, type LucideIcon } from "lucide-react";
+import { ScaleIcon, ShieldAlertIcon, ShieldCheckIcon, ShieldQuestionIcon, Trash2Icon, type LucideIcon } from "lucide-react";
 import { ToolHeading } from "@/components/ToolHeading";
 import { useCity } from "@/lib/useCity";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import type { KeywordHit, Risk, ScamResult } from "@/lib/scam";
+import { loadSaved, SAVED_DAYS, SAVED_KEYS, storeSaved } from "@/lib/saved";
+
+const SAVE_KEY = SAVED_KEYS.scam;
+type Saved = { text: string; result: Response | null; lang: "en" | "fr" };
 
 type Response = ScamResult & { keywordHits: KeywordHit[]; ai: boolean; error?: string };
 
@@ -34,11 +38,30 @@ export default function ScamPage() {
   const [result, setResult] = useState<Response | null>(null);
   const [lang, setLang] = useState<"en" | "fr">("en");
   const verdictRef = useRef<HTMLHeadingElement & HTMLParagraphElement>(null);
+  const [restored, setRestored] = useState(false);
+  const jumpToVerdict = useRef(false);
 
-  // Bring the verdict (or error) into view and move focus to it when it arrives.
+  // Bring back this device's last check (kept SAVED_DAYS days).
+  useEffect(() => {
+    const saved = loadSaved<Saved>(SAVE_KEY);
+    if (saved && typeof saved.text === "string") {
+      setText(saved.text);
+      if (saved.result && !saved.result.error && Array.isArray(saved.result.red_flags)) setResult(saved.result);
+      setLang(saved.lang === "fr" ? "fr" : "en");
+    }
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!restored || busy) return;
+    storeSaved<Saved>(SAVE_KEY, text || result ? { text, result: result?.error ? null : result, lang } : null);
+  }, [text, result, lang, restored, busy]);
+
+  // Bring a fresh verdict (or error) into view and move focus to it; a restored one stays put.
   useEffect(() => {
     const el = verdictRef.current;
-    if (!result || !el) return;
+    if (!result || !el || !jumpToVerdict.current) return;
+    jumpToVerdict.current = false;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
     el.focus({ preventScroll: true });
@@ -48,6 +71,7 @@ export default function ScamPage() {
     if (busy || text.trim().length < 15) return;
     setBusy(true);
     setResult(null);
+    jumpToVerdict.current = true;
     setLang(/[àâçéèêëîïôûùüœ]|\b(le|la|les|vous|bonjour|loyer)\b/i.test(text) ? "fr" : "en");
     try {
       const res = await fetch("/api/scam", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text, city }) });
@@ -94,7 +118,15 @@ export default function ScamPage() {
           {busy ? "Checking… / Analyse…" : "Check this message / Vérifier"}
         </Button>
         {!text && <Button variant="outline" size="lg" className="h-11" onClick={() => setText(EXAMPLE)}>Try an example / Exemple</Button>}
+        {(text || result) && !busy && (
+          <Button variant="ghost" size="lg" className="h-11" onClick={() => { setText(""); setResult(null); }}>
+            <Trash2Icon data-icon="inline-start" /> Clear history / Effacer
+          </Button>
+        )}
       </div>
+      <p className="-mt-2 text-xs text-muted-foreground">
+        Your last check stays on this device for {SAVED_DAYS} days. / Votre dernière vérification reste sur cet appareil {SAVED_DAYS} jours.
+      </p>
 
       <div aria-live="polite" className="flex flex-col gap-4">
       {result?.error && (

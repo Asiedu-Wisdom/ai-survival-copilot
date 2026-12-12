@@ -2,7 +2,8 @@
 import { CITIES, type CityId } from "./cities.ts";
 
 export type Housing = "crous" | "private" | "homestay" | "none";
-export type Nationality = "eu" | "algerian" | "other";
+/** "ghanaian" follows the standard non-EU rules (no bilateral regime); it is a clearer label for that audience. */
+export type Nationality = "eu" | "algerian" | "ghanaian" | "other";
 export type Status = "vls-ts-student" | "student-renewal" | "aps" | "talent" | "other";
 
 export interface Profile {

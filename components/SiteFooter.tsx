@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { OFFICIAL_SOURCES, TOOLS } from "@/components/landing/content";
+import { WelcomeLink } from "@/components/Welcome";
 
 // Sign-in, account and offline pages are focused screens: no website footer
 // (they link to the privacy policy themselves). The installed app hides it everywhere.
@@ -33,6 +34,9 @@ export function SiteFooter() {
                 <Link href={t.href} className="inline-flex min-h-11 items-center text-sm hover:text-brand">{t.label}</Link>
               </li>
             ))}
+            <li>
+              <WelcomeLink className="inline-flex min-h-11 items-center text-sm hover:text-brand" />
+            </li>
           </ul>
         </div>
         <div>

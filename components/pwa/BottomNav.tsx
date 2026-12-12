@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ListChecksIcon, MessageCircleQuestionIcon, ShieldAlertIcon, UserRoundIcon } from "lucide-react";
+import { ListChecksIcon, MapPinIcon, MessageCircleQuestionIcon, ShieldAlertIcon, UserRoundIcon } from "lucide-react";
 import { useUser } from "@/lib/useUser";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +16,7 @@ export function BottomNav() {
     { href: "/timeline", label: "Checklist", Icon: ListChecksIcon },
     { href: "/ask", label: "Ask", Icon: MessageCircleQuestionIcon },
     { href: "/scam", label: "Scam check", Icon: ShieldAlertIcon },
+    { href: "/resources", label: "Places", Icon: MapPinIcon },
     ...(enabled ? [{ href: user ? "/account" : "/login?next=/account", label: user ? "Account" : "Sign in", Icon: UserRoundIcon }] : []),
   ];
 

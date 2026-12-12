@@ -10,7 +10,8 @@ export interface SavedState {
 }
 
 const HOUSING: Housing[] = ["crous", "private", "homestay", "none"];
-const NATIONALITY: Nationality[] = ["eu", "algerian", "other"];
+// Append only: links store the index, so reordering would change old links.
+const NATIONALITY: Nationality[] = ["eu", "algerian", "other", "ghanaian"];
 const STATUS: Status[] = ["vls-ts-student", "student-renewal", "aps", "talent", "other"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 

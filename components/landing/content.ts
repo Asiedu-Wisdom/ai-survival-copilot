@@ -5,6 +5,7 @@ export const TOOLS = [
   { href: "/ask", label: "Ask a question" },
   { href: "/timeline", label: "My checklist" },
   { href: "/scam", label: "Scam Checker" },
+  { href: "/resources", label: "Resources" },
 ];
 
 export const OFFICIAL_SOURCES = [

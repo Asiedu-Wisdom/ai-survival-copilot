@@ -10,6 +10,7 @@ import { CitySelect } from "@/components/CitySelect";
 import { AccountLink } from "@/components/AccountLink";
 import { syncAuthChoiceCookie } from "@/lib/useUser";
 import { TOOLS } from "@/components/landing/content";
+import { WelcomeLink } from "@/components/Welcome";
 import { cn } from "@/lib/utils";
 
 const ANCHORS = [
@@ -77,6 +78,22 @@ export function SiteHeader() {
               {a.label}
             </Link>
           ))}
+          <Link
+            href="/resources"
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
+              overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            Resources
+          </Link>
+          <WelcomeLink
+            label="How it works"
+            className={cn(
+              "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
+              overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
+            )}
+          />
         </nav>
 
         <div className="flex items-center gap-2 standalone:hidden">
@@ -119,6 +136,7 @@ export function SiteHeader() {
                     {t.label}
                   </Link>
                 ))}
+                <WelcomeLink className="flex min-h-11 items-center text-left text-lg font-medium text-muted-foreground" onClick={() => setOpen(false)} />
               </nav>
               <div className="mt-auto flex flex-col gap-3">
                 <AccountLink className="text-lg" onNavigate={() => setOpen(false)} />

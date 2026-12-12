@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CitySelect } from "@/components/CitySelect";
@@ -8,10 +9,16 @@ import { cn } from "@/lib/utils";
 
 export function ToolTabs() {
   const pathname = usePathname();
+  const nav = useRef<HTMLElement>(null);
+  // On narrow phones the tabs scroll sideways: keep the current one visible.
+  useEffect(() => {
+    const el = nav.current?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (el && nav.current) nav.current.scrollLeft = el.offsetLeft - (nav.current.clientWidth - el.offsetWidth) / 2;
+  }, [pathname]);
   return (
     <div className="no-print border-b border-border">
       <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-3 px-[max(1rem,env(safe-area-inset-left))]">
-        <nav aria-label="Tools" className="-mb-px flex standalone:hidden max-w-full overflow-x-auto">
+        <nav ref={nav} aria-label="Tools" className="-mb-px flex max-w-full overflow-x-auto standalone:hidden">
           {TOOLS.map((t) => {
             const active = pathname === t.href;
             return (

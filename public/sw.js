@@ -1,6 +1,6 @@
 /* Survival Copilot service worker: lets the installed app open without a connection.
  *
- * - App pages (checklist, ask, scam, home, privacy): network first, saved copy when offline
+ * - App pages (checklist, ask, scam, resources, home, privacy): network first, saved copy when offline
  *   or when the network takes longer than a few seconds (airports, arrival day without a SIM).
  * - Build files (/_next/static, icons, images): saved on first use. Their names change with
  *   every build, so a saved copy is never stale.
@@ -12,8 +12,8 @@
 const VERSION = "v1";
 const PAGES = `sc-pages-${VERSION}`;
 const STATIC = `sc-static-${VERSION}`;
-const PRECACHE = ["/timeline", "/ask", "/scam", "/offline"];
-const SAVED_PAGES = new Set(["/", "/timeline", "/ask", "/scam", "/privacy", "/offline"]);
+const PRECACHE = ["/timeline", "/ask", "/scam", "/resources", "/offline"];
+const SAVED_PAGES = new Set(["/", "/timeline", "/ask", "/scam", "/resources", "/privacy", "/offline"]);
 const STATIC_LIMIT = 300;
 const NETWORK_WAIT_MS = 4000;
 
