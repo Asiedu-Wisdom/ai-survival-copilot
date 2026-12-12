@@ -41,8 +41,11 @@ export const CATEGORIES: Record<ResourceCategory, { label: Text; color: string }
 };
 export const CATEGORY_IDS = Object.keys(CATEGORIES) as ResourceCategory[];
 
-/** Address for "Suggest a place" (mailto). Set NEXT_PUBLIC_SUGGEST_EMAIL; the link is hidden while it's empty. */
-export const SUGGEST_EMAIL = process.env.NEXT_PUBLIC_SUGGEST_EMAIL ?? "";
+/**
+ * Address for "Suggest a place" (mailto). To change it, edit the address below, or set
+ * NEXT_PUBLIC_SUGGEST_EMAIL in .env.local / on your host (that wins over the default).
+ */
+export const SUGGEST_EMAIL = process.env.NEXT_PUBLIC_SUGGEST_EMAIL || "awisdom648@gmail.com";
 
 const ULILLE_FOOD = "https://www.univ-lille.fr/en/university/understanding-the-commitments-that-guide-us/making-solidarity-our-priority/food-aid";
 const ULILLE_HOWTO: Text = {
