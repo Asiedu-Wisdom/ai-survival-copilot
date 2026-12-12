@@ -1,0 +1,31 @@
+# Runs on every push and pull request: the same checks as locally, so a broken
+# type check, failing test or failing build is visible before Vercel deploys it.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Committed env files hold no secrets
+        run: |
+          # Comment lines are skipped; any other line naming a secret fails the build.
+          if git ls-files | grep -E '(^|/)\.env' | xargs -r grep -nEi 'service_role|sb_secret_|sk-ant-|ANTHROPIC_API_KEY=.+|UPSTASH_REDIS_REST_TOKEN=.+|KV_REST_API_TOKEN=.+' | grep -vE '^[^:]+:[0-9]+:[[:space:]]*#'; then
+            echo "A committed .env file contains a secret. Move it to the hosting provider's settings." && exit 1
+          fi
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build

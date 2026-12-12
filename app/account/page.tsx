@@ -7,6 +7,7 @@ import { AlertTriangleIcon, ArrowRightIcon, CloudIcon, ListChecksIcon, Loader2Ic
 import { AuthShell, GoogleLogo, LangSwitch } from "@/components/auth/AuthShell";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase/client";
+import { clearPersonalDeviceData } from "@/lib/deviceData";
 import { rememberAuthChoice, useUser } from "@/lib/useUser";
 import { useLang, type Lang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
@@ -22,9 +23,11 @@ const COPY = {
     open: "Open my checklist",
     build: "Build my checklist",
     signOut: "Sign out",
-    signOutHint: "Your checklist stays on this device and in your account.",
+    signOutHint: "Your checklist stays in your account.",
+    clearDevice: "Also remove my checklist and saved answers from this device",
+    clearDeviceHint: "Recommended on a shared or public computer.",
     danger: "Delete account",
-    dangerText: "Permanently delete your account and the checklist saved in it. The copy on this device is not affected.",
+    dangerText: "Permanently delete your account and the checklist saved in it. Your checklist and saved answers are also removed from this device.",
     deleteCta: "Delete my account",
     confirm: "Are you sure? This can't be undone.",
     confirmCta: "Yes, delete permanently",
@@ -45,9 +48,11 @@ const COPY = {
     open: "Ouvrir ma checklist",
     build: "Créer ma checklist",
     signOut: "Se déconnecter",
-    signOutHint: "Votre checklist reste sur cet appareil et dans votre compte.",
+    signOutHint: "Votre checklist reste dans votre compte.",
+    clearDevice: "Supprimer aussi ma checklist et mes réponses enregistrées de cet appareil",
+    clearDeviceHint: "Recommandé sur un ordinateur partagé ou public.",
     danger: "Supprimer le compte",
-    dangerText: "Supprime définitivement votre compte et la checklist qui y est enregistrée. La copie sur cet appareil n'est pas touchée.",
+    dangerText: "Supprime définitivement votre compte et la checklist qui y est enregistrée. Votre checklist et vos réponses enregistrées sont aussi effacées de cet appareil.",
     deleteCta: "Supprimer mon compte",
     confirm: "Vous êtes sûr·e ? C'est irréversible.",
     confirmCta: "Oui, supprimer définitivement",
@@ -77,6 +82,7 @@ export default function AccountPage() {
   const [busy, setBusy] = useState<"" | "out" | "delete">("");
   const [error, setError] = useState("");
   const [deleted, setDeleted] = useState(false);
+  const [clearDevice, setClearDevice] = useState(false);
 
   // Not signed in: go to sign-in, then come back here.
   useEffect(() => {
@@ -97,6 +103,7 @@ export default function AccountPage() {
     if (!supabase) return;
     setBusy("out");
     await supabase.auth.signOut();
+    if (clearDevice) clearPersonalDeviceData();
     router.replace("/");
   }
 
@@ -113,6 +120,7 @@ export default function AccountPage() {
     }
     setDeleted(true);
     await supabase.auth.signOut({ scope: "local" }); // the session no longer exists on the server
+    clearPersonalDeviceData();
     rememberAuthChoice("guest");
     setBusy("");
   }
@@ -208,6 +216,18 @@ export default function AccountPage() {
           {t.signOut}
         </Button>
         <p className="text-xs text-muted-foreground">{t.signOutHint}</p>
+        <label className="mt-1 flex min-h-11 cursor-pointer items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            checked={clearDevice}
+            onChange={(e) => setClearDevice(e.target.checked)}
+            className="mt-0.5 size-5 shrink-0 accent-[var(--brand)]"
+          />
+          <span className="flex flex-col">
+            {t.clearDevice}
+            <span className="text-xs text-muted-foreground">{t.clearDeviceHint}</span>
+          </span>
+        </label>
       </section>
 
       {/* Danger zone */}

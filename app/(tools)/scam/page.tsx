@@ -19,7 +19,7 @@ type Response = ScamResult & { keywordHits: KeywordHit[]; ai: boolean; error?: s
 const RISK_TEXT: Record<Risk, { en: string; fr: string }> = {
   high: { en: "High risk", fr: "Risque élevé" },
   medium: { en: "Caution", fr: "Prudence" },
-  low: { en: "Looks safe", fr: "Semble sûr" },
+  low: { en: "No warning signs found", fr: "Aucun signal d'alerte trouvé" },
 };
 // red = destructive (high), amber = caution (medium), green = safe (low)
 const RISK_STYLE: Record<Risk, { icon: LucideIcon; card: string; tone: string }> = {

@@ -58,8 +58,18 @@ async function redisIncr(cfg: { url: string; token: string }, key: string, ttlMs
   return incr.result;
 }
 
+let warnedNoStore = false;
+
 async function incr(key: string, ttlMs: number, now: number): Promise<number> {
   const cfg = redisConfig();
+  if (!cfg && process.env.NODE_ENV === "production" && !warnedNoStore) {
+    // Not fatal (the AI tools keep working), but the limits only hold per server instance.
+    warnedNoStore = true;
+    console.error(
+      "rate limit: no Upstash/KV store configured in production. Limits are per instance and reset often. " +
+        "Set UPSTASH_REDIS_REST_URL + UPSTASH_REDIS_REST_TOKEN (or connect Upstash in Vercel).",
+    );
+  }
   if (cfg) {
     try {
       return await redisIncr(cfg, key, ttlMs);

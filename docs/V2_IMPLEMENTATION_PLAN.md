@@ -1,0 +1,303 @@
+# Survival Copilot: V2 implementation plan
+
+**Status:** proposal for review. No V2 code has been written.
+**Inputs:** `docs/V1_AUDIT.md` (evidence base), the V2 brief.
+**Approach:** incremental, modular monolith, on the existing Next.js + Supabase stack. No rewrite. Each milestone ships on its own and leaves the app working.
+
+---
+
+## 0. Decisions taken (12 December 2026)
+
+| Question | Decision |
+|---|---|
+| Milestone order | Approved as written (M0 → M8) |
+| Privacy policy work | **Deferred**: the M0 privacy items are on hold until the owner asks for them |
+| Ghana pathway | First pathway to model: the **JUNIA (Lille) – KNUST (Kumasi) "3+2" exchange**. Its exact structure, steps, dates and requirements must be confirmed from official JUNIA / KNUST / Campus France Ghana / France-Visas sources before any content is written (M5) |
+| Navigation | Approved: Home · Journey · Ask · Explore · Profile |
+| Still open | Upstash/KV configured on Vercel? · confirmation of no uploads / no booking in V2 |
+
+## 1. Guiding decisions
+
+| Decision | Choice | Why |
+|---|---|---|
+| Architecture | Keep the **modular monolith** (Next.js app + Supabase). Add `modules/` gradually, starting with the journey | V1 is small and coherent; services would add cost with no benefit |
+| Journey rules | **Code-defined, versioned journey templates** (TypeScript + Markdown content in Git), not a database CMS at first | Rules are legal and time-sensitive: Git gives review (pull requests), history and tests for free. The V1 engine (`lib/timeline.ts`) is already this pattern and is tested |
+| Student progress | **Structured Supabase tables** (profile, journey, task progress), replacing the opaque `state` string for signed-in users | Enables a dashboard, statuses, notes and "upcoming deadlines" |
+| Guests | Keep **full use without an account**; same structures in `localStorage`; share link v4 | Core V1 principle |
+| Content governance | Front-matter on every procedure/article: `applies_to`, `sources`, `last_checked`, `review_due`, `status`, `reviewer` | Stale-content detection in CI before any CMS |
+| Documents | **Status tracking only, no uploads** | Storing passports/visas is a major risk and isn't needed to guide students |
+| Travel | **Guidance + outbound links** only; no booking or provider API until one is verified (coverage Ghana → France, terms, cost) | Brief rule 5 |
+| AI | Same grounded design; add **student context** and **per-stage knowledge selection** | Better answers, controlled cost |
+| i18n | **One app-wide language setting** with a single dictionary per module; `<html lang>` follows it | Fixes the V1 fragmentation |
+| Navigation | Bottom tabs: **Home · Journey · Ask · Explore · Profile** (installed app and mobile); same structure as a top/side nav on desktop | Matches the brief; reuses the V1 tab bar |
+
+---
+
+## 2. Information architecture
+
+### 2.1 Target routes (new routes in bold)
+
+| Route | Screen | Replaces / reuses |
+|---|---|---|
+| `/` | Landing for new visitors; redirects returning users to `/home` | V1 landing |
+| `/login` | Choice + sign-in | V1, unchanged |
+| **`/start`** | Onboarding: language → nationality + residence → pathway → destination + institution → dates (each with "not sure yet") → journey preview | Replaces checklist onboarding + Welcome popup |
+| **`/home`** | Dashboard: current stage, next task, deadlines, blocked items, quick actions | New |
+| **`/journey`** | Stages with progress | New; V1 checklist becomes the "Settle in" stage |
+| **`/journey/[stage]`** | Stage detail: tasks in order | New |
+| **`/journey/task/[id]`** | Task detail: why, applies to, when, prerequisites, documents, steps, sources, last checked, status, notes, Ask about this | New |
+| **`/documents`** | Document centre: needed / ready / missing / expiring | Built from V1 per-task docs |
+| `/ask` | AI, now aware of the student's profile and stage | V1 |
+| `/scam` | Scam checker (reachable from the housing tasks and Explore) | V1 |
+| **`/explore`** | City hub: resources, transport, student services, emergency contacts | Wraps V1 `/resources` |
+| `/resources` | Kept as an alias of `/explore/resources` | V1 |
+| **`/profile`** | Profile editor, language, account, privacy, export, delete | Merges `/account` |
+| `/timeline#s=…` | Old share links keep working (decoded and redirected to `/journey`) | V1 compatibility |
+
+### 2.2 V2 first-time flow
+
+```mermaid
+flowchart TD
+  A[First visit] --> B[/login: account or continue/]
+  B --> C[/start: language/]
+  C --> D[Nationality + country of residence]
+  D --> E[Pathway: exchange · independent admission · already in France · not sure]
+  E --> F[Destination city + institution, optional]
+  F --> G[Key dates: start of studies / arrival / permit expiry, optional]
+  G --> H[Journey preview: stages that apply and why]
+  H --> I[/home dashboard/]
+  I --> J[/journey/] --> K[/journey/task/id/]
+  I --> L[/ask/] & M[/explore/] & N[/profile/]
+```
+
+The "already in France" pathway skips straight to the arrival and settle-in stages, which is exactly today's V1 checklist. Existing users therefore land where they are now.
+
+---
+
+## 3. Journey engine design
+
+### 3.1 Concepts
+
+```
+JourneyTemplate (versioned, in code)
+  └─ Stage[] (explore, apply, campus-france, admission, visa, pre-departure, travel, arrival, settle-in, student-life)
+       └─ TaskDefinition[]
+            ├─ appliesTo(profile) → boolean + reason   (pure function, tested)
+            ├─ dependsOn: taskId[]
+            ├─ due?(profile) → { recommended, hardDeadline }   (only where an official rule exists)
+            ├─ documents: DocumentId[]
+            ├─ contentRef: knowledge/procedures/<id>.md          (bilingual copy, sources, last_checked, review_due)
+            └─ notApplicableAllowed?: boolean
+```
+
+- **Template selection:** pathway + nationality group (EU/EEA/Swiss, Algerian, other non-EU with country-specific notes such as Ghana) → template id + version.
+- **Instance:** `buildJourney(profile, template)` is a pure function that returns stages, applicable tasks, reasons, due dates and the dependency graph. It is the V1 `buildTimeline` generalised. The V1 settle-in tasks are moved, not rewritten, and the V1 tests are kept as regression tests.
+- **Statuses:** `not_started | in_progress | done | blocked | not_applicable` (with an optional reason). "Blocked" is **computed** from dependencies, not stored.
+- **Progress** is computed from real task states per stage, never hardcoded.
+
+### 3.2 Template versioning and safe updates
+
+- Each template has a `version`. Task ids are **stable and never reused**.
+- Progress is stored **per task id**, not per position. When a template changes:
+  - a task that still applies → its progress is kept;
+  - a task removed or no longer applicable → its progress is kept but hidden ("archived"), never deleted;
+  - a new task → `not_started`.
+- A test asserts that every id in previous template versions is either still present or listed in `retiredTaskIds`.
+
+### 3.3 Where rules live
+
+Legal and administrative rules (fees, deadlines, eligibility) live **only** in `knowledge/procedures/*.md` front-matter and the task definitions, each with sources and dates. UI components never contain rule text.
+
+---
+
+## 4. Data model (Supabase)
+
+### 4.1 New tables (signed-in users only)
+
+```sql
+student_profiles (
+  user_id uuid primary key references auth.users on delete cascade,
+  language text check (language in ('en','fr')),
+  nationality text, residence_country text,       -- ISO codes
+  pathway text,                                   -- exchange | independent | in_france | unsure
+  destination_city text, institution text,        -- free text, optional
+  study_start date, arrival_date date, permit_expiry date,
+  housing text, has_bank boolean, crous_scholarship boolean,
+  updated_at timestamptz not null default now()
+)
+
+student_journeys (
+  user_id uuid primary key references auth.users on delete cascade,
+  template_id text not null, template_version int not null,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+)
+
+student_task_progress (
+  user_id uuid references auth.users on delete cascade,
+  task_id text not null,
+  status text not null check (status in ('not_started','in_progress','done','not_applicable')),
+  na_reason text check (char_length(na_reason) <= 200),
+  note text check (char_length(note) <= 1000),
+  completed_at timestamptz, updated_at timestamptz not null default now(),
+  primary key (user_id, task_id)
+)
+
+student_documents (
+  user_id uuid references auth.users on delete cascade,
+  document_id text not null,
+  status text not null check (status in ('needed','ready','not_needed')),
+  expires_on date,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, document_id)
+)
+```
+
+Every table:
+- **RLS:** select/insert/update/delete `to authenticated` with `(select auth.uid()) = user_id`, using the V1 pattern.
+- **`updated_at`:** set by trigger.
+- **Deletion:** cascades from `auth.users`, so the existing `delete_my_account()` covers it automatically.
+
+Not stored: passport/visa numbers, files, bank details, free-text questions.
+
+### 4.2 Migration from V1
+
+1. **Add the tables.** Leave `checklists` in place.
+2. **On a signed-in user's first V2 load,** decode `checklists.state` with the existing `decodeState` (v3) and write a profile plus `done` task progress. Also carry over `docs` ticks to `student_documents`.
+3. **Keep the old row for 90 days** as a rollback path, then drop `checklists` in a later migration.
+4. **Guests:** the same conversion from `localStorage`. Share links get a **v4** format, and the decoder keeps reading v3.
+
+Acceptance: a V1 user (guest or signed in) opens V2 and sees the same ticked tasks.
+
+### 4.3 Deferred tables
+
+Content tables (`knowledge_articles`, `content_reviews`, `admin_roles`, `audit_logs`) are only needed if a web CMS is built (P2+). Git-based content with pull-request review covers governance until then.
+
+Travel and notification tables wait for their features.
+
+---
+
+## 5. Prioritised milestones
+
+Each milestone lists scope, files, acceptance criteria and risks. **Implementation starts only after approval, one milestone at a time.**
+
+### M0: Stabilise V1 (P0)
+
+**Status (12 Dec 2026):** code items done, see the table. Waiting on the owner: Upstash check, Resend SMTP, Google publish, device test. Privacy items deferred.
+
+
+| Item | Change | Files | Acceptance |
+|---|---|---|---|
+| CI ✅ | GitHub Actions: `npm ci`, secret check on committed `.env*` files, typecheck, test, build on every push/PR | `.github/workflows/ci.yml` | Red build visible on every push (to *block* merges, turn on branch protection for `main` in GitHub settings) |
+| Rate-limit safety ✅ (partly) | Production without a Redis store now logs a clear error once per instance. **Not** fail-closed: it is unknown whether production has a store, and failing closed could switch off Ask on the live site. Revisit once the Vercel settings are confirmed | `lib/rateLimit.ts` | Error visible in Vercel logs when the store is missing |
+| Privacy policy | **Deferred by owner decision.** Owner details; add saved Ask/scam history (7 days, device only), OSM tiles; fix or implement 2-year rule | `app/privacy/page.tsx` | Policy matches the audit's data lifecycle table |
+| Device data on deletion ✅ | Personal keys cleared after account deletion; sign-out has an opt-in "also remove from this device"; preferences kept | `lib/deviceData.ts`, `app/account/page.tsx`, `tests/deviceData.test.ts` | Unit tests; a test fails if a new storage key isn't classified |
+| Suggest-place email | **Deferred with the privacy items** (the default address was a deliberate choice) | `data/resources.ts` | — |
+| Scam wording ✅ | Low result says "No warning signs found" (was "Looks safe"); AI told never to call a listing a scam or safe | `app/(tools)/scam/page.tsx`, `app/api/scam/route.ts` | Copy review |
+| Ops (owner) | Verify Upstash on Vercel; Resend SMTP + code template; Google publish; device install test | — | Checklist in the README |
+
+### M1: Foundations: i18n and the module skeleton (P1)
+
+- **Language:** one `LanguageProvider` (cookie + `localStorage`), so `<html lang>` is correct. Shell components (header, footer, tab bar, landing, offline) become bilingual. Per-page `lang` state is removed. Copy moves into `modules/*/copy.ts` dictionaries.
+- **Modules:** create `modules/journey/` and move `lib/timeline.ts` into it unchanged, with its tests.
+- **Acceptance:**
+  - switching the language anywhere changes the whole app and persists;
+  - a test fails if any dictionary is missing a key in either language;
+  - V1 tests still pass.
+- **Risk:** large copy diff. Mitigation: move copy without rewording it.
+
+### M2: Journey engine and settle-in parity (P1)
+
+- `buildJourney`, the task status model, computed "blocked" state and progress.
+- The V1 checklist becomes the **arrival + settle-in** stages.
+- Share link v4.
+- Supabase tables and RLS.
+- The V1 → V2 migration.
+- **Acceptance:**
+  - all V1 timeline tests pass against the new engine;
+  - the migration tests (v3 link → v4, `checklists` row → progress rows) pass;
+  - the RLS matrix is verified with anon / other-user / owner requests.
+- **Risk:** progress loss. Mitigation: keep the old row for 90 days and use idempotent migration.
+
+### M3: Dashboard, journey and task screens (P1)
+
+- `/home`, `/journey`, `/journey/[stage]`, `/journey/task/[id]` using the standard detail pattern from the brief (§6.6).
+- "Ask about this task" opens `/ask` with the task id as context.
+- `/documents` built from task documents.
+- Bottom nav becomes **Home · Journey · Ask · Explore · Profile**.
+- **Acceptance:** brief §15 criteria 1, 5, 6, 10 and 11 met for the settle-in stage.
+
+### M4: Onboarding v2 (P1)
+
+- `/start` with "not sure yet" on every question and a journey preview.
+- The Welcome popup and the checklist onboarding are retired. Their choices become dashboard quick actions.
+- The profile is editable in `/profile`, and editing it re-builds the journey with progress kept.
+- **Acceptance:** criteria 2, 3 and 4. An "already in France" user reaches today's checklist in ≤ 4 taps.
+
+### M5: Pre-arrival content (P1): research first, then build
+
+Content work, gated on official-source research. **Ghana first:**
+
+| Stage | Content to research (official sources only) |
+|---|---|
+| Explore | Study pathways; exchange vs independent admission; costs ("Études en France" / Campus France Ghana) |
+| Apply / Campus France | The Ghana procedure: platform, steps, interview, fees, timelines |
+| Admission | Acceptance, enrolment, pre-registration requirements |
+| Visa | VLS-TS application via France-Visas and the provider used in Accra; proof of funds; documents |
+| Pre-departure | Housing from abroad (Crous, private, scams), insurance, money, packing, first-weeks budget |
+| Travel and arrival | Getting from the airport or station to the city; first 24 hours; first week |
+
+Each procedure file must have sources, `last_checked`, `review_due`, `applies_to` and reviewer.
+
+- **Acceptance:** criterion 9. The CI content check passes (every procedure has sources and an unexpired `review_due`).
+- **Risk:** wrong legal information. Mitigation: no task is mandatory unless it has an official source; otherwise it is shown as "guidance".
+
+### M6: AI with context (P1/P2)
+
+- Send a compact profile summary (nationality group, pathway, stage, city; no identifiers) and the relevant procedure files, selected by stage and tags instead of the whole base.
+- Add a "feedback: was this helpful?" control that counts only and stores no text.
+- **Acceptance:** evaluation set of ~30 questions per stage with expected sources. No unknown-source links. "I don't know" when out of scope.
+- **Risk:** cost. Mitigation: keep the cached prefix and log token usage.
+
+### M7: Explore and resources (P2)
+
+- City-keyed resource files with `checked` / `source` (fields already present), plus a stale check in CI.
+- Lille stays the first city, then others as researched.
+- The tile provider is reviewed against usage policy and the privacy policy.
+
+### M8: Reminders (P2)
+
+- In-app reminders on `/home` (upcoming deadlines, renewals) computed from the journey.
+- Push or email only after consent, opt-out, time zones and provider are designed (P3).
+
+### Later (P3)
+
+- Web CMS for content.
+- Travel search via a verified provider adapter, with booking handoff.
+- More languages.
+- Community features (with moderation).
+- A native app only if the PWA hits limits.
+
+---
+
+## 6. Test strategy additions
+
+| Layer | Added in | Tests |
+|---|---|---|
+| Journey engine | M2 | Applicability per profile, dependencies, due dates, template-version migration, retired ids |
+| Migration | M2 | v3 → v4 links, `checklists` → progress rows, idempotency |
+| RLS | M2 | Script against a Supabase branch/local instance: anon, other user, owner, for every table |
+| API | M0/M6 | Route handlers with mocked Anthropic: validation, limits, fallbacks |
+| i18n | M1 | Key parity between EN and FR dictionaries |
+| Content | M5 | Front-matter schema, sources present, `review_due` not passed |
+| E2E smoke | M3 | Headless run of first visit → onboarding → task done → reload (the headless approach used in the audit) |
+
+---
+
+## 7. Decisions needed from the project owner before M0/M1
+
+1. Approve this milestone order (or reorder).
+2. **Owner/controller details** for the privacy policy, and a project contact email.
+3. **Vercel access, or confirmation** that Upstash/KV is configured (M0 rate-limit item).
+4. **Ghana pathway scope:** which exchange programmes and partner institutions (for M5 research).
+5. Confirm **no document uploads** and **no booking/payments** for V2.
+6. Confirm the navigation: Home · Journey · Ask · Explore · Profile.
