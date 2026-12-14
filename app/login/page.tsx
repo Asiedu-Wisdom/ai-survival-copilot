@@ -23,7 +23,7 @@ export default function LoginPage() {
   const [lang, setLang] = useLang();
   const t = COPY[lang];
 
-  const [next, setNext] = useState("/timeline");
+  const [next, setNext] = useState("/start");
   const [mode, setMode] = useState<"welcome" | "checklist" | "signIn">("signIn");
   const [errorKey, setErrorKey] = useState("");
   const [errorText, setErrorText] = useState("");
@@ -39,7 +39,7 @@ export default function LoginPage() {
     const q = new URLSearchParams(window.location.search);
     const n = safeNext(q.get("next"));
     setNext(n);
-    setMode(q.get("welcome") === "1" ? "welcome" : n.startsWith("/timeline") ? "checklist" : "signIn");
+    setMode(q.get("welcome") === "1" ? "welcome" : (n.startsWith("/timeline") || n.startsWith("/start")) ? "checklist" : "signIn");
     setErrorKey(q.get("error") ?? "");
   }, []);
 

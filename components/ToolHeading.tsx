@@ -1,39 +1,39 @@
 "use client";
 
 import type { LucideIcon } from "lucide-react";
-import { useLang } from "@/lib/useLang";
 
-/** Landing-style page heading for the tool pages: brand eyebrow + display-font h1. */
+/**
+ * Page heading for the tool pages (Ask, Scam check, Resources), in the same style as the journey
+ * screens (components/journey/parts.tsx ScreenHeader): a small icon tile, a plain title, one grey line.
+ * `tool` and `eyebrow` are kept for callers; the title already says what the page is.
+ */
 export function ToolHeading({
-  tool,
   title,
   sub,
   icon: Icon,
   aside,
-  eyebrow,
 }: {
-  tool: string;
-  /** Replaces the "Tool · <tool>" label (for screens that aren't tools, such as Home). */
+  tool?: string;
   eyebrow?: string;
   title: string;
   sub?: React.ReactNode;
   icon?: LucideIcon;
   aside?: React.ReactNode;
 }) {
-  const [lang] = useLang();
   return (
-    <div className="flex flex-col gap-2">
+    <header className="flex flex-col gap-1.5">
       <div className="flex items-start justify-between gap-3">
-        <div className="flex flex-col gap-2">
-          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-widest text-brand uppercase">
-            {Icon && <Icon aria-hidden className="size-4" />}
-            {eyebrow ?? `${lang === "fr" ? "Outil" : "Tool"} · ${tool}`}
-          </p>
-          <h1 className="font-display text-4xl leading-[0.95] tracking-tight uppercase sm:text-5xl">{title}</h1>
+        <div className="flex min-w-0 items-center gap-3">
+          {Icon && (
+            <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-brand">
+              <Icon className="size-5" />
+            </span>
+          )}
+          <h1 className="text-[26px] leading-tight font-semibold tracking-tight sm:text-3xl">{title}</h1>
         </div>
         {aside}
       </div>
-      {sub && <div className="text-sm text-muted-foreground">{sub}</div>}
-    </div>
+      {sub && <div className="text-sm leading-relaxed text-muted-foreground">{sub}</div>}
+    </header>
   );
 }

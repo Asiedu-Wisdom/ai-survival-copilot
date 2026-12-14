@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { OFFICIAL_SOURCES, TOOLS } from "@/components/landing/content";
 import { useLang } from "@/lib/useLang";
-import { WelcomeLink } from "@/components/Welcome";
+import { HowItWorksLink } from "@/components/HowItWorksLink";
 import { COPY } from "./SiteFooter.copy";
 
 // Sign-in, account and offline pages are focused screens: no website footer
@@ -37,7 +37,7 @@ export function SiteFooter() {
               </li>
             ))}
             <li>
-              <WelcomeLink label={t.howItWorks} className="inline-flex min-h-11 items-center text-sm hover:text-brand" />
+              <HowItWorksLink label={t.howItWorks} className="inline-flex min-h-11 items-center text-sm hover:text-brand" />
             </li>
           </ul>
         </div>

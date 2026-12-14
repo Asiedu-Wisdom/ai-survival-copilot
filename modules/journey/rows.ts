@@ -5,6 +5,7 @@ import { CITY_IDS, type CityId } from "../../lib/cities.ts";
 import { isSavedStatus, type ProgressMap, type SavedStatus } from "./engine.ts";
 import { IN_FRANCE_V1, type JourneyTemplate } from "./stages.ts";
 import type { Housing, Nationality, Profile, Status } from "./timeline.ts";
+import { cleanAbout, type About } from "./about.ts";
 
 export interface ProfileRow {
   user_id: string;
@@ -56,17 +57,17 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const oneOf = <T extends string>(list: readonly T[], x: unknown): T | undefined => (list as readonly unknown[]).includes(x) ? (x as T) : undefined;
 const date = (x: unknown) => (typeof x === "string" && DATE.test(x.slice(0, 10)) ? x.slice(0, 10) : undefined);
 
-export function profileToRow(userId: string, p: Profile, lang: "en" | "fr"): ProfileRow {
+export function profileToRow(userId: string, p: Profile, lang: "en" | "fr", about: About = {}): ProfileRow {
   return {
     user_id: userId,
     language: lang,
     nationality: p.nationality,
-    residence_country: null,
+    residence_country: about.residenceCountry ?? null,
     immigration_status: p.nationality === "eu" ? null : p.status,
-    pathway: "in_france",
+    pathway: about.pathway ?? "in_france",
     destination_city: p.city,
-    institution: null,
-    study_start: null,
+    institution: about.institution ?? null,
+    study_start: about.studyStart ?? null,
     arrival_date: p.arrivalDate,
     permit_expiry: p.permitExpiry ?? null,
     housing: p.housing,
@@ -89,6 +90,12 @@ export function rowToProfile(r: Partial<ProfileRow> | null | undefined): Profile
     hasBank: r.has_bank === true,
     crousScholarship: r.crous_scholarship === true,
   };
+}
+
+/** The onboarding answers kept in the profile row. ("Guessed" flags stay on the device.) */
+export function rowToAbout(r: Partial<ProfileRow> | null | undefined): About {
+  if (!r) return {};
+  return cleanAbout({ pathway: r.pathway, residenceCountry: r.residence_country, institution: r.institution, studyStart: r.study_start?.slice(0, 10) });
 }
 
 export function progressToRows(userId: string, progress: ProgressMap): ProgressRow[] {

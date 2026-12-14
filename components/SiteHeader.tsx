@@ -10,7 +10,7 @@ import { CitySelect } from "@/components/CitySelect";
 import { AccountLink } from "@/components/AccountLink";
 import { syncAuthChoiceCookie } from "@/lib/useUser";
 import { TOOLS } from "@/components/landing/content";
-import { WelcomeLink } from "@/components/Welcome";
+import { HowItWorksLink } from "@/components/HowItWorksLink";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
@@ -92,7 +92,7 @@ export function SiteHeader() {
           >
             {t.resources}
           </Link>
-          <WelcomeLink
+          <HowItWorksLink
             label={t.howItWorks}
             className={cn(
               "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
@@ -111,7 +111,7 @@ export function SiteHeader() {
               overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
             )}
           />
-          <Link href="/timeline" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 font-semibold")}>
+          <Link href="/start" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 font-semibold")}>
             {t.start}
           </Link>
           <Sheet open={open} onOpenChange={setOpen}>
@@ -144,13 +144,13 @@ export function SiteHeader() {
                     {tool.label[lang]}
                   </Link>
                 ))}
-                <WelcomeLink label={t.howItWorks} className="flex min-h-11 items-center text-left text-lg font-medium text-muted-foreground" onClick={() => setOpen(false)} />
+                <HowItWorksLink label={t.howItWorks} className="flex min-h-11 items-center text-left text-lg font-medium text-muted-foreground" onClick={() => setOpen(false)} />
               </nav>
               <div className="mt-auto flex flex-col gap-3">
                 <LanguageToggle className="self-start" />
                 <AccountLink className="text-lg" onNavigate={() => setOpen(false)} />
                 <CitySelect />
-                <Link href="/timeline" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "h-12 text-base font-semibold")}>
+                <Link href="/start" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "h-12 text-base font-semibold")}>
                   {t.build}
                 </Link>
               </div>

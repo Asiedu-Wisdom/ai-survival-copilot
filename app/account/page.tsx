@@ -157,7 +157,7 @@ export default function AccountPage() {
             {savedAt ? t.savedAt(fmt(savedAt, lang, true)) : t.notSaved}
           </p>
         )}
-        <Link href={savedAt ? "/journey" : "/timeline"} className={cn(buttonVariants({ size: "lg" }), "h-11 self-start font-semibold")}>
+        <Link href={savedAt ? "/journey" : "/start"} className={cn(buttonVariants({ size: "lg" }), "h-11 self-start font-semibold")}>
           {savedAt ? t.open : t.build} <ArrowRightIcon data-icon="inline-end" />
         </Link>
       </section>

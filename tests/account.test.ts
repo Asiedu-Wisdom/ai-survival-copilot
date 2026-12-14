@@ -36,10 +36,10 @@ test("cleanDocs keeps only true ticks and survives bad data", () => {
 
 test("after sign-in we only redirect within the site", () => {
   assert.equal(safeNext("/timeline?task=caf"), "/timeline?task=caf");
-  assert.equal(safeNext("https://evil.example"), "/timeline");
-  assert.equal(safeNext("//evil.example"), "/timeline");
-  assert.equal(safeNext("/\\evil.example"), "/timeline");
-  assert.equal(safeNext(null), "/timeline");
+  assert.equal(safeNext("https://evil.example"), "/start");
+  assert.equal(safeNext("//evil.example"), "/start");
+  assert.equal(safeNext("/\\evil.example"), "/start");
+  assert.equal(safeNext(null), "/start");
 });
 
 const visit = (over: Partial<Parameters<typeof shouldShowWelcome>[0]> = {}) =>

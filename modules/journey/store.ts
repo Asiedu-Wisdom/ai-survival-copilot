@@ -106,7 +106,7 @@ export async function saveAll(db: SupabaseClient, userId: string, data: JourneyD
   const progress = progressToRows(userId, data.progress);
   const docs = Object.entries(data.docs).map(([document_id, status]) => ({ user_id: userId, document_id, status }));
   const steps = [
-    () => db.from("student_profiles").upsert(profileToRow(userId, data.profile!, lang), { onConflict: "user_id" }),
+    () => db.from("student_profiles").upsert(profileToRow(userId, data.profile!, lang, data.about), { onConflict: "user_id" }),
     () => (progress.length ? db.from("student_task_progress").upsert(progress, { onConflict: "user_id,task_id" }) : null),
     () => (docs.length ? db.from("student_documents").upsert(docs, { onConflict: "user_id,document_id" }) : null),
     () => db.from("student_journeys").upsert({ user_id: userId, template_id: template.id, template_version: template.version }, { onConflict: "user_id" }),

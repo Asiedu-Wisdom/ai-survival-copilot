@@ -2,7 +2,9 @@
 
 import { useRef } from "react";
 import Link from "next/link";
-import { ArrowRightIcon, CheckIcon, ChevronRightIcon, FileTextIcon, MapPinIcon, MessageCircleQuestionIcon, ShieldAlertIcon } from "lucide-react";
+import { ArrowRightIcon, CheckIcon, ChevronRightIcon, FileTextIcon, MapPinIcon, MessageCircleQuestionIcon, ShieldAlertIcon, ShoppingBasketIcon, SoupIcon } from "lucide-react";
+import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
+import { comingSoon } from "@/modules/journey/about";
 import { LocalGuide } from "@/components/LocalGuide";
 import { JourneyGate, LatePill, List, ProgressRing, SaveStatus, ScreenHeader, SignInCard, TaskRow, dueLine, lateness, todayIso } from "@/components/journey/parts";
 import { CITIES } from "@/lib/cities";
@@ -26,7 +28,7 @@ function SectionTitle({ id, children, href, linkLabel }: { id: string; children:
 export default function HomePage() {
   const [lang] = useLang();
   const t = COPY[lang];
-  const { data: { profile } } = useJourney();
+  const { data: { profile, about } } = useJourney();
   const change = useChangeStatus();
   // Steps ticked here stay in "Coming up" until the page is left, so the tick is seen (and can be undone).
   const shown = useRef<Set<string>>(new Set());
@@ -47,6 +49,8 @@ export default function HomePage() {
           { href: "/documents", label: t.home.actions.documents, Icon: FileTextIcon },
           { href: "/scam", label: t.home.actions.scam, Icon: ShieldAlertIcon },
           { href: "/resources", label: t.home.actions.explore, Icon: MapPinIcon },
+          { href: "/resources?c=food", label: t.home.actions.food, Icon: SoupIcon },
+          { href: "/resources?c=african,budget", label: t.home.actions.shops, Icon: ShoppingBasketIcon },
         ];
         return (
           <div className="flex flex-col gap-6">
@@ -98,6 +102,8 @@ export default function HomePage() {
 
             <CheckIn journey={journey} skip={next?.id} />
 
+            {about && comingSoon(about) && <BeforeLeaving />}
+
             <SignInCard next="/home" />
 
             {/* Coming up */}
@@ -116,7 +122,7 @@ export default function HomePage() {
             {/* Quick actions */}
             <section aria-labelledby="quick" className="no-print flex flex-col gap-2">
               <SectionTitle id="quick">{t.home.quick}</SectionTitle>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {actions.map(({ href, label, Icon }) => (
                   <Link key={href} href={href} className="flex min-h-20 flex-col justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-sm leading-tight font-medium transition-colors hover:bg-muted/50 active:bg-muted">
                     <span className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon aria-hidden className="size-4.5" /></span>

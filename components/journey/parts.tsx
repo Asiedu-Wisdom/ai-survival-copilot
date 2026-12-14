@@ -328,7 +328,7 @@ export function JourneyGate({ children }: { children: (j: Journey) => React.Reac
       <div className="flex flex-col items-start gap-3 rounded-3xl bg-muted/60 p-6">
         <h1 className="text-2xl font-semibold tracking-tight">{t.setup.title}</h1>
         <p className="text-muted-foreground">{t.setup.body}</p>
-        <Link href="/timeline" className={cn(buttonVariants({ size: "lg" }), "mt-1 h-11 px-5 font-semibold")}>{t.setup.cta}</Link>
+        <Link href="/start" className={cn(buttonVariants({ size: "lg" }), "mt-1 h-11 px-5 font-semibold")}>{t.setup.cta}</Link>
       </div>
     );
   return <>{children(journey)}</>;

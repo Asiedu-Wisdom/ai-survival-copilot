@@ -1,6 +1,6 @@
 # Survival Copilot: V2 implementation plan
 
-**Status:** approved. M0–M3 done (see each milestone).
+**Status:** approved. M0–M4 done (see each milestone).
 **Inputs:** `docs/V1_AUDIT.md` (evidence base), the V2 brief.
 **Approach:** incremental, modular monolith, on the existing Next.js + Supabase stack. No rewrite. Each milestone ships on its own and leaves the app working.
 
@@ -291,6 +291,19 @@ Each milestone lists scope, files, acceptance criteria and risks. **Implementati
 - The Welcome popup and the checklist onboarding are retired. Their choices become dashboard quick actions.
 - The profile is editable in `/profile`, and editing it re-builds the journey with progress kept.
 - **Acceptance:** criteria 2, 3 and 4. An "already in France" user reaches today's checklist in ≤ 4 taps.
+
+**Status (13 Dec 2026):** done on branch `v2-m4`. No database change: `student_profiles` already had the columns.
+
+- **`/start`** (`app/(tools)/start/`): one question per screen; a tap answers and moves on. Where the student is (already in France / exchange / applied directly / not sure), nationality, where they live now (students coming soon), visa or permit (in France, non-EU), city, housing and bank (in France), dates and school. "Not sure yet" or "Skip the rest" is allowed everywhere; then a preview of the stages and first steps.
+  - Already in France: Home in 3 taps (in France → Skip the rest → Start my journey). Checked in the browser.
+  - Unanswered questions are recorded as **guessed** and shown on the preview and on Profile, so they can be corrected.
+  - Students not in France yet get the in-France journey dated from their expected arrival, plus a "Steps before you leave" card that says those steps are being checked against official sources (M5). No before-departure content is invented.
+- **Onboarding answers** (`modules/journey/about.ts`): pathway, country of residence, school, study start and the guessed list. Kept on the device in `sc-journey` and in `student_profiles` (pathway, residence_country, institution, study_start). Guessed flags stay on the device. Share links are unchanged (they don't carry these answers).
+- **`/profile`**: every answer in a list; tapping one opens just that question (`/start?edit=…`) and comes back. Changing answers rebuilds the journey with progress kept. Also language, account (link to `/account` for sign-out and deletion, or the sign-in card) and privacy. The tab bar's last tab is now Profile for everyone.
+- **Retired:** the Welcome popup (its choices are Home quick actions, plus "Free food" and "African & budget shops") and the old setup form. `/timeline` only forwards: `#s=` links are imported, `?task=` opens the step (or setup first), `?edit=1` opens Profile.
+- **Also:** Ask, Scam check and Resources headings use the app style (no poster font). Service worker v3 caches `/start` and `/profile`.
+- **Tests:** `tests/about.test.ts` (answers cleaned, saved on the device, mapped to the profile row). Browser: the 25 onboarding and Profile checks pass, and the earlier journey and interaction checks still pass after updating the old setup steps.
+- **Not done here:** `/explore` (M7) and the account page merge beyond linking to it. Signed-in sync of the new answers is covered by unit tests, not yet by a real account.
 
 ### M5: Pre-arrival content (P1): research first, then build
 

@@ -54,7 +54,7 @@ export default function Landing() {
             {t.hero.sub}
           </p>
           <div className="hero-in mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "240ms" }}>
-            <Link href="/timeline" className={cta}>
+            <Link href="/start" className={cta}>
               {t.hero.ctaChecklist} <ArrowRightIcon data-icon="inline-end" />
             </Link>
             <Link
@@ -253,7 +253,7 @@ export default function Landing() {
           </h2>
           <p className="max-w-xl text-lg opacity-90">{t.closing.text}</p>
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Link href="/timeline" className={cn(buttonVariants({ size: "lg" }), "h-12 bg-white px-6 text-base font-semibold text-black hover:bg-white/90")}>
+            <Link href="/start" className={cn(buttonVariants({ size: "lg" }), "h-12 bg-white px-6 text-base font-semibold text-black hover:bg-white/90")}>
               {t.closing.ctaChecklist} <ArrowRightIcon data-icon="inline-end" />
             </Link>
             <Link href="/ask" className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 px-6 text-base font-semibold ring-1 ring-current hover:bg-white/10 hover:text-current")}>

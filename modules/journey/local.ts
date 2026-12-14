@@ -10,6 +10,7 @@ import { decodeState, encodeState, type SavedState } from "../../lib/share.ts";
 import { isSavedStatus, type ProgressMap, type TaskProgress } from "./engine.ts";
 import { docsFromV1, progressFromSaved } from "./rows.ts";
 import type { Profile } from "./timeline.ts";
+import { cleanAbout, type About } from "./about.ts";
 
 export const STATE_KEY = "sc-timeline-v2";
 export const JOURNEY_KEY = "sc-journey";
@@ -24,6 +25,8 @@ export interface JourneyData {
   progress: ProgressMap;
   /** Status per document id. Documents with no entry are "needed". */
   docs: Record<string, DocStatus>;
+  /** What onboarding learned beyond the profile (about.ts). Optional: older copies have none. */
+  about?: About;
 }
 export interface LocalJourney extends JourneyData {
   lang: "en" | "fr" | null;
@@ -73,7 +76,7 @@ export function cleanDocStatuses(raw: unknown): Record<string, DocStatus> {
  */
 export function readLocal(storage: Store, fromLink?: SavedState | null): LocalJourney {
   const saved = fromLink ?? decodeState(get(storage, STATE_KEY));
-  let extra: { progress?: unknown; docs?: unknown } | null = null;
+  let extra: { progress?: unknown; docs?: unknown; about?: unknown } | null = null;
   try {
     extra = JSON.parse(get(storage, JOURNEY_KEY) ?? "null");
   } catch {}
@@ -110,6 +113,7 @@ export function readLocal(storage: Store, fromLink?: SavedState | null): LocalJo
     profile: saved?.profile ?? null,
     progress,
     docs,
+    about: cleanAbout(extra?.about),
     lang: saved?.lang ?? null,
     updated: Number(get(storage, UPDATED_KEY)) || 0,
   };
@@ -127,7 +131,7 @@ export function writeLocal(storage: Store, data: JourneyData, lang: "en" | "fr",
   if (!data.profile) return;
   try {
     storage.setItem(STATE_KEY, encodeState(toSaved(data.profile, data.progress, lang)));
-    storage.setItem(JOURNEY_KEY, JSON.stringify({ v: 1, progress: data.progress, docs: data.docs }));
+    storage.setItem(JOURNEY_KEY, JSON.stringify({ v: 1, progress: data.progress, docs: data.docs, about: data.about ?? {} }));
     storage.setItem(UPDATED_KEY, String(updated));
   } catch {
     /* storage full or blocked: the journey still works for this visit */

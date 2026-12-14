@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Anton, Geist } from "next/font/google";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SiteFooter } from "@/components/SiteFooter";
-import { Welcome } from "@/components/Welcome";
 import { BottomNav } from "@/components/pwa/BottomNav";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 import { PwaSetup } from "@/components/pwa/PwaSetup";
@@ -42,7 +41,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           {children}
           <SiteFooter />
           <BottomNav />
-          <Welcome />
         </LanguageProvider>
       </body>
     </html>

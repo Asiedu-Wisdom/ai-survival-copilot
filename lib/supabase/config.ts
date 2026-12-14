@@ -34,7 +34,7 @@ export function phoneOpensApp(r: { path: string; method: string; isPhone: boolea
 }
 
 /** Only same-site paths are allowed as a post-login destination (no open redirects). */
-export function safeNext(next: string | null | undefined, fallback = "/timeline"): string {
+export function safeNext(next: string | null | undefined, fallback = "/start"): string {
   return next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : fallback;
 }
 

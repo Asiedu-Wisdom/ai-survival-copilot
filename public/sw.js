@@ -9,11 +9,11 @@
  *
  * Bump VERSION to drop everything saved by an older worker.
  */
-const VERSION = "v2";
+const VERSION = "v3";
 const PAGES = `sc-pages-${VERSION}`;
 const STATIC = `sc-static-${VERSION}`;
-const PRECACHE = ["/home", "/journey", "/documents", "/timeline", "/ask", "/scam", "/resources", "/offline"];
-const SAVED_PAGES = new Set(["/", "/home", "/journey", "/documents", "/timeline", "/ask", "/scam", "/resources", "/privacy", "/offline"]);
+const PRECACHE = ["/home", "/journey", "/documents", "/start", "/profile", "/timeline", "/ask", "/scam", "/resources", "/offline"];
+const SAVED_PAGES = new Set(["/", "/home", "/journey", "/documents", "/start", "/profile", "/timeline", "/ask", "/scam", "/resources", "/privacy", "/offline"]);
 // Journey stages and task pages (/journey/<stage>, /journey/task/<id>). Their HTML holds no personal
 // data: the journey is filled in by the browser from this device's storage.
 const isSavedPage = (path) => SAVED_PAGES.has(path) || /^\/journey\/(task\/)?[a-z0-9-]+$/.test(path);

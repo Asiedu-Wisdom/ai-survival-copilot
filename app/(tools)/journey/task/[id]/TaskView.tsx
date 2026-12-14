@@ -46,7 +46,7 @@ export function TaskView({ id }: { id: string }) {
           return (
             <div className="flex flex-col gap-4">
               <ScreenHeader back={{ href: "/journey", label: t.tool.journey }} title={t.task.notInJourney} sub={t.task.notInJourneyHint} />
-              <Link href="/timeline?edit=1" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 self-start")}><PencilIcon data-icon="inline-start" />{t.journey.edit}</Link>
+              <Link href="/profile" className={cn(buttonVariants({ variant: "outline", size: "lg" }), "h-11 self-start")}><PencilIcon data-icon="inline-start" />{t.journey.edit}</Link>
             </div>
           );
 

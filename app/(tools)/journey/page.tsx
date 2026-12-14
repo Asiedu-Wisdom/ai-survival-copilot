@@ -46,7 +46,7 @@ export default function JourneyPage() {
             />
 
             <div className="no-print -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-              <Link href="/timeline?edit=1" className={chip}><PencilIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.edit}</Link>
+              <Link href="/profile" className={chip}><PencilIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.edit}</Link>
               <a className={chip} href={`/api/calendar?s=${code}`} title={t.journey.calAllLong}><CalendarPlusIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.calAll}</a>
               <button type="button" className={chip} onClick={share} title={t.journey.shareLong}><LinkIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.share}</button>
               <button type="button" className={chip} onClick={() => window.print()}><PrinterIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.print}</button>

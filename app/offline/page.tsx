@@ -14,7 +14,7 @@ export default function OfflinePage() {
         Vous êtes hors ligne. Votre checklist fonctionne sans connexion ; les questions et le vérificateur d&apos;arnaque en ont besoin.
       </p>
       {/* A plain link: a full page load the service worker can answer from its cache. */}
-      <a href="/timeline" className="inline-flex h-11 items-center rounded-lg bg-brand px-5 font-semibold text-brand-foreground">
+      <a href="/journey" className="inline-flex h-11 items-center rounded-lg bg-brand px-5 font-semibold text-brand-foreground">
         Open my checklist
       </a>
     </main>

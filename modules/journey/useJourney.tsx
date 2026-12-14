@@ -12,7 +12,8 @@ import { setStoredCity, useCity } from "@/lib/useCity";
 import { encodeState, type SavedState } from "@/lib/share";
 import { buildJourney, type Journey, type SavedStatus } from "./engine";
 import { JOURNEY_KEY, STATE_KEY, readLocal, toSaved, writeLocal, type DocStatus, type JourneyData } from "./local";
-import { rowToProfile } from "./rows";
+import { rowToAbout, rowToProfile } from "./rows";
+import type { About } from "./about";
 import { loadJourney, migrateFromV1, saveAll } from "./store";
 import type { Profile } from "./timeline";
 
@@ -29,7 +30,8 @@ interface JourneyContext {
   cloud: CloudState;
   /** Share-link code (profile + statuses) for links and the calendar export. */
   code: string | null;
-  setProfile: (p: Profile) => void;
+  /** Saves the profile; with `about`, also the onboarding answers (replacing them). Progress is kept. */
+  setProfile: (p: Profile, about?: About) => void;
   setTaskStatus: (id: string, status: SavedStatus, naReason?: string) => void;
   setNote: (id: string, note: string) => void;
   setDocStatus: (docId: string, status: DocStatus) => void;
@@ -38,7 +40,7 @@ interface JourneyContext {
 }
 
 const Ctx = createContext<JourneyContext | null>(null);
-const EMPTY: JourneyData = { profile: null, progress: {}, docs: {} };
+const EMPTY: JourneyData = { profile: null, progress: {}, docs: {}, about: {} };
 
 export function JourneyProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLang] = useLang();
@@ -55,7 +57,7 @@ export function JourneyProvider({ children }: { children: React.ReactNode }) {
   // Read this device's copy.
   useEffect(() => {
     const local = readLocal(localStorage);
-    setData({ profile: local.profile, progress: local.progress, docs: local.docs });
+    setData({ profile: local.profile, progress: local.progress, docs: local.docs, about: local.about });
     adoptLang(local.lang);
     if (local.profile) setStoredCity(local.profile.city);
     setLoaded(true);
@@ -85,7 +87,7 @@ export function JourneyProvider({ children }: { children: React.ReactNode }) {
       if (e.storageArea !== localStorage || (e.key !== null && e.key !== STATE_KEY && e.key !== JOURNEY_KEY)) return;
       const local = readLocal(localStorage);
       changed.current = false;
-      setData({ profile: local.profile, progress: local.progress, docs: local.docs });
+      setData({ profile: local.profile, progress: local.progress, docs: local.docs, about: local.about });
     };
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
@@ -117,7 +119,8 @@ export function JourneyProvider({ children }: { children: React.ReactNode }) {
       const local = readLocal(localStorage);
       const remoteProfile = rowToProfile(remote.data.profile);
       if (remoteProfile && (!local.profile || remote.data.updatedAt >= local.updated)) {
-        const next = { profile: remoteProfile, progress: remote.data.progress, docs: remote.data.docs };
+        // "Guessed" flags live only on the device: keep this device's.
+        const next = { profile: remoteProfile, progress: remote.data.progress, docs: remote.data.docs, about: { ...rowToAbout(remote.data.profile), guessed: local.about?.guessed } };
         const remoteLang = remote.data.profile?.language === "fr" ? "fr" : remote.data.profile?.language === "en" ? "en" : null;
         changed.current = false;
         setData(next);
@@ -126,7 +129,7 @@ export function JourneyProvider({ children }: { children: React.ReactNode }) {
         setStoredCity(remoteProfile.city);
         setCloud("saved");
       } else if (local.profile) {
-        const res = await saveAll(db, user.id, { profile: local.profile, progress: local.progress, docs: local.docs }, local.lang ?? lang);
+        const res = await saveAll(db, user.id, { profile: local.profile, progress: local.progress, docs: local.docs, about: local.about }, local.lang ?? lang);
         if (cancelled) return;
         if (!res.ok) console.warn("journey: couldn't save to account", res.error);
         setCloud(res.ok ? "saved" : "error");
@@ -155,9 +158,9 @@ export function JourneyProvider({ children }: { children: React.ReactNode }) {
   const code = useMemo(() => (data.profile ? encodeState(toSaved(data.profile, data.progress, lang)) : null), [data.profile, data.progress, lang]);
 
   // Stable actions: pages can list them as effect dependencies without re-running.
-  const setProfile = useCallback((profile: Profile) => {
+  const setProfile = useCallback((profile: Profile, about?: About) => {
     setStoredCity(profile.city);
-    update((d) => ({ ...d, profile }));
+    update((d) => ({ ...d, profile, ...(about ? { about } : {}) }));
   }, [update]);
   const setTaskStatus = useCallback((id: string, status: SavedStatus, naReason?: string) =>
     update((d) => {

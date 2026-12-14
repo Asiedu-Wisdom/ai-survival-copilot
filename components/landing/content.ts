@@ -6,10 +6,11 @@ import type { L, Lang } from "@/lib/i18n";
 /** `match`: other paths that count as this tab (sub-pages). */
 export const TOOLS: { href: string; label: L; match?: string[] }[] = [
   { href: "/home", label: { en: "Home", fr: "Accueil" } },
-  { href: "/journey", label: { en: "My journey", fr: "Mon parcours" }, match: ["/journey/", "/documents", "/timeline"] },
+  { href: "/journey", label: { en: "My journey", fr: "Mon parcours" }, match: ["/journey/", "/documents", "/timeline", "/start"] },
   { href: "/ask", label: { en: "Ask a question", fr: "Poser une question" } },
   { href: "/scam", label: { en: "Scam Checker", fr: "Vérificateur d'arnaque" } },
   { href: "/resources", label: { en: "Resources", fr: "Ressources" } },
+  { href: "/profile", label: { en: "Profile", fr: "Profil" }, match: ["/account"] },
 ];
 
 export const OFFICIAL_SOURCES = [

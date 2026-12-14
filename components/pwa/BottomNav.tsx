@@ -3,17 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CompassIcon, HouseIcon, MapIcon, MessageCircleQuestionIcon, UserRoundIcon } from "lucide-react";
-import { useUser } from "@/lib/useUser";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
 
 /** Tab bar for the app look (installed app, and app screens on phones). Hidden on the landing page and on desktop, where the header and tool tabs do this job, and on the sign-in page, to keep it focused. */
 export function BottomNav() {
   const pathname = usePathname();
-  const { user, enabled } = useUser();
   const [lang] = useLang();
   const fr = lang === "fr";
-  if (pathname === "/login") return null;
+  // Sign-in and the setup questions: no tabs, to keep the screen focused.
+  if (pathname === "/login" || pathname === "/start") return null;
 
   // Home · Journey · Ask · Explore · Profile. `match`: sub-pages that keep the tab highlighted.
   const tabs = [
@@ -21,7 +20,7 @@ export function BottomNav() {
     { href: "/journey", label: fr ? "Parcours" : "Journey", Icon: MapIcon, match: ["/journey/", "/documents", "/timeline"] },
     { href: "/ask", label: fr ? "Questions" : "Ask", Icon: MessageCircleQuestionIcon, match: [] },
     { href: "/resources", label: fr ? "Explorer" : "Explore", Icon: CompassIcon, match: ["/scam"] },
-    ...(enabled ? [{ href: user ? "/account" : "/login?next=/account", label: user ? (fr ? "Profil" : "Profile") : fr ? "Connexion" : "Sign in", Icon: UserRoundIcon, match: [] }] : []),
+    { href: "/profile", label: fr ? "Profil" : "Profile", Icon: UserRoundIcon, match: ["/account"] },
   ];
 
   return (
