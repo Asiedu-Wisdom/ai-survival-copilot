@@ -303,7 +303,8 @@ Each milestone lists scope, files, acceptance criteria and risks. **Implementati
 - **Retired:** the Welcome popup (its choices are Home quick actions, plus "Free food" and "African & budget shops") and the old setup form. `/timeline` only forwards: `#s=` links are imported, `?task=` opens the step (or setup first), `?edit=1` opens Profile.
 - **Also:** Ask, Scam check and Resources headings use the app style (no poster font). Service worker v3 caches `/start` and `/profile`.
 - **Tests:** `tests/about.test.ts` (answers cleaned, saved on the device, mapped to the profile row). Browser: the 25 onboarding and Profile checks pass, and the earlier journey and interaction checks still pass after updating the old setup steps.
-- **Not done here:** `/explore` (M7) and the account page merge beyond linking to it. Signed-in sync of the new answers is covered by unit tests, not yet by a real account.
+- **Not done here:** `/explore` (M7) and the account page merge beyond linking to it.
+- **Signed-in sync tested with a real account (21 Dec 2026):** a step ticked and the city changed on a phone (Google sign-in) showed the same on a second device.
 
 ### M5: Pre-arrival content (P1): research first, then build
 
