@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRightIcon, CheckIcon, ChevronLeftIcon, InfoIcon } from "lucide-react";
 import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
-import { LanguageToggle } from "@/components/LanguageToggle";
 import { List, StatusDot, ScreenHeader, dueLine } from "@/components/journey/parts";
 import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -256,7 +255,6 @@ export default function StartPage() {
         <header className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
             <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{t.title}</h1>
-            <LanguageToggle className="shrink-0 app:hidden md:hidden" />
           </div>
           <p className="text-sm text-muted-foreground">{t.sub}</p>
         </header>

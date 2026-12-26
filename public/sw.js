@@ -9,7 +9,7 @@
  *
  * Bump VERSION to drop everything saved by an older worker.
  */
-const VERSION = "v3";
+const VERSION = "v4";
 const PAGES = `sc-pages-${VERSION}`;
 const STATIC = `sc-static-${VERSION}`;
 const PRECACHE = ["/home", "/journey", "/documents", "/start", "/profile", "/timeline", "/ask", "/scam", "/resources", "/offline"];

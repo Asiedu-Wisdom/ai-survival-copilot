@@ -3,23 +3,23 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
-/* App look: bottom tab bar, no footer, compact header. Used when the app is installed (home
-   screen; the attribute covers older iPhones and the ?pwa preview in dev), and on phone-sized
-   screens for the app screens (pages marked data-area="app"), so a phone browser looks like the
-   app too. The landing page and desktop keep the website look. */
+/* App look on the public pages (landing, privacy): no footer, no website menu. Used when the app
+   is installed on a phone (home screen; the attribute covers older iPhones and the ?pwa preview in
+   dev). Phone or computer is decided by width only: an installed app on a computer gets the
+   computer layout. The app screens have their own shell (components/app/AppShell.tsx). */
 @custom-variant app {
-  @media (display-mode: standalone) {
-    @slot;
-  }
-  &:where([data-display="standalone"], [data-display="standalone"] *) {
+  @media (display-mode: standalone) and (width < 48rem) {
     @slot;
   }
   @media (width < 48rem) {
-    &:where(:root:has([data-area="app"]), :root:has([data-area="app"]) *) {
+    &:where([data-display="standalone"], [data-display="standalone"] *) {
       @slot;
     }
   }
 }
+/* Set before the first paint by the script in app/layout.tsx. */
+@custom-variant returning (&:where([data-returning] *));
+@custom-variant signed-in (&:where([data-signed-in] *));
 
 @theme inline {
     --font-heading: var(--font-sans);

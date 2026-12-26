@@ -52,6 +52,12 @@ export default function AccountPage() {
     })();
   }, [supabase, user]);
 
+  // The profile menu's "Sign out" opens this page at #sign-out: bring that section into view once it exists.
+  const showPage = !!(supabase && ready && user);
+  useEffect(() => {
+    if (showPage && window.location.hash === "#sign-out") document.getElementById("sign-out")?.scrollIntoView({ block: "center" });
+  }, [showPage]);
+
   async function signOut() {
     if (!supabase) return;
     setBusy("out");
@@ -163,7 +169,7 @@ export default function AccountPage() {
       </section>
 
       {/* Sign out */}
-      <section className="flex flex-col gap-1.5">
+      <section id="sign-out" className="flex scroll-mt-24 flex-col gap-1.5">
         <Button variant="outline" size="lg" className="h-11 self-start" onClick={signOut} disabled={!!busy}>
           {busy === "out" ? <Loader2Icon aria-hidden className="animate-spin motion-reduce:animate-none" data-icon="inline-start" /> : <LogOutIcon data-icon="inline-start" />}
           {t.signOut}

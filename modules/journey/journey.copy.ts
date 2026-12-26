@@ -3,7 +3,7 @@
 
 export const COPY = {
   en: {
-    tool: { home: "Home", journey: "Journey", documents: "Documents" },
+    tool: { home: "Dashboard", journey: "Journey", documents: "Documents" },
     status: {
       not_started: "To do",
       in_progress: "In progress",
@@ -60,7 +60,7 @@ export const COPY = {
       caughtUp: "You're all caught up. Nice work!",
     },
     home: {
-      title: "Your journey",
+      title: "Dashboard",
       overall: (done: number, total: number) => `${done} of ${total} steps done`,
       currentStage: "Current stage:",
       allDone: "Every step is done. Well done!",
@@ -76,7 +76,9 @@ export const COPY = {
       seeAll: "See all",
     },
     journey: {
-      title: "Your journey",
+      title: "My journey",
+      sub: "All your steps, in order.",
+      documents: "My documents",
       stageProgress: (done: number, total: number) => `${done}/${total} done`,
       emptyStage: "Nothing to do here for your situation.",
       openStage: "Open this stage",
@@ -117,7 +119,9 @@ export const COPY = {
       notInJourneyHint: "If your situation changed, edit your answers.",
     },
     docs: {
-      title: "Your documents",
+      title: "My documents",
+      lead: "The papers your steps need.",
+      seeJourney: "My journey",
       sub: "What to prepare for your steps. Status only: nothing is uploaded, and no document numbers are stored.",
       needed: "Still to prepare",
       ready: "Ready",
@@ -133,7 +137,7 @@ export const COPY = {
     },
   },
   fr: {
-    tool: { home: "Accueil", journey: "Parcours", documents: "Documents" },
+    tool: { home: "Tableau de bord", journey: "Parcours", documents: "Documents" },
     status: {
       not_started: "À faire",
       in_progress: "En cours",
@@ -190,7 +194,7 @@ export const COPY = {
       caughtUp: "Vous êtes à jour. Bravo !",
     },
     home: {
-      title: "Votre parcours",
+      title: "Tableau de bord",
       overall: (done: number, total: number) => `${done} étape${done > 1 ? "s" : ""} faite${done > 1 ? "s" : ""} sur ${total}`,
       currentStage: "Étape en cours :",
       allDone: "Toutes les étapes sont faites. Bravo !",
@@ -206,7 +210,9 @@ export const COPY = {
       seeAll: "Tout voir",
     },
     journey: {
-      title: "Votre parcours",
+      title: "Mon parcours",
+      sub: "Toutes vos étapes, dans l'ordre.",
+      documents: "Mes documents",
       stageProgress: (done: number, total: number) => `${done}/${total} faites`,
       emptyStage: "Rien à faire ici dans votre situation.",
       openStage: "Ouvrir cette partie",
@@ -247,7 +253,9 @@ export const COPY = {
       notInJourneyHint: "Si votre situation a changé, modifiez vos réponses.",
     },
     docs: {
-      title: "Vos documents",
+      title: "Mes documents",
+      lead: "Les papiers dont vos étapes ont besoin.",
+      seeJourney: "Mon parcours",
       sub: "Ce qu'il faut préparer pour vos étapes. Statut uniquement : rien n'est téléversé et aucun numéro de document n'est enregistré.",
       needed: "À préparer",
       ready: "Prêts",

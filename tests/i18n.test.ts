@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { detectLang, isLang, missingKeys } from "../lib/i18n.ts";
-import { LANDING, TOOLS } from "../components/landing/content.ts";
+import { LANDING } from "../components/landing/content.ts";
+import { APP_NAV, isActive, navTabs, pageKey } from "../components/app/nav.ts";
+import { COPY as SHELL } from "../components/app/shell.copy.ts";
 import { COPY as ASK } from "../app/(tools)/ask/ask.copy.ts";
 import { T as RESOURCES } from "../app/(tools)/resources/resources.copy.ts";
 import { T as TIMELINE } from "../app/(tools)/timeline/timeline.copy.ts";
@@ -18,6 +20,7 @@ import { COPY as JOURNEY } from "../modules/journey/journey.copy.ts";
 const TABLES: Record<string, { en: unknown; fr: unknown }> = {
   landing: LANDING, ask: ASK, resources: RESOURCES, timeline: TIMELINE, account: ACCOUNT,
   login: LOGIN, answer: ANSWER, footer: FOOTER, header: HEADER, start: START, journey: JOURNEY,
+  shell: SHELL,
 };
 
 for (const [name, table] of Object.entries(TABLES)) {
@@ -26,8 +29,27 @@ for (const [name, table] of Object.entries(TABLES)) {
   });
 }
 
-test("tool names exist in both languages", () => {
-  for (const t of TOOLS) assert.ok(t.label.en.trim() && t.label.fr.trim(), t.href);
+test("every navigation item has a name and a phone tab in both languages", () => {
+  for (const item of APP_NAV) {
+    for (const l of ["en", "fr"] as const) {
+      assert.ok(SHELL[l].nav[item.id].trim(), item.id);
+      assert.ok(SHELL[l].tabs[item.tab].trim(), item.tab);
+    }
+  }
+});
+
+test("one navigation list: sidebar items and phone tabs", () => {
+  assert.deepEqual(APP_NAV.map((i) => i.href), ["/home", "/journey", "/documents", "/ask", "/scam", "/resources"]);
+  assert.deepEqual(navTabs().map((t) => [t.id, t.href]), [["home", "/home"], ["journey", "/journey"], ["documents", "/documents"], ["ask", "/ask"], ["explore", "/resources"]]);
+  // Explore stays highlighted on the Scam Checker; documents has its own item.
+  const explore = navTabs().find((t) => t.id === "explore")!;
+  assert.ok(explore.items.some((i) => isActive("/scam", i)));
+  assert.equal(pageKey("/documents"), "documents");
+  assert.equal(pageKey("/journey/task/cvec"), "journey");
+  assert.equal(pageKey("/profile"), "profile");
+  // Dashboard naming: French sidebar says "Tableau de bord", the phone tab "Accueil".
+  assert.equal(SHELL.fr.nav.home, "Tableau de bord");
+  assert.equal(SHELL.fr.tabs.home, "Accueil");
 });
 
 test("every copy file in the app is covered by this test", () => {

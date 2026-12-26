@@ -16,11 +16,14 @@ const PREVIEW_BOTS = /whatsapp|facebookexternalhit|facebot|twitterbot|slackbot|t
 
 /**
  * Whether a page request should go to the welcome page (/login?welcome=1) first.
+ * Computers and tablets always see the landing page at /: the welcome choice appears when they
+ * enter the app. Phones skip the landing page (see phoneOpensApp), so they get it straight away.
  * /timeline handles it in the browser instead, because shared checklist links carry their data in
  * the #fragment, which the server never sees.
  */
-export function shouldShowWelcome(r: { path: string; method: string; hasChoice: boolean; signedIn: boolean; isBot: boolean; ua: string }): boolean {
+export function shouldShowWelcome(r: { path: string; method: string; hasChoice: boolean; signedIn: boolean; isBot: boolean; isPhone: boolean; ua: string }): boolean {
   if (r.method !== "GET" || r.hasChoice || r.signedIn || r.isBot || PREVIEW_BOTS.test(r.ua)) return false;
+  if (r.path === "/" && !r.isPhone) return false;
   // /privacy stays open: Google's app review and visitors must be able to read it directly.
   return !/^\/(login|timeline|privacy|offline)(\/|$)/.test(r.path);
 }
