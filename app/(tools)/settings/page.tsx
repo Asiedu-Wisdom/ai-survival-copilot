@@ -13,11 +13,13 @@ import { clearPersonalDeviceData } from "@/lib/deviceData";
 import { LANGS } from "@/lib/i18n";
 import { THEMES, type ThemeChoice } from "@/lib/theme";
 import { useTheme } from "@/lib/useTheme";
+import { usePasskeys } from "@/lib/usePasskeys";
 import { rememberAuthChoice, useUser } from "@/lib/useUser";
 import { useLang, type Lang } from "@/lib/useLang";
 import { MAX_NAME, cleanDisplayName, displayName } from "@/lib/userName";
 import { cn } from "@/lib/utils";
 import { COPY } from "./settings.copy";
+import { PasskeysCard } from "./Passkeys";
 
 const fmt = (iso: string, lang: Lang, withTime = false) =>
   new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", {
@@ -117,6 +119,7 @@ export default function SettingsPage() {
   const { user, ready } = useUser();
   const [lang, setLang] = useLang();
   const [theme, setTheme] = useTheme();
+  const passkeys = usePasskeys();
   const t = COPY[lang];
 
   const [savedAt, setSavedAt] = useState<string | null | undefined>(undefined); // undefined = loading
@@ -317,6 +320,7 @@ export default function SettingsPage() {
             <p className="text-sm text-muted-foreground">{provider ? t.security[provider] : t.security.guest}</p>
           </div>
         </div>
+        {passkeys && signedIn && !deleted && <PasskeysCard formatDate={(d) => fmt(d, lang)} />}
       </Section>
 
       <Section id="s-appearance" title={t.sections.appearance} icon={PaletteIcon}>

@@ -57,8 +57,15 @@ Students can sign in at `/login` with Google or a code sent by email. Signing in
 
 What's stored: the student's email (by Supabase Auth) and their checklist (the same data as the share link, plus document ticks). Deleting a user in Supabase deletes their checklist too.
 
-7. **Self-service deletion:** run [`supabase/migrations/20261212000000_delete_account.sql`](supabase/migrations/20261212000000_delete_account.sql) in the SQL Editor. It powers the *Delete my account* button on `/account`.
+7. **Self-service deletion:** run [`supabase/migrations/20261212000000_delete_account.sql`](supabase/migrations/20261212000000_delete_account.sql) in the SQL Editor. It powers the *Delete my account* button in Settings (`/settings`).
 8. **V2 journey tables:** run [`supabase/migrations/20261213000000_journey.sql`](supabase/migrations/20261213000000_journey.sql) in the SQL Editor. It adds `student_profiles`, `student_journeys`, `student_task_progress` and `student_documents`, each limited to the student's own rows. It is safe to run twice and doesn't touch `checklists`. **Run it before deploying the V2 screens (M3):** signed-in students' journeys are saved there. Without it, they are kept on the device only and the app shows "Couldn't reach your account".
+9. **Passkeys (optional, off by default):** a signed-in student can add a passkey in Settings → Security, then use *Sign in with a passkey* on `/login` (fingerprint, face or device PIN instead of the email code). A passkey only signs them in to their account: it doesn't lock the app or the data on the device. It needs no database change. To turn it on:
+   1. Choose the production domain first. A passkey is tied to the *Relying Party ID*, and changing it later makes every existing passkey stop working.
+   2. In Supabase → Authentication → Passkeys, enable passkey authentication. Set *Relying Party ID* to that domain (no `https://`, no path), the display name to *Survival Copilot*, and the origins to `https://<that domain>`.
+   3. In Vercel → Settings → Environment Variables, set `NEXT_PUBLIC_PASSKEYS_ENABLED=1` for **Production only** (preview URLs are different domains, so passkeys can't work there), then redeploy.
+   4. Test on production: Safari on iPhone, the app installed on an iPhone home screen, Chrome on Android, and a computer.
+
+   Without the variable, or in a browser without `PublicKeyCredential`, nothing about passkeys is shown. Passkey support in Supabase is marked experimental, so check the [guide](https://supabase.com/docs/guides/auth/passkeys) if something changes.
 
 ## Installable app (PWA)
 
