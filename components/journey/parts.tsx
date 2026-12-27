@@ -9,6 +9,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { useLang } from "@/lib/useLang";
 import { SAVED_STATUSES, type Journey, type JourneyTask, type TaskStatus } from "@/modules/journey/engine";
 import { whyShown } from "@/modules/journey/reasons";
+import { lateness } from "@/modules/journey/lateness";
 import { COPY } from "@/modules/journey/journey.copy";
 import { useJourney } from "@/modules/journey/useJourney";
 import { TypeText } from "@/components/TypeText";
@@ -31,17 +32,6 @@ export function domain(url: string) {
   } catch {
     return url;
   }
-}
-
-/**
- * How late an open task is. "deadline": its legal deadline has passed (serious).
- * "late": only the recommended date has passed. null: on time, or finished.
- */
-export function lateness(t: JourneyTask, today: string): "deadline" | "late" | null {
-  if (t.savedStatus === "done" || t.savedStatus === "not_applicable") return null;
-  if (t.hardDeadline && t.hardDeadline < today) return "deadline";
-  if (t.due < today) return "late";
-  return null;
 }
 
 /** "By 27 Nov", plus " · Deadline 20 Feb 2027" when there is a legal deadline. */

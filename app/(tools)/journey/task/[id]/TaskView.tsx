@@ -5,7 +5,8 @@ import { ArrowRightIcon, CalendarIcon, CalendarPlusIcon, ExternalLinkIcon, FileT
 import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { JourneyGate, LatePill, SaveStatus, ScreenHeader, StatusDot, StatusPill, domain, lateness, niceDate, todayIso } from "@/components/journey/parts";
+import { JourneyGate, LatePill, SaveStatus, ScreenHeader, StatusDot, StatusPill, domain, niceDate, todayIso } from "@/components/journey/parts";
+import { lateness } from "@/modules/journey/lateness";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/useLang";
 import { SAVED_STATUSES, nextTask } from "@/modules/journey/engine";

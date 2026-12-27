@@ -6,7 +6,8 @@ import { ArrowRightIcon, CheckIcon, ChevronRightIcon, FileTextIcon, MapPinIcon, 
 import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
 import { comingSoon } from "@/modules/journey/about";
 import { LocalGuide } from "@/components/LocalGuide";
-import { JourneyGate, LatePill, List, ProgressRing, SaveStatus, ScreenHeader, SignInCard, TaskRow, dueLine, lateness, todayIso } from "@/components/journey/parts";
+import { JourneyGate, LatePill, List, ProgressRing, SaveStatus, ScreenHeader, SignInCard, TaskRow, dueLine, todayIso } from "@/components/journey/parts";
+import { lateness } from "@/modules/journey/lateness";
 import { CITIES } from "@/lib/cities";
 import { useLang } from "@/lib/useLang";
 import { nextTask, overallProgress, upcoming } from "@/modules/journey/engine";
