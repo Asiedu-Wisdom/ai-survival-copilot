@@ -36,3 +36,11 @@ export function initial(user: NamedUser | null | undefined): string {
 export function dayPart(hour: number): "morning" | "afternoon" | "evening" {
   return hour < 12 ? "morning" : hour < 18 ? "afternoon" : "evening";
 }
+
+/** Longest display name the student can choose in Settings. */
+export const MAX_NAME = 60;
+
+/** The display name as saved: spaces trimmed and collapsed, at most 60 characters. Empty clears it. */
+export function cleanDisplayName(input: string): string {
+  return Array.from(input.replace(/\s+/g, " ").trim()).slice(0, MAX_NAME).join("").trim();
+}

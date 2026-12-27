@@ -1,11 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRightIcon, RotateCcwIcon, ShieldCheckIcon, UserRoundIcon } from "lucide-react";
-import { LanguageToggle } from "@/components/LanguageToggle";
-import { JourneyGate, List, ScreenHeader, SaveStatus, SignInCard, niceDate } from "@/components/journey/parts";
+import { ChevronRightIcon, RotateCcwIcon, SettingsIcon, ShieldCheckIcon } from "lucide-react";
+import { JourneyGate, List, ScreenHeader, SaveStatus, niceDate } from "@/components/journey/parts";
 import { CITIES } from "@/lib/cities";
-import { getSupabase } from "@/lib/supabase/client";
 import { useLang } from "@/lib/useLang";
 import { asksScholarship, comingSoon, isSettled, type Guessable } from "@/modules/journey/about";
 import { STATUS_LABELS } from "@/modules/journey/timeline";
@@ -21,8 +19,7 @@ export default function ProfilePage() {
   const t = COPY[lang];
   const p = t.profile;
   const tc = CHECKLIST[lang];
-  const { data, user } = useJourney();
-  const accounts = !!getSupabase();
+  const { data } = useJourney();
 
   return (
     <div className="flex flex-col gap-6">
@@ -108,35 +105,15 @@ export default function ProfilePage() {
         }}
       </JourneyGate>
 
-      <section aria-labelledby="lang" className="flex flex-col gap-2">
-        <h2 id="lang" className="px-1 text-base font-semibold">{p.language}</h2>
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-border bg-card px-4 py-3">
-          <span className="text-[15px] font-medium">{lang === "fr" ? "Français" : "English"}</span>
-          <LanguageToggle />
-        </div>
-      </section>
-
-      {accounts && (
-        <section aria-labelledby="account" className="flex flex-col gap-2">
-          <h2 id="account" className="px-1 text-base font-semibold">{p.account}</h2>
-          {user ? (
-            <List>
-              <li>
-                <Link href="/account" className="flex min-h-16 items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 active:bg-muted">
-                  <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand"><UserRoundIcon className="size-5" /></span>
-                  <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="truncate text-[15px] font-medium">{p.manage}</span>
-                    <span className="truncate text-[13px] text-muted-foreground">{p.signedInAs(user.email ?? "")}</span>
-                  </span>
-                  <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground/60" />
-                </Link>
-              </li>
-            </List>
-          ) : (
-            <SignInCard next="/profile" />
-          )}
-        </section>
-      )}
+      {/* Account, appearance and language live in Settings. */}
+      <Link href="/settings" className="flex min-h-16 items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition-colors hover:bg-muted/50 active:bg-muted">
+        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand/10 text-brand"><SettingsIcon className="size-5" /></span>
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[15px] font-medium">{p.settings}</span>
+          <span className="text-[13px] text-muted-foreground">{p.settingsHint}</span>
+        </span>
+        <ChevronRightIcon aria-hidden className="size-4 shrink-0 text-muted-foreground/60" />
+      </Link>
 
       <Link href="/privacy" className="inline-flex min-h-11 items-center gap-2 self-start px-1 text-sm text-muted-foreground hover:text-foreground">
         <ShieldCheckIcon aria-hidden className="size-4" />{p.privacy}

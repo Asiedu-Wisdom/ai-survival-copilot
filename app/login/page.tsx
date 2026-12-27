@@ -45,7 +45,7 @@ export default function LoginPage() {
 
   // Already signed in: nothing to do here.
   useEffect(() => {
-    if (ready && user) router.replace(next === "/login" ? "/account" : next);
+    if (ready && user) router.replace(next === "/login" ? "/settings" : next);
   }, [ready, user, next, router]);
 
   useEffect(() => {

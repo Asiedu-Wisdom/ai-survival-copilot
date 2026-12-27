@@ -12,7 +12,7 @@ export function AccountLink({ className, onNavigate }: { className?: string; onN
   const [lang] = useLang();
   if (!enabled || !ready) return null;
   return (
-    <Link href={user ? "/account" : "/login"} onClick={onNavigate} className={cn("inline-flex min-h-11 items-center gap-1.5 font-medium", className)}>
+    <Link href={user ? "/settings" : "/login"} onClick={onNavigate} className={cn("inline-flex min-h-11 items-center gap-1.5 font-medium", className)}>
       <UserRoundIcon aria-hidden className="size-4" />
       {user ? (lang === "fr" ? "Compte" : "Account") : lang === "fr" ? "Connexion" : "Sign in"}
     </Link>

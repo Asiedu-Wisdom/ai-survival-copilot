@@ -47,7 +47,7 @@ export default function PrivacyPage() {
             <li>If you sign in, we store your email and your checklist so you can open it on any device. Nothing else.</li>
             <li>Questions you type in Ask and messages you paste in the Scam Checker are sent to an AI service to get an answer. We don&apos;t keep them.</li>
             <li>No advertising, no tracking cookies, no analytics, and we never sell your data.</li>
-            <li>You can delete your account yourself at any time, from the Account page.</li>
+            <li>You can delete your account yourself at any time, from Settings.</li>
           </ul>
         </section>
 
@@ -151,7 +151,7 @@ export default function PrivacyPage() {
         <h2>Your rights</h2>
         <p>
           You can ask to see, correct, export or delete your data, or object to how we use it, by writing to {contact()}. We answer within one
-          month. You can also delete your account yourself: sign in, open the Account page and choose “Delete my account”. Deleting your account also deletes your saved checklist. To clear data stored only on your device, clear this site&apos;s data in
+          month. You can also delete your account yourself: sign in, open Settings and choose “Delete my account”. Deleting your account also deletes your saved checklist. To clear data stored only on your device, clear this site&apos;s data in
           your browser settings.
         </p>
         <p>
@@ -185,7 +185,7 @@ export default function PrivacyPage() {
                 d&apos;IA pour obtenir une réponse. Nous ne les conservons pas.
               </li>
               <li>Pas de publicité, pas de cookies de suivi, pas de mesure d&apos;audience, et nous ne vendons jamais vos données.</li>
-              <li>Vous pouvez supprimer votre compte vous-même à tout moment, depuis la page Compte.</li>
+              <li>Vous pouvez supprimer votre compte vous-même à tout moment, depuis les Paramètres.</li>
             </ul>
           </section>
 
@@ -296,7 +296,7 @@ export default function PrivacyPage() {
           <h2>Vos droits</h2>
           <p>
             Vous pouvez demander l&apos;accès, la rectification, l&apos;export ou la suppression de vos données, ou vous opposer à leur
-            utilisation, en écrivant à {contact(true)}. Nous répondons sous un mois. Vous pouvez aussi supprimer votre compte vous-même : connectez-vous, ouvrez la page Compte et choisissez « Supprimer mon compte ». La suppression du compte supprime aussi la checklist
+            utilisation, en écrivant à {contact(true)}. Nous répondons sous un mois. Vous pouvez aussi supprimer votre compte vous-même : connectez-vous, ouvrez les Paramètres et choisissez « Supprimer mon compte ». La suppression du compte supprime aussi la checklist
             enregistrée. Pour effacer les données stockées uniquement sur votre appareil, effacez les données de ce site dans les réglages de
             votre navigateur.
           </p>

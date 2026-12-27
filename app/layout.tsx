@@ -3,6 +3,8 @@ import { Anton, Geist } from "next/font/google";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 import { PwaSetup } from "@/components/pwa/PwaSetup";
 import { LanguageProvider } from "@/lib/useLang";
+import { THEME_COLORS, themeScript } from "@/lib/theme";
+import { ThemeSync } from "@/lib/useTheme";
 import { LANG_KEY } from "@/lib/i18n";
 import { JOURNEY_KEY, STATE_KEY } from "@/modules/journey/local";
 import { cn } from "@/lib/utils";
@@ -18,7 +20,13 @@ export const metadata: Metadata = {
   applicationName: "Survival Copilot",
   appleWebApp: { capable: true, title: "Survival Copilot", statusBarStyle: "default" },
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover",
+  // The <head> theme script replaces these with the colour of the chosen look.
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+  ],
+};
 
 // Sets <html lang> from the saved choice (or the browser) before the first paint.
 // The page itself is prerendered in English; LanguageProvider switches the text after loading.
@@ -30,15 +38,18 @@ const setReturningScript = `try{var d=document.documentElement,s=/(^|; )sb-[^=]*
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning: the script below may change `lang` before React hydrates.
+    // suppressHydrationWarning: the scripts below set `lang`, the dark class and data marks before React hydrates.
     <html lang="en" className={cn("font-sans", geist.variable, anton.variable)} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: setLangScript }} />
         <script dangerouslySetInnerHTML={{ __html: setReturningScript }} />
+        {/* Light or dark before the first paint: the saved choice, else the device setting. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh overflow-x-clip bg-background text-foreground antialiased">
         <LanguageProvider>
           <PwaSetup />
+          <ThemeSync />
           <OfflineBanner />
           {children}
         </LanguageProvider>

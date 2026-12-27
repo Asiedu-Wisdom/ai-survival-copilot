@@ -25,3 +25,20 @@ test("greeting part of the day", () => {
   assert.equal(dayPart(17), "afternoon");
   assert.equal(dayPart(18), "evening");
 });
+
+test("display name from Settings: trimmed, spaces collapsed, 60 characters at most", async () => {
+  const { cleanDisplayName } = await import("../lib/userName.ts");
+  assert.equal(cleanDisplayName("  Wise   Asiedu "), "Wise Asiedu");
+  assert.equal(cleanDisplayName("   "), "");
+  assert.equal(cleanDisplayName("x".repeat(80)).length, 60);
+});
+
+test("appearance: saved choice wins, otherwise follow the device", async () => {
+  const { resolveDark, isThemeChoice } = await import("../lib/theme.ts");
+  assert.equal(resolveDark("dark", false), true);
+  assert.equal(resolveDark("light", true), false);
+  assert.equal(resolveDark("system", true), true);
+  assert.equal(resolveDark(null, true), true);
+  assert.equal(resolveDark("purple", false), false);
+  assert.equal(isThemeChoice("system"), true);
+});

@@ -9,7 +9,7 @@ import { COPY as SHELL } from "../components/app/shell.copy.ts";
 import { COPY as ASK } from "../app/(tools)/ask/ask.copy.ts";
 import { T as RESOURCES } from "../app/(tools)/resources/resources.copy.ts";
 import { T as TIMELINE } from "../app/(tools)/timeline/timeline.copy.ts";
-import { COPY as ACCOUNT } from "../app/account/account.copy.ts";
+import { COPY as SETTINGS } from "../app/(tools)/settings/settings.copy.ts";
 import { COPY as LOGIN } from "../app/login/login.copy.ts";
 import { COPY as ANSWER } from "../components/Answer.copy.ts";
 import { COPY as FOOTER } from "../components/SiteFooter.copy.ts";
@@ -18,7 +18,7 @@ import { COPY as START } from "../app/(tools)/start/start.copy.ts";
 import { COPY as JOURNEY } from "../modules/journey/journey.copy.ts";
 
 const TABLES: Record<string, { en: unknown; fr: unknown }> = {
-  landing: LANDING, ask: ASK, resources: RESOURCES, timeline: TIMELINE, account: ACCOUNT,
+  landing: LANDING, ask: ASK, resources: RESOURCES, timeline: TIMELINE, settings: SETTINGS,
   login: LOGIN, answer: ANSWER, footer: FOOTER, header: HEADER, start: START, journey: JOURNEY,
   shell: SHELL,
 };

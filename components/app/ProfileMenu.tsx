@@ -10,8 +10,8 @@ import { avatarUrl, displayName, initial } from "@/lib/userName";
 import { cn } from "@/lib/utils";
 import { COPY } from "./shell.copy";
 
-/** Where Settings lives. Sign out opens its sign-out section, so the "clear this device" choice is kept. */
-export const SETTINGS_HREF = "/account";
+/** Settings. Sign out opens its sign-out section, so the "clear this device" choice is kept. */
+export const SETTINGS_HREF = "/settings";
 
 /** Round icon: the Google picture, else the first letter of the name, else a generic person. */
 export function UserAvatar({ size = "size-9", className }: { size?: string; className?: string }) {
