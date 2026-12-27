@@ -38,16 +38,19 @@ export async function proxy(request: NextRequest) {
   const ua = userAgent(request);
   const path = request.nextUrl.pathname;
   // Phones: the main address opens the app's Home screen (also after the welcome choice).
-  const openApp = phoneOpensApp({ path, method: request.method, isPhone: ua.device.type === "mobile", isBot: ua.isBot, ua: ua.ua });
+  const isPhone = ua.device.type === "mobile";
+  const openApp = phoneOpensApp({ path, method: request.method, isPhone, isBot: ua.isBot, ua: ua.ua });
   const destination = openApp ? "/home" : path + request.nextUrl.search;
 
-  // First visit: show the welcome page ("sign in or continue without an account") before anything else.
+  // First visit: show the welcome page ("sign in or continue without an account") before the app.
+  // Computers keep the landing page at /; phones go straight to the app, so they see it first.
   const welcome = shouldShowWelcome({
     path,
     method: request.method,
     hasChoice: request.cookies.has(AUTH_CHOICE_KEY),
     signedIn: !!data?.claims,
     isBot: ua.isBot,
+    isPhone,
     ua: ua.ua,
   });
   if (welcome || openApp) {

@@ -89,7 +89,7 @@ export function FeedbackProvider({ children }: { children: React.ReactNode }) {
       <div
         role="status"
         aria-live="polite"
-        className="no-print pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 app:bottom-[calc(5rem+env(safe-area-inset-bottom))]"
+        className="no-print pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex justify-center px-4 max-md:bottom-[calc(5rem+env(safe-area-inset-bottom))]"
       >
         {current && (
           <div key={current.id} className="toast-in pointer-events-auto flex w-full max-w-md items-center gap-3 rounded-2xl bg-foreground py-2.5 pr-2 pl-4 text-background shadow-xl">

@@ -3,17 +3,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRightIcon, CheckIcon, ChevronLeftIcon, InfoIcon } from "lucide-react";
+import { ArrowRightIcon, ChevronLeftIcon, InfoIcon } from "lucide-react";
 import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
-import { LanguageToggle } from "@/components/LanguageToggle";
 import { List, StatusDot, ScreenHeader, dueLine } from "@/components/journey/parts";
 import { buttonVariants } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
+import { CheckRow, DateField, Options, TextField, YesNo } from "@/components/journey/fields";
+import { useFeedback } from "@/components/journey/feedback";
 import { CITIES, CITY_IDS, type CityId } from "@/lib/cities";
 import { getStoredCity } from "@/lib/useCity";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
-import { comingSoon, type About, type Guessable, type Pathway } from "@/modules/journey/about";
+import { GUESSABLE, asksScholarship, comingSoon, isSettled, type About, type Guessable, type Pathway } from "@/modules/journey/about";
 import { buildJourney } from "@/modules/journey/engine";
 import { STAGE_LABELS } from "@/modules/journey/stages";
 import { STATUS_LABELS, type Housing, type Nationality, type Profile, type Status } from "@/modules/journey/timeline";
@@ -24,57 +24,30 @@ import { COPY } from "./start.copy";
 const today = () => new Date().toISOString().slice(0, 10);
 const DEFAULT: Profile = { city: "lille", nationality: "other", status: "vls-ts-student", housing: "crous", hasBank: false, arrivalDate: today(), crousScholarship: false };
 
-type StepId = "where" | "nationality" | "residence" | "permit" | "city" | "situation" | "dates";
+/** Setup questions. "situation" and "dates" group several answers. */
+type SetupStep = "where" | "nationality" | "residence" | "permit" | "city" | "situation" | "dates";
+/** One Profile row changed on its own (/start?edit=<id>). */
+type RowStep = "housing" | "bank" | "institution" | "arrival" | "studyStart" | "expiry" | "scholarship";
+type StepId = SetupStep | RowStep;
+const EDIT_STEPS: StepId[] = ["where", "nationality", "residence", "permit", "city", "situation", "dates", "housing", "bank", "institution", "arrival", "studyStart", "expiry", "scholarship"];
+/** Questions answered by a tap: in edit mode the tap saves and goes back to Profile. */
+const TAP_STEPS: StepId[] = ["where", "nationality", "residence", "permit", "city", "housing", "bank", "scholarship"];
 
 /** The questions that apply, in order. Students coming soon skip the permit and situation questions. */
-function stepsFor(about: About, p: Profile): StepId[] {
+function stepsFor(about: About, p: Profile): SetupStep[] {
   if (comingSoon(about)) return ["where", "nationality", "residence", "city", "dates"];
   return ["where", "nationality", ...(p.nationality === "eu" ? [] : ["permit" as const]), "city", "situation", "dates"];
 }
 /** Renewal and job-search permits: the student is settled, so the journey is planned from today. */
-const settled = (p: Profile) => p.nationality !== "eu" && (p.status === "student-renewal" || p.status === "aps");
+const settled = isSettled;
 /** The answers that matter for this student, so an unanswered one is flagged as guessed. */
 function relevant(about: About, p: Profile): Guessable[] {
   const g: Guessable[] = ["nationality", "city"];
   if (p.nationality !== "eu") g.push("status");
-  if (!comingSoon(about)) g.push("situation");
+  if (!comingSoon(about)) g.push("housing", "bank");
   if (!settled(p)) g.push("arrival");
   return g;
 }
-
-/** Big tappable answers. A tap answers and moves on. */
-function Options<V extends string>({ value, options, onPick, label }: { value?: V; options: { v: V; title: string; hint?: string }[]; onPick: (v: V) => void; label: string }) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex flex-col gap-2">
-      {options.map((o) => {
-        const on = value === o.v;
-        return (
-          <button
-            key={o.v}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            onClick={() => onPick(o.v)}
-            className={cn(
-              "flex min-h-14 items-center gap-3 rounded-2xl border bg-card px-4 py-3 text-left transition-[border-color,background-color,transform] active:scale-[0.99]",
-              on ? "border-brand bg-brand/5 ring-1 ring-brand" : "border-border hover:bg-muted/50",
-            )}
-          >
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[15px] leading-snug font-medium">{o.title}</span>
-              {o.hint && <span className="text-[13px] leading-snug text-muted-foreground">{o.hint}</span>}
-            </span>
-            <span aria-hidden className={cn("flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors", on ? "border-brand bg-brand text-brand-foreground" : "border-border")}>
-              {on && <CheckIcon className="size-3.5" strokeWidth={3} />}
-            </span>
-          </button>
-        );
-      })}
-    </div>
-  );
-}
-
-const field = "h-12 w-full rounded-xl border border-input bg-background px-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50";
 
 export default function StartPage() {
   const [lang] = useLang();
@@ -82,6 +55,7 @@ export default function StartPage() {
   const tc = CHECKLIST[lang];
   const router = useRouter();
   const { loaded, data, setProfile } = useJourney();
+  const { toast } = useFeedback();
 
   const [profile, setDraft] = useState<Profile>(DEFAULT);
   const [about, setAbout] = useState<About>({});
@@ -98,7 +72,8 @@ export default function StartPage() {
     if (!loaded || decided.current) return;
     decided.current = true;
     const q = new URLSearchParams(window.location.search);
-    const edit = q.get("edit") as StepId | null;
+    const asked = q.get("edit") as StepId | null;
+    const edit = asked && EDIT_STEPS.includes(asked) ? asked : null;
     const redo = q.has("redo");
     if (data.profile && !edit && !redo) {
       router.replace("/home");
@@ -109,7 +84,9 @@ export default function StartPage() {
       const a = data.about ?? {};
       setAbout(a);
       const guessed = new Set(a.guessed ?? []);
-      setAnswered(new Set((["nationality", "status", "city", "situation", "arrival"] as Guessable[]).filter((g) => !guessed.has(g))));
+      setAnswered(new Set(GUESSABLE.filter((g) => !guessed.has(g))));
+      // Arrival date unknown at setup: the edit opens with "I don't know the date" ticked.
+      if (guessed.has("arrival")) setUnsureArrival(true);
     } else {
       const c = getStoredCity();
       if (c) setDraft((p) => ({ ...p, city: c }));
@@ -122,7 +99,7 @@ export default function StartPage() {
   }, [loaded, data.profile, data.about, router]);
 
   const steps = stepsFor(about, profile);
-  const idx = step === "preview" ? steps.length : steps.indexOf(step);
+  const idx = step === "preview" ? steps.length : steps.indexOf(step as SetupStep);
   const set = (patch: Partial<Profile>) => setDraft((p) => ({ ...p, ...patch }));
   const mark = (g: Guessable, ok = true) => setAnswered((s) => { const n = new Set(s); if (ok) n.add(g); else n.delete(g); return n; });
 
@@ -145,11 +122,12 @@ export default function StartPage() {
   function advance(p = profile, a = about, ans = answered) {
     if (editOnly) {
       save(p, a, ans);
+      toast({ message: t.saved });
       router.push("/profile");
       return;
     }
     const list = stepsFor(a, p);
-    const i = list.indexOf(step as StepId);
+    const i = list.indexOf(step as SetupStep);
     setStep(i >= 0 && i < list.length - 1 ? list[i + 1] : "preview");
     window.scrollTo({ top: 0 });
   }
@@ -230,7 +208,42 @@ export default function StartPage() {
   const title = {
     where: t.where.q, nationality: t.nationality.q, residence: t.residence.q, permit: t.permit.q,
     city: t.city.q, situation: t.situation.q, dates: t.dates.q,
+    housing: t.edit.housing, bank: t.edit.bank, institution: t.edit.institution,
+    arrival: coming ? t.edit.arrivalComing : t.edit.arrival, studyStart: t.edit.studyStart, expiry: t.edit.expiry, scholarship: t.edit.scholarship,
   }[current];
+  /** Fields that need a Save (or Next) button: dates, text and the grouped questions. */
+  const needsButton = !TAP_STEPS.includes(current);
+  const housingField = (onPick: (v: Housing) => void, hideLabel = false) => (
+    <div className="flex flex-col gap-2">
+      {!hideLabel && <p className="text-sm font-medium">{t.situation.housing}</p>}
+      <Options<Housing> label={t.situation.housing} value={answered.has("housing") ? profile.housing : undefined} options={(Object.keys(tc.h) as Housing[]).map((v) => ({ v, title: tc.h[v] }))} onPick={onPick} />
+    </div>
+  );
+  const bankField = (onPick: (v: boolean) => void, hideLabel = false) => (
+    <YesNo label={t.situation.bank} hideLabel={hideLabel} value={answered.has("bank") ? profile.hasBank : undefined} onPick={onPick} yes={t.situation.yes} no={t.situation.no} />
+  );
+  const arrivalField = (hideLabel = false) => (
+    <div className="flex flex-col gap-2">
+      <DateField label={coming ? t.dates.arrivalComing : t.dates.arrival} hideLabel={hideLabel} disabled={unsureArrival} value={profile.arrivalDate} onChange={(v) => { set({ arrivalDate: v || today() }); mark("arrival"); }} />
+      <CheckRow label={t.dates.arrivalUnsure} checked={unsureArrival} onChange={(on) => {
+        setUnsureArrival(on);
+        mark("arrival", !on);
+        if (on) set({ arrivalDate: about.studyStart ?? today() });
+      }} />
+    </div>
+  );
+  const studyStartField = (hideLabel = false) => (
+    <DateField label={t.dates.studyStart} hideLabel={hideLabel} value={about.studyStart} onChange={(studyStart) => {
+      setAbout((a) => ({ ...a, studyStart }));
+      if (unsureArrival && studyStart) set({ arrivalDate: studyStart });
+    }} />
+  );
+  const expiryField = (hideLabel = false) => (
+    <DateField label={t.dates.expiry} hideLabel={hideLabel} hint={t.dates.expiryHint} value={profile.permitExpiry} onChange={(v) => set({ permitExpiry: v })} />
+  );
+  const institutionField = (hideLabel = false) => (
+    <TextField label={t.dates.institution} hideLabel={hideLabel} placeholder={t.dates.institutionHint} value={about.institution} onChange={(v) => setAbout((a) => ({ ...a, institution: v }))} />
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -256,7 +269,6 @@ export default function StartPage() {
         <header className="flex flex-col gap-3">
           <div className="flex items-start justify-between gap-3">
             <h1 className="text-[26px] leading-tight font-semibold tracking-tight">{t.title}</h1>
-            <LanguageToggle className="shrink-0 app:hidden md:hidden" />
           </div>
           <p className="text-sm text-muted-foreground">{t.sub}</p>
         </header>
@@ -319,80 +331,39 @@ export default function StartPage() {
 
         {current === "situation" && (
           <>
-            <Options<Housing>
-              label={t.situation.housing}
-              value={answered.has("situation") ? profile.housing : undefined}
-              options={(Object.keys(tc.h) as Housing[]).map((v) => ({ v, title: tc.h[v] }))}
-              onPick={(v) => { set({ housing: v }); mark("situation"); }}
-            />
-            <div className="flex flex-col gap-2">
-              <p className="text-sm font-medium">{t.situation.bank}</p>
-              <div role="radiogroup" aria-label={t.situation.bank} className="grid grid-cols-2 gap-1 rounded-2xl bg-muted p-1">
-                {([true, false] as const).map((v) => (
-                  <button key={String(v)} type="button" role="radio" aria-checked={profile.hasBank === v} onClick={() => { set({ hasBank: v }); mark("situation"); }}
-                    className={cn("h-11 rounded-xl text-sm font-medium transition-colors", profile.hasBank === v ? "bg-background shadow-sm" : "text-muted-foreground")}>
-                    {v ? t.situation.yes : t.situation.no}
-                  </button>
-                ))}
-              </div>
-            </div>
+            {housingField((v) => { set({ housing: v }); mark("housing"); })}
+            {bankField((v) => { set({ hasBank: v }); mark("bank"); })}
           </>
         )}
 
         {current === "dates" && (
           <div className="flex flex-col gap-5">
-            {!settled(profile) && (
-              <div className="flex flex-col gap-2">
-                <label className="flex flex-col gap-1.5 text-sm font-medium">
-                  {coming ? t.dates.arrivalComing : t.dates.arrival}
-                  <input className={field} type="date" disabled={unsureArrival} value={profile.arrivalDate}
-                    onChange={(e) => { set({ arrivalDate: e.target.value || today() }); mark("arrival"); }} />
-                </label>
-                <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-                  <Checkbox checked={unsureArrival} onCheckedChange={(c) => {
-                    const on = c === true;
-                    setUnsureArrival(on);
-                    mark("arrival", !on);
-                    if (on) set({ arrivalDate: about.studyStart ?? today() });
-                  }} />
-                  {t.dates.arrivalUnsure}
-                </label>
-              </div>
+            {!settled(profile) && arrivalField()}
+            {coming && studyStartField()}
+            {!coming && profile.nationality !== "eu" && expiryField()}
+            {asksScholarship(profile, about) && (
+              <YesNo label={t.dates.scholarship} value={profile.crousScholarship} onPick={(v) => set({ crousScholarship: v })} yes={t.profile.yes} no={t.profile.no} />
             )}
-            {coming && (
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                {t.dates.studyStart}
-                <input className={field} type="date" value={about.studyStart ?? ""} onChange={(e) => {
-                  const studyStart = e.target.value || undefined;
-                  setAbout((a) => ({ ...a, studyStart }));
-                  if (unsureArrival && studyStart) set({ arrivalDate: studyStart });
-                }} />
-              </label>
-            )}
-            {!coming && profile.nationality !== "eu" && (
-              <label className="flex flex-col gap-1.5 text-sm font-medium">
-                {t.dates.expiry}
-                <input className={field} type="date" value={profile.permitExpiry ?? ""} onChange={(e) => set({ permitExpiry: e.target.value || undefined })} />
-                <span className="text-xs font-normal text-muted-foreground">{t.dates.expiryHint}</span>
-              </label>
-            )}
-            {!coming && (profile.nationality === "eu" || profile.status === "vls-ts-student" || profile.status === "student-renewal") && (
-              <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
-                <Checkbox checked={profile.crousScholarship} onCheckedChange={(c) => set({ crousScholarship: c === true })} />
-                {t.dates.scholarship}
-              </label>
-            )}
-            <label className="flex flex-col gap-1.5 text-sm font-medium">
-              {t.dates.institution}
-              <input className={field} maxLength={200} placeholder={t.dates.institutionHint} value={about.institution ?? ""} onChange={(e) => setAbout((a) => ({ ...a, institution: e.target.value || undefined }))} />
-            </label>
+            {institutionField()}
           </div>
         )}
+
+        {/* One Profile row on its own. The title already asks the question, so the field labels are hidden. */}
+        {current === "housing" && housingField((v) => pick(() => { const p = { ...profile, housing: v }; setDraft(p); return { p, ans: withAnswer("housing") }; }), true)}
+        {current === "bank" && bankField((v) => pick(() => { const p = { ...profile, hasBank: v }; setDraft(p); return { p, ans: withAnswer("bank") }; }), true)}
+        {current === "scholarship" && (
+          <YesNo label={title} hideLabel value={profile.crousScholarship} yes={t.profile.yes} no={t.profile.no}
+            onPick={(v) => pick(() => { const p = { ...profile, crousScholarship: v }; setDraft(p); return { p }; })} />
+        )}
+        {current === "arrival" && arrivalField(true)}
+        {current === "studyStart" && studyStartField(true)}
+        {current === "expiry" && expiryField(true)}
+        {current === "institution" && institutionField(true)}
       </section>
 
-      {(current === "situation" || current === "dates") && (
+      {needsButton && (
         <button type="button" onClick={() => advance()} className={cn(buttonVariants({ size: "lg" }), "h-12 rounded-2xl text-base font-semibold")}>
-          {editOnly ? t.saved : t.next}<ArrowRightIcon data-icon="inline-end" />
+          {editOnly ? t.save : <>{t.next}<ArrowRightIcon data-icon="inline-end" /></>}
         </button>
       )}
       {current !== "where" && !editOnly && (

@@ -2,24 +2,31 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
-/* App look: bottom tab bar, no footer, compact header. Used when the app is installed (home
-   screen; the attribute covers older iPhones and the ?pwa preview in dev), and on phone-sized
-   screens for the app screens (pages marked data-area="app"), so a phone browser looks like the
-   app too. The landing page and desktop keep the website look. */
-@custom-variant app {
-  @media (display-mode: standalone) {
-    @slot;
-  }
-  &:where([data-display="standalone"], [data-display="standalone"] *) {
-    @slot;
-  }
-  @media (width < 48rem) {
-    &:where(:root:has([data-area="app"]), :root:has([data-area="app"]) *) {
+/* Dark mode on screens only: paper always prints dark text on white. */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *) {
       @slot;
     }
   }
 }
+/* App look on the public pages (landing, privacy): no footer, no website menu. Used when the app
+   is installed on a phone (home screen; the attribute covers older iPhones and the ?pwa preview in
+   dev). Phone or computer is decided by width only: an installed app on a computer gets the
+   computer layout. The app screens have their own shell (components/app/AppShell.tsx). */
+@custom-variant app {
+  @media (display-mode: standalone) and (width < 48rem) {
+    @slot;
+  }
+  @media (width < 48rem) {
+    &:where([data-display="standalone"], [data-display="standalone"] *) {
+      @slot;
+    }
+  }
+}
+/* Set before the first paint by the script in app/layout.tsx. */
+@custom-variant returning (&:where([data-returning] *));
+@custom-variant signed-in (&:where([data-signed-in] *));
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -79,12 +86,15 @@
     --brand: oklch(0.5 0.21 264);
     --brand-foreground: oklch(0.985 0 0);
     --brand-light: oklch(0.8 0.12 250);
+    /* Brand colour used as text. Same as --brand in light mode; lighter in dark mode. */
+    --brand-ink: var(--brand);
     --primary: var(--brand);
     --primary-foreground: var(--brand-foreground);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
+    /* 0.53: at least 4.5:1 on white and on the grey panels (bg-muted). */
+    --muted-foreground: oklch(0.53 0 0);
     --accent: oklch(0.97 0 0);
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.577 0.245 27.325);
@@ -114,9 +124,11 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.205 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --brand: oklch(0.58 0.2 264);
+    /* Dark mode keeps white text on blue buttons at 5.8:1; blue text uses --brand-ink (8.8:1 on the page). */
+    --brand: oklch(0.52 0.21 264);
     --brand-foreground: oklch(0.985 0 0);
     --brand-light: oklch(0.8 0.12 250);
+    --brand-ink: oklch(0.75 0.13 262);
     --primary: var(--brand);
     --primary-foreground: var(--brand-foreground);
     --secondary: oklch(0.269 0 0);
@@ -143,6 +155,9 @@
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
 }
+
+/* Blue text in dark mode: the button blue is too dark to read on a dark page (4.4:1). */
+.dark .text-brand, .dark .hover\:text-brand:hover, .dark .prose-policy a:hover { color: var(--brand-ink); }
 
 @layer base {
   * {
@@ -246,11 +261,23 @@
 .prose-policy ul { list-style: disc; padding-left: 1.25rem; display: flex; flex-direction: column; gap: 0.35rem; }
 .prose-policy a { text-decoration: underline; text-underline-offset: 2px; }
 .prose-policy a:hover { color: var(--color-brand); }
-.prose-policy mark { background: color-mix(in oklab, orange 25%, transparent); padding: 0 0.25rem; border-radius: 0.25rem; }
+.prose-policy mark { color: inherit; background: color-mix(in oklab, orange 25%, transparent); padding: 0 0.25rem; border-radius: 0.25rem; }
 
 .print-only { display: none; }
 
 @media print {
+  /* Paper is always dark text on white, whatever the screen look. */
+  :root.dark {
+    color-scheme: light;
+    --background: oklch(1 0 0); --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0); --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0); --popover-foreground: oklch(0.145 0 0);
+    --muted: oklch(0.97 0 0); --muted-foreground: oklch(0.45 0 0);
+    --secondary: oklch(0.97 0 0); --accent: oklch(0.97 0 0);
+    --border: oklch(0.85 0 0); --input: oklch(0.85 0 0);
+    --brand: oklch(0.5 0.21 264); --brand-ink: oklch(0.5 0.21 264);
+    --destructive: oklch(0.577 0.245 27.325);
+  }
   @page { margin: 14mm; }
   body { font-size: 11pt; background: #fff; }
   header, footer, .no-print { display: none !important; }

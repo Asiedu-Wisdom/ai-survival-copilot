@@ -2,13 +2,14 @@
 // move, where they live now, their school and start date, and which answers were guessed
 // ("not sure yet" or skipped). Kept on the device (sc-journey) and in student_profiles.
 // Not put in share links: those carry only what the checklist needs.
+import type { Profile } from "./timeline.ts";
 
 export const PATHWAYS = ["in_france", "exchange", "independent", "unsure"] as const;
 /** in_france: already in France. exchange / independent: coming soon. unsure: not decided yet. */
 export type Pathway = (typeof PATHWAYS)[number];
 
 /** Answers that can be guessed. Each guess is shown on the Profile page, so it can be corrected. */
-export const GUESSABLE = ["nationality", "status", "city", "situation", "arrival"] as const;
+export const GUESSABLE = ["nationality", "status", "city", "housing", "bank", "arrival"] as const;
 export type Guessable = (typeof GUESSABLE)[number];
 
 export interface About {
@@ -33,7 +34,9 @@ export function cleanAbout(raw: unknown): About {
   if (typeof r.institution === "string" && r.institution.trim()) out.institution = r.institution.trim().slice(0, 200);
   if (typeof r.studyStart === "string" && DATE.test(r.studyStart)) out.studyStart = r.studyStart;
   if (Array.isArray(r.guessed)) {
-    const g = GUESSABLE.filter((x) => (r.guessed as unknown[]).includes(x));
+    // Older copies had one "situation" flag for housing and bank together: it now means both.
+    const given = (r.guessed as unknown[]).flatMap((x) => (x === "situation" ? ["housing", "bank"] : [x]));
+    const g = GUESSABLE.filter((x) => given.includes(x));
     if (g.length) out.guessed = g;
   }
   return out;
@@ -41,3 +44,15 @@ export function cleanAbout(raw: unknown): About {
 
 /** True when the student isn't in France yet (or hasn't said). */
 export const comingSoon = (a: About) => a.pathway === "exchange" || a.pathway === "independent" || a.pathway === "unsure";
+
+/** Renewal and job-search permits: the student is settled, so the journey is planned from today. */
+export const isSettled = (p: Profile) => p.nationality !== "eu" && (p.status === "student-renewal" || p.status === "aps");
+
+/**
+ * Whether the Crous scholarship question applies: already in France, and EU or on a student visa
+ * or permit. Onboarding and Profile both use this, so the row and the question match.
+ */
+export function asksScholarship(p: Profile, a: About): boolean {
+  if (comingSoon(a)) return false;
+  return p.nationality === "eu" || p.status === "vls-ts-student" || p.status === "student-renewal";
+}

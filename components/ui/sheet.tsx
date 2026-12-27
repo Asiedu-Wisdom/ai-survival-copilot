@@ -21,8 +21,9 @@ function SheetContent({
   className,
   children,
   side = "right",
+  closeLabel = "Close menu",
   ...props
-}: SheetPrimitive.Popup.Props & { side?: "right" | "left" }) {
+}: SheetPrimitive.Popup.Props & { side?: "right" | "left" | "bottom"; closeLabel?: string }) {
   return (
     <SheetPrimitive.Portal>
       <SheetPrimitive.Backdrop
@@ -32,18 +33,20 @@ function SheetContent({
       <SheetPrimitive.Popup
         data-slot="sheet-content"
         className={cn(
-          "fixed inset-y-0 z-50 flex w-[85vw] max-w-sm flex-col gap-4 bg-background p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground shadow-xl outline-none transition-transform duration-300 ease-out motion-reduce:transition-none",
-          side === "right"
-            ? "right-0 border-l border-border data-ending-style:translate-x-full data-starting-style:translate-x-full"
-            : "left-0 border-r border-border data-ending-style:-translate-x-full data-starting-style:-translate-x-full",
+          "fixed z-50 flex flex-col gap-4 bg-background p-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-foreground shadow-xl outline-none transition-transform duration-300 ease-out motion-reduce:transition-none",
+          side === "bottom"
+            ? "inset-x-0 bottom-0 max-h-[85dvh] rounded-t-3xl border-t border-border pt-5 data-ending-style:translate-y-full data-starting-style:translate-y-full"
+            : "inset-y-0 w-[85vw] max-w-sm pt-[max(1.5rem,env(safe-area-inset-top))]",
+          side === "right" && "right-0 border-l border-border data-ending-style:translate-x-full data-starting-style:translate-x-full",
+          side === "left" && "left-0 border-r border-border data-ending-style:-translate-x-full data-starting-style:-translate-x-full",
           className
         )}
         {...props}
       >
         {children}
         <SheetPrimitive.Close
-          className="absolute top-[max(1rem,env(safe-area-inset-top))] right-3 inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
-          aria-label="Close menu"
+          className={cn("absolute right-3 inline-flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground", side === "bottom" ? "top-3" : "top-[max(1rem,env(safe-area-inset-top))]")}
+          aria-label={closeLabel}
         >
           <XIcon className="size-5" />
         </SheetPrimitive.Close>

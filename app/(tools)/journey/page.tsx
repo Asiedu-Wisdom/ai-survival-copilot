@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { CalendarPlusIcon, CheckIcon, LinkIcon, PencilIcon, PrinterIcon } from "lucide-react";
+import { CalendarPlusIcon, CheckIcon, FileTextIcon, LinkIcon, PencilIcon, PrinterIcon } from "lucide-react";
 import { JourneyGate, List, ProgressBar, SaveStatus, ScreenHeader, SignInCard, TaskRow, niceDate, todayIso } from "@/components/journey/parts";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/useLang";
@@ -42,10 +42,11 @@ export default function JourneyPage() {
           <div className="flex flex-col gap-5">
             <ScreenHeader
               title={t.journey.title}
-              sub={<span className="flex flex-wrap items-center gap-x-2"><span>{t.home.overall(all.done, all.total)}</span><span aria-hidden>·</span><SaveStatus /></span>}
+              sub={<span className="flex flex-col gap-0.5"><span>{t.journey.sub}</span><span className="flex flex-wrap items-center gap-x-2"><span>{t.home.overall(all.done, all.total)}</span><span aria-hidden>·</span><SaveStatus /></span></span>}
             />
 
             <div className="no-print -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+              <Link href="/documents" className={chip}><FileTextIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.documents}</Link>
               <Link href="/profile" className={chip}><PencilIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.edit}</Link>
               <a className={chip} href={`/api/calendar?s=${code}`} title={t.journey.calAllLong}><CalendarPlusIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.calAll}</a>
               <button type="button" className={chip} onClick={share} title={t.journey.shareLong}><LinkIcon aria-hidden className="size-4 text-muted-foreground" />{t.journey.share}</button>

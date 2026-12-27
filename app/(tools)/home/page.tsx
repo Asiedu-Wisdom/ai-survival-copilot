@@ -6,7 +6,8 @@ import { ArrowRightIcon, CheckIcon, ChevronRightIcon, FileTextIcon, MapPinIcon, 
 import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
 import { comingSoon } from "@/modules/journey/about";
 import { LocalGuide } from "@/components/LocalGuide";
-import { JourneyGate, LatePill, List, ProgressRing, SaveStatus, ScreenHeader, SignInCard, TaskRow, dueLine, lateness, todayIso } from "@/components/journey/parts";
+import { JourneyGate, LatePill, List, ProgressRing, SaveStatus, ScreenHeader, SignInCard, TaskRow, dueLine, todayIso } from "@/components/journey/parts";
+import { lateness } from "@/modules/journey/lateness";
 import { CITIES } from "@/lib/cities";
 import { useLang } from "@/lib/useLang";
 import { nextTask, overallProgress, upcoming } from "@/modules/journey/engine";
@@ -15,6 +16,8 @@ import { COPY } from "@/modules/journey/journey.copy";
 import { useJourney } from "@/modules/journey/useJourney";
 import { CheckIn } from "@/components/journey/CheckIn";
 import { useChangeStatus } from "@/components/journey/feedback";
+import { COPY as SHELL } from "@/components/app/shell.copy";
+import { dayPart, firstName } from "@/lib/userName";
 
 function SectionTitle({ id, children, href, linkLabel }: { id: string; children: React.ReactNode; href?: string; linkLabel?: string }) {
   return (
@@ -28,7 +31,10 @@ function SectionTitle({ id, children, href, linkLabel }: { id: string; children:
 export default function HomePage() {
   const [lang] = useLang();
   const t = COPY[lang];
-  const { data: { profile, about } } = useJourney();
+  const { data: { profile, about }, user } = useJourney();
+  // Signed in: "Good evening, Wise". Guests: "Dashboard".
+  const first = firstName(user);
+  const title = first ? SHELL[lang].greeting[dayPart(new Date().getHours())](first) : t.home.title;
   const change = useChangeStatus();
   // Steps ticked here stay in "Coming up" until the page is left, so the tick is seen (and can be undone).
   const shown = useRef<Set<string>>(new Set());
@@ -55,11 +61,14 @@ export default function HomePage() {
         return (
           <div className="flex flex-col gap-6">
             <ScreenHeader
-              title={t.home.title}
+              title={title}
               typed
               sub={<span className="flex flex-wrap items-center gap-x-2">{profile && <span>{CITIES[profile.city].name}</span>}{profile && <span aria-hidden>·</span>}<SaveStatus /></span>}
             />
 
+            {/* Computers: the journey on the left, shortcuts and local help on the right. */}
+            <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8">
+            <div className="flex min-w-0 flex-col gap-6">
             {/* Progress */}
             <section aria-label={t.home.overall(all.done, all.total)} className="flex items-center gap-4 rounded-3xl border border-border bg-card p-4">
               <ProgressRing percent={all.percent} />
@@ -82,13 +91,13 @@ export default function HomePage() {
             {next && (
               <section aria-labelledby="next-step" key={next.id} className="slide-in flex flex-col gap-3 rounded-3xl bg-brand p-5 text-brand-foreground shadow-sm">
                 <span className="flex items-center justify-between gap-2">
-                  <span id="next-step" className="text-xs font-semibold tracking-wide uppercase opacity-80">{t.home.next}</span>
-                  {nextLate && <span className="rounded-full bg-white"><LatePill kind={nextLate} /></span>}
+                  <span id="next-step" className="text-xs font-semibold tracking-wide uppercase opacity-90">{t.home.next}</span>
+                  {nextLate && <span className="rounded-full bg-background"><LatePill kind={nextLate} /></span>}
                 </span>
                 <Link href={`/journey/task/${next.id}`} className="text-xl leading-snug font-semibold hover:underline">{next.title[lang]}</Link>
-                <span className="-mt-1 text-sm opacity-85">{dueLine(next, lang)}</span>
+                <span className="-mt-1 text-sm opacity-95">{dueLine(next, lang)}</span>
                 <span className="flex flex-wrap gap-2">
-                  <Link href={`/journey/task/${next.id}`} className="group inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-white px-4 text-sm font-semibold text-brand transition-transform active:scale-[0.97]">
+                  <Link href={`/journey/task/${next.id}`} className="group inline-flex h-10 shrink-0 items-center gap-1 rounded-full bg-background px-4 text-sm font-semibold text-brand transition-transform active:scale-[0.97]">
                     {t.home.open}<ArrowRightIcon aria-hidden className="size-4 transition-transform group-hover:translate-x-0.5" />
                   </Link>
                   {next.status !== "blocked" && (
@@ -119,10 +128,13 @@ export default function HomePage() {
               </section>
             )}
 
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-6">
             {/* Quick actions */}
             <section aria-labelledby="quick" className="no-print flex flex-col gap-2">
               <SectionTitle id="quick">{t.home.quick}</SectionTitle>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
                 {actions.map(({ href, label, Icon }) => (
                   <Link key={href} href={href} className="flex min-h-20 flex-col justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-sm leading-tight font-medium transition-colors hover:bg-muted/50 active:bg-muted">
                     <span className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon aria-hidden className="size-4.5" /></span>
@@ -133,6 +145,8 @@ export default function HomePage() {
             </section>
 
             {profile && <div className="no-print"><LocalGuide city={profile.city} lang={lang} /></div>}
+            </div>
+            </div>
           </div>
         );
       }}

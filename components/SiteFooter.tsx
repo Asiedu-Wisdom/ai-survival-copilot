@@ -2,14 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { OFFICIAL_SOURCES, TOOLS } from "@/components/landing/content";
+import { OFFICIAL_SOURCES } from "@/components/landing/content";
+import { APP_NAV } from "@/components/app/nav";
+import { COPY as SHELL } from "@/components/app/shell.copy";
 import { useLang } from "@/lib/useLang";
-import { HowItWorksLink } from "@/components/HowItWorksLink";
 import { COPY } from "./SiteFooter.copy";
 
-// Sign-in, account and offline pages are focused screens: no website footer
-// (they link to the privacy policy themselves). The installed app hides it everywhere.
-const NO_FOOTER = new Set(["/login", "/account", "/offline"]);
+// The offline page is a focused screen: no website footer. The installed phone app hides it everywhere.
+const NO_FOOTER = new Set(["/offline"]);
 
 export function SiteFooter() {
   const pathname = usePathname();
@@ -31,14 +31,11 @@ export function SiteFooter() {
         <div>
           <p className="mb-2 text-xs tracking-widest text-muted-foreground uppercase">{t.tools}</p>
           <ul className="flex flex-col">
-            {TOOLS.map((tool) => (
-              <li key={tool.href}>
-                <Link href={tool.href} className="inline-flex min-h-11 items-center text-sm hover:text-brand">{tool.label[lang]}</Link>
+            {APP_NAV.map((item) => (
+              <li key={item.id}>
+                <Link href={item.href} className="inline-flex min-h-11 items-center text-sm hover:text-brand">{SHELL[lang].nav[item.id]}</Link>
               </li>
             ))}
-            <li>
-              <HowItWorksLink label={t.howItWorks} className="inline-flex min-h-11 items-center text-sm hover:text-brand" />
-            </li>
           </ul>
         </div>
         <div>

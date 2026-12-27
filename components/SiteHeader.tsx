@@ -3,14 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { MenuIcon } from "lucide-react";
+import { ChevronLeftIcon, MenuIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { CitySelect } from "@/components/CitySelect";
 import { AccountLink } from "@/components/AccountLink";
-import { syncAuthChoiceCookie } from "@/lib/useUser";
-import { TOOLS } from "@/components/landing/content";
-import { HowItWorksLink } from "@/components/HowItWorksLink";
+import { ProfileMenu } from "@/components/app/ProfileMenu";
+import { APP_NAV, isActive } from "@/components/app/nav";
+import { COPY as SHELL } from "@/components/app/shell.copy";
+import { syncAuthChoiceCookie, useUser } from "@/lib/useUser";
 import { LanguageToggle } from "@/components/LanguageToggle";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
@@ -22,15 +23,45 @@ const ANCHORS = [
   { href: "/#ask", label: { en: "Ask", fr: "Questions" } },
 ];
 
+/** "Sign in" for guests, the profile icon for signed-in visitors. Before the session is read, the
+ *  signed-in mark set in <head> (app/layout.tsx) picks which one to show, so nothing jumps. */
+function HeaderAccount({ overHero }: { overHero: boolean }) {
+  const [lang] = useLang();
+  const t = COPY[lang];
+  const { user, ready, enabled } = useUser();
+  if (!enabled) return null;
+  const signIn = (
+    <Link
+      href="/login?next=/home"
+      className={cn(
+        "hidden min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors md:inline-flex",
+        overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
+        !ready && "md:signed-in:hidden",
+      )}
+    >
+      {t.signIn}
+    </Link>
+  );
+  if (!ready)
+    return (
+      <>
+        <span aria-hidden className="hidden size-11 items-center justify-center md:signed-in:inline-flex"><span className="size-9 rounded-full bg-muted" /></span>
+        {signIn}
+      </>
+    );
+  return user ? <ProfileMenu className={cn("hidden md:inline-flex", overHero && "hover:bg-white/10")} /> : signIn;
+}
+
 export function SiteHeader() {
   const pathname = usePathname();
   const landing = pathname === "/";
   const [lang] = useLang();
   const t = COPY[lang];
+  const nav = SHELL[lang].nav;
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
 
-  // The header is on every page, so it's where older visitors get the "already chose" cookie.
+  // The header is on every website page, so it's where older visitors get the "already chose" cookie.
   useEffect(() => syncAuthChoiceCookie(), []);
 
   useEffect(() => {
@@ -42,20 +73,10 @@ export function SiteHeader() {
 
   // Over the hero the header is transparent with light text; elsewhere it's a frosted bar.
   const overHero = landing && !scrolled && !open;
-
-  // Sign-in and account pages: just the logo, so nothing competes with the form.
-  if (pathname === "/login" || pathname === "/account") {
-    return (
-      <header className="no-print sticky top-0 z-40 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center px-[max(1rem,env(safe-area-inset-left))]">
-          <Link href="/" className="flex min-h-11 items-center gap-2 font-display text-xl tracking-wide uppercase">
-            <span aria-hidden className="inline-block size-3 rotate-45 bg-brand" />
-            Survival Copilot
-          </Link>
-        </div>
-      </header>
-    );
-  }
+  const link = cn(
+    "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
+    overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
+  );
 
   return (
     <header
@@ -65,54 +86,38 @@ export function SiteHeader() {
       )}
     >
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-[max(1rem,env(safe-area-inset-left))]">
-        <Link href="/" className="flex min-h-11 items-center gap-2 font-display text-xl tracking-wide uppercase">
-          <span aria-hidden className="inline-block size-3 rotate-45 bg-brand" />
-          Survival Copilot
-        </Link>
+        <div className="flex min-w-0 items-center gap-1">
+          {/* Installed app on a phone: the website menu is hidden, so offer the way back into the app. */}
+          <Link href="/home" aria-label={t.dashboard} className="-ml-2 hidden size-11 items-center justify-center rounded-lg text-brand app:inline-flex">
+            <ChevronLeftIcon aria-hidden className="size-6" />
+          </Link>
+          <Link href="/" className="flex min-h-11 items-center gap-2 font-display text-lg tracking-wide whitespace-nowrap uppercase sm:text-xl">
+            <span aria-hidden className="inline-block size-3 rotate-45 bg-brand" />
+            Survival Copilot
+          </Link>
+        </div>
 
-        <nav aria-label="Sections" className="hidden items-center gap-1 md:flex app:hidden">
+        <nav aria-label="Sections" className="hidden items-center gap-1 md:flex">
           {ANCHORS.map((a) => (
-            <Link
-              key={a.href}
-              href={a.href}
-              className={cn(
-                "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
-                overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
-              )}
-            >
+            <Link key={a.href} href={a.href} className={link}>
               {a.label[lang]}
             </Link>
           ))}
-          <Link
-            href="/resources"
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
-              overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
-            )}
-          >
+          <Link href="/resources" className={link}>
             {t.resources}
           </Link>
-          <HowItWorksLink
-            label={t.howItWorks}
-            className={cn(
-              "inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium transition-colors",
-              overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
-            )}
-          />
         </nav>
 
-        <div className="flex items-center gap-2">
-        {/* In the browser the phone menu holds the switch; the installed app has no menu, so it shows here. */}
-        <LanguageToggle onDark={overHero} className="hidden md:flex app:flex" />
         <div className="flex items-center gap-2 app:hidden">
-          <AccountLink
-            className={cn(
-              "hidden rounded-lg px-3 text-sm transition-colors md:inline-flex",
-              overHero ? "text-white/80 hover:text-white" : "text-muted-foreground hover:text-foreground",
-            )}
-          />
-          <Link href="/start" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 font-semibold")}>
-            {t.start}
+          <LanguageToggle onDark={overHero} className="hidden md:flex" />
+          <HeaderAccount overHero={overHero} />
+          {/* Returning visitors (signed in, or a journey on this device) go straight to their dashboard. */}
+          <Link href="/start" className={cn(buttonVariants({ size: "lg" }), "h-11 px-5 font-semibold returning:hidden")}>
+            {t.getStarted}
+          </Link>
+          <Link href="/home" className={cn(buttonVariants({ size: "lg" }), "hidden h-11 px-5 font-semibold returning:inline-flex")}>
+            <span className="sm:hidden">{t.dashboard}</span>
+            <span className="hidden sm:inline">{t.openDashboard}</span>
           </Link>
           <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger
@@ -134,29 +139,30 @@ export function SiteHeader() {
                   </Link>
                 ))}
                 <p className="pt-4 pb-1 text-xs tracking-widest text-muted-foreground uppercase">{t.tools}</p>
-                {TOOLS.map((tool) => (
+                {APP_NAV.map((item) => (
                   <Link
-                    key={tool.href}
-                    href={tool.href}
+                    key={item.id}
+                    href={item.href}
                     onClick={() => setOpen(false)}
-                    className={cn("flex min-h-11 items-center text-lg font-medium", pathname === tool.href && "text-brand")}
+                    className={cn("flex min-h-11 items-center text-lg font-medium", isActive(pathname, item) && "text-brand")}
                   >
-                    {tool.label[lang]}
+                    {nav[item.id]}
                   </Link>
                 ))}
-                <HowItWorksLink label={t.howItWorks} className="flex min-h-11 items-center text-left text-lg font-medium text-muted-foreground" onClick={() => setOpen(false)} />
               </nav>
               <div className="mt-auto flex flex-col gap-3">
                 <LanguageToggle className="self-start" />
                 <AccountLink className="text-lg" onNavigate={() => setOpen(false)} />
                 <CitySelect />
-                <Link href="/start" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "h-12 text-base font-semibold")}>
+                <Link href="/start" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "h-12 text-base font-semibold returning:hidden")}>
                   {t.build}
+                </Link>
+                <Link href="/home" onClick={() => setOpen(false)} className={cn(buttonVariants({ size: "lg" }), "hidden h-12 text-base font-semibold returning:inline-flex")}>
+                  {t.openDashboard}
                 </Link>
               </div>
             </SheetContent>
           </Sheet>
-        </div>
         </div>
       </div>
     </header>

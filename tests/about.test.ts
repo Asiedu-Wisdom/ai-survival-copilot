@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanAbout, comingSoon } from "../modules/journey/about.ts";
+import { asksScholarship, cleanAbout, comingSoon, isSettled } from "../modules/journey/about.ts";
 import { JOURNEY_KEY, readLocal, writeLocal } from "../modules/journey/local.ts";
 import { profileToRow, rowToAbout, rowToProfile } from "../modules/journey/rows.ts";
 import type { Profile } from "../modules/journey/timeline.ts";
@@ -21,6 +21,22 @@ test("cleanAbout keeps good values and drops bad ones", () => {
   );
   assert.deepEqual(cleanAbout({ pathway: "moon", residenceCountry: "Ghana", institution: "", studyStart: "15/09/2027", guessed: [] }), {});
   assert.equal(cleanAbout({ institution: "x".repeat(500) }).institution?.length, 200);
+});
+
+test("housing and bank are guessed separately; an old 'situation' guess means both", () => {
+  assert.deepEqual(cleanAbout({ guessed: ["situation", "city"] }).guessed, ["city", "housing", "bank"]);
+  assert.deepEqual(cleanAbout({ guessed: ["bank"] }).guessed, ["bank"]);
+  assert.deepEqual(cleanAbout({ guessed: ["housing", "situation"] }).guessed, ["housing", "bank"]);
+});
+
+test("one rule for the scholarship question and its Profile row", () => {
+  assert.equal(asksScholarship(profile, { pathway: "in_france" }), true);
+  assert.equal(asksScholarship(profile, { pathway: "exchange" }), false);
+  assert.equal(asksScholarship({ ...profile, nationality: "eu", status: "aps" }, {}), true);
+  assert.equal(asksScholarship({ ...profile, status: "aps" }, {}), false);
+  assert.equal(asksScholarship({ ...profile, status: "talent" }, {}), false);
+  assert.equal(isSettled({ ...profile, status: "student-renewal" }), true);
+  assert.equal(isSettled({ ...profile, nationality: "eu", status: "aps" }), false);
 });
 
 test("comingSoon: every pathway except already in France", () => {

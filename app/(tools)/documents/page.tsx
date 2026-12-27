@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { CircleSlashIcon, Undo2Icon } from "lucide-react";
+import { CircleSlashIcon, MapIcon, Undo2Icon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { JourneyGate, List, ProgressBar, SaveStatus, ScreenHeader } from "@/components/journey/parts";
 import { cn } from "@/lib/utils";
@@ -69,7 +69,8 @@ export default function DocumentsPage() {
             <ScreenHeader
               back={{ href: "/home", label: t.tool.home }}
               title={t.docs.title}
-              sub={<span className="flex flex-wrap items-center gap-x-2">{items.length > 0 && <><span>{t.docs.count(ready, counted.length)}</span><span aria-hidden>·</span></>}<SaveStatus /></span>}
+              sub={<span className="flex flex-col gap-0.5"><span>{t.docs.lead}</span><span className="flex flex-wrap items-center gap-x-2">{items.length > 0 && <><span>{t.docs.count(ready, counted.length)}</span><span aria-hidden>·</span></>}<SaveStatus /></span></span>}
+              actions={<Link href="/journey" className="no-print inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-sm font-medium whitespace-nowrap transition-colors hover:bg-muted/60"><MapIcon aria-hidden className="size-4 text-muted-foreground" />{t.docs.seeJourney}</Link>}
             />
             {items.length > 0 && <ProgressBar percent={percent} label={t.docs.count(ready, counted.length)} />}
             <p className="text-sm text-muted-foreground">{t.docs.sub} {t.docs.howTo}</p>

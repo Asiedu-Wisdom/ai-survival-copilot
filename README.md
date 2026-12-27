@@ -6,6 +6,7 @@ A free web app that helps new international students in France (especially from 
 - **Ask** answers end with a **Sources** list. Links from the knowledge base or city guides get a ✓ badge; any other link is marked ⚠ "not in our checked sources" and logged on the server (`chat: sources not in knowledge base`). Amounts and deadlines come with the date they were last checked. If a rule isn't in the knowledge base, the AI says "I don't know this for sure" and links the official page.
 - **Checklist** (`/timeline`): a 4-step onboarding (city, nationality, visa/permit type, housing, bank, dates) builds a branched to-do list. Tasks unlock in order (e.g. CAF needs a bank account and a validated visa), each task has a required-documents tracker, and everything is saved on the device and in a shareable link. Calendar export works on iPhone and Google Calendar. No AI cost.
 - **Scam Checker** (`/scam`): paste a landlord message or listing, get a Low/Medium/High risk score with the red flags quoted. A keyword scan runs too, so it still works if the AI is down.
+- **The app** (`/home` and the tool pages): a sidebar and top bar on a computer, bottom tabs on a phone (Dashboard · Journey · Documents · Ask · Explore). The top bar has a reminders bell (deadlines, permit end date, late steps, worked out from the journey on the device) and a profile icon with My profile (`/profile`, the onboarding answers) and Settings (`/settings`: account, sign-in, theme (light by default, or dark, or same as device), language). Everything works without an account.
 - **City selector** (Lille, Paris, Lyon, Marseille, Toulouse, other): local préfecture, Crous, CAF, transport and rent-cap info, injected into the AI prompt and the checklist. Data lives in `lib/cities.ts`; only add facts you can source.
 
 > Practical guidance, not legal advice. Every answer points to the official source.
@@ -57,16 +58,23 @@ Students can sign in at `/login` with Google or a code sent by email. Signing in
 
 What's stored: the student's email (by Supabase Auth) and their checklist (the same data as the share link, plus document ticks). Deleting a user in Supabase deletes their checklist too.
 
-7. **Self-service deletion:** run [`supabase/migrations/20261212000000_delete_account.sql`](supabase/migrations/20261212000000_delete_account.sql) in the SQL Editor. It powers the *Delete my account* button on `/account`.
+7. **Self-service deletion:** run [`supabase/migrations/20261212000000_delete_account.sql`](supabase/migrations/20261212000000_delete_account.sql) in the SQL Editor. It powers the *Delete my account* button in Settings (`/settings`).
 8. **V2 journey tables:** run [`supabase/migrations/20261213000000_journey.sql`](supabase/migrations/20261213000000_journey.sql) in the SQL Editor. It adds `student_profiles`, `student_journeys`, `student_task_progress` and `student_documents`, each limited to the student's own rows. It is safe to run twice and doesn't touch `checklists`. **Run it before deploying the V2 screens (M3):** signed-in students' journeys are saved there. Without it, they are kept on the device only and the app shows "Couldn't reach your account".
+9. **Passkeys (optional, off by default):** a signed-in student can add a passkey in Settings → Security, then use *Sign in with a passkey* on `/login` (fingerprint, face or device PIN instead of the email code). A passkey only signs them in to their account: it doesn't lock the app or the data on the device. It needs no database change. To turn it on:
+   1. Choose the production domain first. A passkey is tied to the *Relying Party ID*, and changing it later makes every existing passkey stop working.
+   2. In Supabase → Authentication → Passkeys, enable passkey authentication. Set *Relying Party ID* to that domain (no `https://`, no path), the display name to *Survival Copilot*, and the origins to `https://<that domain>`.
+   3. In Vercel → Settings → Environment Variables, set `NEXT_PUBLIC_PASSKEYS_ENABLED=1` for **Production only** (preview URLs are different domains, so passkeys can't work there), then redeploy.
+   4. Test on production: Safari on iPhone, the app installed on an iPhone home screen, Chrome on Android, and a computer.
+
+   Without the variable, or in a browser without `PublicKeyCredential`, nothing about passkeys is shown. Passkey support in Supabase is marked experimental, so check the [guide](https://supabase.com/docs/guides/auth/passkeys) if something changes.
 
 ## Installable app (PWA)
 
-The site installs to the home screen (Android: *Install app*; iPhone: Share → *Add to Home Screen*). Installed, it opens on the checklist with a bottom tab bar instead of the website header and footer.
+The site installs to the home screen (Android: *Install app*; iPhone: Share → *Add to Home Screen*). Installed, it opens on the Dashboard (`/home`); on a phone it shows the bottom tabs, on a computer the sidebar.
 
 - `app/manifest.ts`: name, icons (`public/icons/`, `app/apple-icon.png`), start page.
 - `public/sw.js`: the service worker (production only). App pages and build files are saved so the checklist opens offline; `/api` and `/auth` are never cached. Bump `VERSION` in it to clear old caches.
-- `standalone:` Tailwind variant (in `app/globals.css`) styles the installed app only. In development, add `?pwa` to a URL to preview that layout in a normal tab.
+- `app:` Tailwind variant (in `app/globals.css`) styles the public pages when shown inside the app installed on a phone (e.g. a back link to the Dashboard). In development, add `?pwa` to a URL to preview it in a normal tab.
 
 ## Updating the knowledge
 
@@ -75,16 +83,17 @@ Edit or add Markdown files in [`knowledge/`](knowledge/) (see its README). Each 
 ## Project layout
 
 ```
-app/page.tsx            landing page
-app/(tools)/            Home, Journey (stages, tasks), Documents, setup (/timeline), Ask, Scam Checker, Resources
-app/login/, app/account/ optional sign-in (Supabase) and account page; app/auth/* finish the sign-in
-app/manifest.ts         installable app; public/sw.js offline support; components/pwa/ tab bar, offline notice
+app/(site)/             public pages with the site header and footer: landing, privacy, offline
+app/(tools)/            the app: Home, Journey (stages, tasks), Documents, setup (/start), Profile, Settings, Ask, Scam Checker, Resources
+components/app/         app shell (sidebar, top bar, bottom tabs), nav.ts (the one list of pages), reminders bell, profile menu
+app/login/              optional sign-in (Supabase; passkeys behind a switch); app/auth/* finish the sign-in; /account redirects to /settings
+app/manifest.ts         installable app; public/sw.js offline support; components/pwa/ offline notice
 proxy.ts                refreshes the login session on each page request
 app/api/chat/route.ts   Claude API call (streaming)
 supabase/migrations/    database tables (V1 checklists, V2 journey) and account deletion
 supabase/tests/         access-rule (RLS) test for a throwaway local database
 modules/journey/        timeline.ts deadline rules; stages.ts, engine.ts the V2 journey; useJourney.tsx the shared store
-                        (local.ts on the device, rows.ts + store.ts in Supabase); reasons.ts, documents.ts
+                        (local.ts on the device, rows.ts + store.ts in Supabase); reasons.ts, documents.ts, reminders.ts
 lib/prompt.ts           system prompt + knowledge base
 knowledge/              source-cited facts, one file per topic
 docs/                   interview script and WhatsApp posts for user research

@@ -11,7 +11,6 @@ import {
 } from "@/data/resources";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/useLang";
-import { LanguageToggle } from "@/components/LanguageToggle";
 import { T } from "./resources.copy";
 
 // Leaflet needs `window`: load the map in the browser only.
@@ -54,7 +53,6 @@ export default function ResourcesPage() {
         icon={ShoppingBasketIcon}
         title={t.title}
         sub={<p>{t.sub}</p>}
-        aside={<LanguageToggle className="shrink-0 md:hidden app:hidden" />}
       />
 
       {/* Category filter chips (several can be on at once). */}

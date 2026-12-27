@@ -3,11 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRightIcon, Loader2Icon, MailCheckIcon } from "lucide-react";
+import { ArrowRightIcon, FingerprintIcon, Loader2Icon, MailCheckIcon } from "lucide-react";
 import { isAuthCode, safeNext } from "@/lib/supabase/config";
 import { AuthShell, GoogleLogo, LangSwitch } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase/client";
+import { passkeyErrorKind } from "@/lib/passkeys";
+import { usePasskeys } from "@/lib/usePasskeys";
 import { rememberAuthChoice, useUser } from "@/lib/useUser";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
@@ -22,13 +24,14 @@ export default function LoginPage() {
   const { user, ready } = useUser();
   const [lang, setLang] = useLang();
   const t = COPY[lang];
+  const passkeys = usePasskeys();
 
   const [next, setNext] = useState("/start");
   const [mode, setMode] = useState<"welcome" | "checklist" | "signIn">("signIn");
   const [errorKey, setErrorKey] = useState("");
   const [errorText, setErrorText] = useState("");
   const [email, setEmail] = useState("");
-  const [busy, setBusy] = useState<"" | "google" | "email" | "code">("");
+  const [busy, setBusy] = useState<"" | "google" | "email" | "code" | "passkey">("");
   const [code, setCode] = useState("");
   const [sentTo, setSentTo] = useState("");
   const [cooldown, setCooldown] = useState(0);
@@ -45,7 +48,7 @@ export default function LoginPage() {
 
   // Already signed in: nothing to do here.
   useEffect(() => {
-    if (ready && user) router.replace(next === "/login" ? "/account" : next);
+    if (ready && user) router.replace(next === "/login" ? "/settings" : next);
   }, [ready, user, next, router]);
 
   useEffect(() => {
@@ -69,6 +72,25 @@ export default function LoginPage() {
       setErrorText(error.message);
       setBusy("");
     }
+  }
+
+  // A passkey signs in to an account that already has one (added in Settings). Closing the prompt says nothing.
+  async function passkey() {
+    if (!supabase) return;
+    setBusy("passkey");
+    setErrorKey("");
+    setErrorText("");
+    const { error } = await supabase.auth.signInWithPasskey();
+    if (error) {
+      if (passkeyErrorKind(error) !== "cancelled") {
+        console.warn("passkey sign-in failed", error);
+        setErrorText(t.passkeyError);
+      }
+      setBusy("");
+      return;
+    }
+    rememberAuthChoice("account");
+    router.replace(next === "/login" ? "/settings" : next); // keep the spinner until the page changes
   }
 
   async function sendLink(to: string) {
@@ -209,6 +231,13 @@ export default function LoginPage() {
                 {busy === "google" ? <Loader2Icon aria-hidden className="size-5 animate-spin motion-reduce:animate-none" /> : <GoogleLogo />}
                 {t.google}
               </Button>
+
+              {passkeys && (
+                <Button variant="outline" size="lg" className="h-12 gap-3 text-[15px] font-semibold" onClick={passkey} disabled={!!busy}>
+                  {busy === "passkey" ? <Loader2Icon aria-hidden className="size-5 animate-spin motion-reduce:animate-none" /> : <FingerprintIcon aria-hidden className="size-5" />}
+                  {t.passkey}
+                </Button>
+              )}
 
               <div className="flex items-center gap-3 text-xs text-muted-foreground" aria-hidden>
                 <span className="h-px flex-1 bg-border" /> {t.or} <span className="h-px flex-1 bg-border" />

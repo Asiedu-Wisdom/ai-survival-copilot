@@ -29,7 +29,7 @@
 | Travel | **Guidance + outbound links** only; no booking or provider API until one is verified (coverage Ghana → France, terms, cost) | Brief rule 5 |
 | AI | Same grounded design; add **student context** and **per-stage knowledge selection** | Better answers, controlled cost |
 | i18n | **One app-wide language setting** with a single dictionary per module; `<html lang>` follows it | Fixes the V1 fragmentation |
-| Navigation | Bottom tabs: **Home · Journey · Ask · Explore · Profile** (installed app and mobile); same structure as a top/side nav on desktop | Matches the brief; reuses the V1 tab bar |
+| Navigation | Bottom tabs: **Home · Journey · Ask · Explore · Profile** (installed app and mobile); same structure as a top/side nav on desktop | Matches the brief; reuses the V1 tab bar. **Changed in the app shell (Dec 2026):** phone tabs are Dashboard · Journey · Documents · Ask · Explore; Profile and Settings moved to the profile icon in the top bar. See "App shell and Settings" after M4. |
 
 ---
 
@@ -51,7 +51,8 @@
 | `/scam` | Scam checker (reachable from the housing tasks and Explore) | V1 |
 | **`/explore`** | City hub: resources, transport, student services, emergency contacts | Wraps V1 `/resources` |
 | `/resources` | Kept as an alias of `/explore/resources` | V1 |
-| **`/profile`** | Profile editor, language, account, privacy, export, delete | Merges `/account` |
+| **`/profile`** | Profile editor: the onboarding answers, grouped, each editable on its own | Account and language moved to `/settings` |
+| **`/settings`** | Account (name, sign-out, delete), security (sign-in method, passkeys when switched on), appearance (theme, language), about | Replaces `/account`, which now redirects here |
 | `/timeline#s=…` | Old share links keep working (decoded and redirected to `/journey`) | V1 compatibility |
 
 ### 2.2 V2 first-time flow
@@ -306,6 +307,22 @@ Each milestone lists scope, files, acceptance criteria and risks. **Implementati
 - **Not done here:** `/explore` (M7) and the account page merge beyond linking to it.
 - **Signed-in sync tested with a real account (21 Dec 2026):** a step ticked and the city changed on a phone (Google sign-in) showed the same on a second device.
 
+### App shell and Settings (Dec 2026)
+
+Done on branch `app-shell-and-settings`. No database change.
+
+- **Navigation:** one list in `components/app/nav.ts` drives every menu.
+  - **Computer (≥ 768 px):** sidebar with Dashboard, My journey, Documents, Ask, Scam check, Resources. A top bar shows the page name, the city picker (Ask, Scam check, Resources), the language switch, the reminders bell and the profile icon.
+  - **Phone:** bottom tabs Dashboard · Journey · Documents · Ask · Explore (Explore opens `/resources`; Scam check is reached from there and from the housing steps).
+  - **Profile icon menu:** My profile, Settings, Privacy, Sign out (or Sign in for guests).
+  - The public pages (landing, privacy, offline) are in their own `(site)` group with the site header and footer; `/start` has a focused header.
+- **`/profile`:** grouped (You / Visa and dates / Housing and money). Each row opens just its question; housing and bank are separate questions now (an old "situation" answer is split).
+- **`/settings`:** display name (saved in the account), email and sign-in method, last save, sign-out with the "also remove from this device" option, account deletion; the sign-in method; theme (light by default; dark or same as device if chosen, kept in `sc-theme`; applied before the page paints and printed in light) and language; about and version. `/account` redirects here.
+- **Passkeys (off):** add, rename and remove in Settings → Security, "Sign in with a passkey" on `/login`. Shown only when `NEXT_PUBLIC_PASSKEYS_ENABLED=1` and the browser supports WebAuthn. A passkey signs in to the account; it doesn't lock the app. Turning it on needs the Supabase and Vercel steps in the README (Accounts, step 9).
+- **Passwords:** not added, by decision.
+- **Tests:** `tests/userName.test.ts`, `tests/reminders.test.ts`, `tests/passkeys.test.ts`, plus nav and copy checks in `tests/i18n.test.ts`. Browser checks at 1440 / 1024 / 768 / 390 px in English and French, light and dark (axe colour contrast on 16 pages), the reminders bell, and passkeys with Supabase requests intercepted.
+- **Not checked here:** signed-in flows against the real project, installed apps on real phones, and passkeys on real devices.
+
 ### M5: Pre-arrival content (P1): research first, then build
 
 Content work, gated on official-source research. **Ghana first:**
@@ -341,6 +358,12 @@ Each procedure file must have sources, `last_checked`, `review_due`, `applies_to
 
 - In-app reminders on `/home` (upcoming deadlines, renewals) computed from the journey.
 - Push or email only after consent, opt-out, time zones and provider are designed (P3).
+
+**Status (Dec 2026): in-app part done** (branch `app-shell-and-settings`).
+
+- **Rules** (`modules/journey/reminders.ts`), most serious first: a legal deadline passed; a legal deadline within 30 days (also for steps waiting on another); the visa or permit ends within 90 days (non-EU students; links to the renewal step, or Ask); a recommended date passed; a recommended date within 7 days. Finished and "doesn't apply" steps are skipped, one reminder per step.
+- **Bell** in the top bar on every app page: unread count, a popover on a computer and a bottom sheet on a phone, "Mark all as read", and an empty state. Read reminders are kept on the device (`sc-reminders-read`, personal data); a new date makes a reminder unread again.
+- **Not done:** push and email (still P3).
 
 ### Later (P3)
 

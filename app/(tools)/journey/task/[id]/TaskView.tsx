@@ -5,7 +5,8 @@ import { ArrowRightIcon, CalendarIcon, CalendarPlusIcon, ExternalLinkIcon, FileT
 import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { JourneyGate, LatePill, SaveStatus, ScreenHeader, StatusDot, StatusPill, domain, lateness, niceDate, todayIso } from "@/components/journey/parts";
+import { JourneyGate, LatePill, SaveStatus, ScreenHeader, StatusDot, StatusPill, domain, niceDate, todayIso } from "@/components/journey/parts";
+import { lateness } from "@/modules/journey/lateness";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/useLang";
 import { SAVED_STATUSES, nextTask } from "@/modules/journey/engine";
@@ -190,7 +191,7 @@ export function TaskView({ id }: { id: string }) {
               {nextOther ? (
                 <Link href={`/journey/task/${nextOther.id}`} className="group flex min-h-16 items-center gap-3 rounded-2xl bg-brand px-4 py-3 text-brand-foreground transition-transform active:scale-[0.99]">
                   <span className="flex min-w-0 flex-1 flex-col">
-                    <span className="text-xs font-semibold tracking-wide uppercase opacity-80">{t.task.next}</span>
+                    <span className="text-xs font-semibold tracking-wide uppercase opacity-90">{t.task.next}</span>
                     <span className="leading-snug font-semibold">{nextOther.title[lang]}</span>
                   </span>
                   <ArrowRightIcon aria-hidden className="size-5 shrink-0 transition-transform group-hover:translate-x-0.5" />

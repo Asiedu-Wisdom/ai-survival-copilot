@@ -43,12 +43,20 @@ test("after sign-in we only redirect within the site", () => {
 });
 
 const visit = (over: Partial<Parameters<typeof shouldShowWelcome>[0]> = {}) =>
-  shouldShowWelcome({ path: "/", method: "GET", hasChoice: false, signedIn: false, isBot: false, ua: "Mozilla/5.0 (iPhone)", ...over });
+  shouldShowWelcome({ path: "/", method: "GET", hasChoice: false, signedIn: false, isBot: false, isPhone: true, ua: "Mozilla/5.0 (iPhone)", ...over });
 
-test("a first visit to any page goes to the welcome page first", () => {
+test("on a phone, a first visit to any page goes to the welcome page first", () => {
   assert.equal(visit(), true);
   assert.equal(visit({ path: "/ask" }), true);
   assert.equal(visit({ path: "/scam" }), true);
+});
+
+test("on a computer or tablet, / shows the landing page; entering the app shows the welcome page", () => {
+  const desk = { isPhone: false, ua: "Mozilla/5.0 (Windows NT 10.0)" };
+  assert.equal(visit(desk), false);
+  assert.equal(visit({ ...desk, path: "/home" }), true);
+  assert.equal(visit({ ...desk, path: "/ask" }), true);
+  assert.equal(visit({ ...desk, path: "/privacy" }), false);
 });
 
 test("no welcome page once chosen, when signed in, or on the login and checklist pages", () => {
