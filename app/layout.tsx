@@ -22,10 +22,8 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover",
   // The <head> theme script replaces these with the colour of the chosen look.
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
-    { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
-  ],
+  // Light unless the person chose otherwise; the <head> theme script sets the dark colour when needed.
+  themeColor: THEME_COLORS.light,
 };
 
 // Sets <html lang> from the saved choice (or the browser) before the first paint.

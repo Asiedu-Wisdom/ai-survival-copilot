@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { THEME_KEY, isThemeChoice, type ThemeChoice } from "./theme";
+import { DEFAULT_THEME, THEME_KEY, isThemeChoice, type ThemeChoice } from "./theme";
 
 declare global {
   interface Window {
@@ -34,12 +34,12 @@ export function ThemeSync() {
 
 /** The saved appearance choice and a setter that applies it at once. */
 export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {
-  const [choice, setChoice] = useState<ThemeChoice>("system");
+  const [choice, setChoice] = useState<ThemeChoice>(DEFAULT_THEME);
   useEffect(() => {
     const read = () => {
       try {
         const s = localStorage.getItem(THEME_KEY);
-        setChoice(isThemeChoice(s) ? s : "system");
+        setChoice(isThemeChoice(s) ? s : DEFAULT_THEME);
       } catch {}
     };
     read();
@@ -48,7 +48,8 @@ export function useTheme(): [ThemeChoice, (c: ThemeChoice) => void] {
   }, []);
   const set = useCallback((c: ThemeChoice) => {
     try {
-      if (c === "system") localStorage.removeItem(THEME_KEY);
+      // Light is the default, so it needs no key; "system" and "dark" are saved.
+      if (c === DEFAULT_THEME) localStorage.removeItem(THEME_KEY);
       else localStorage.setItem(THEME_KEY, c);
     } catch {}
     setChoice(c);

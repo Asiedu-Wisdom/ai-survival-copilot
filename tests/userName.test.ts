@@ -38,7 +38,9 @@ test("appearance: saved choice wins, otherwise follow the device", async () => {
   assert.equal(resolveDark("dark", false), true);
   assert.equal(resolveDark("light", true), false);
   assert.equal(resolveDark("system", true), true);
-  assert.equal(resolveDark(null, true), true);
-  assert.equal(resolveDark("purple", false), false);
+  assert.equal(resolveDark(null, true), false); // no choice yet: light, even on a dark device
+  assert.equal(resolveDark(undefined, true), false);
+  assert.equal(resolveDark("system", false), false);
+  assert.equal(resolveDark("purple", true), false);
   assert.equal(isThemeChoice("system"), true);
 });
