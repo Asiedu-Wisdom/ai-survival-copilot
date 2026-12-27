@@ -18,6 +18,7 @@ const en = {
   sidebarLabel: "Main navigation",
   tabsLabel: "App navigation",
   logoLabel: "Survival Copilot, go to the dashboard",
+  siteLabel: "Survival Copilot, go to the home page",
   bell: {
     label: "Reminders",
     labelCount: (n: number) => (n === 0 ? "Reminders, none unread" : `Reminders, ${n} unread`),
@@ -69,6 +70,7 @@ const fr: typeof en = {
   sidebarLabel: "Navigation principale",
   tabsLabel: "Navigation de l'application",
   logoLabel: "Survival Copilot, aller au tableau de bord",
+  siteLabel: "Survival Copilot, aller à la page d'accueil",
   bell: {
     label: "Rappels",
     labelCount: (n: number) => (n === 0 ? "Rappels, aucun non lu" : `Rappels, ${n} non lu${n > 1 ? "s" : ""}`),

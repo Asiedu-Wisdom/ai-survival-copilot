@@ -29,11 +29,15 @@ const WIDE_PAGES = ["/home"];
 
 const pad = "px-[max(1rem,env(safe-area-inset-left))]";
 
-/** The app's logo: a blue diamond and the name in the app's text face. Goes to the Dashboard. */
-export function AppLogo({ compact = false, className }: { compact?: boolean; className?: string }) {
+/**
+ * The app's logo: a blue diamond and the name in the app's text face. By default it goes to the
+ * Dashboard; with `site` it goes to the public home page (the landing page on a computer; phones are
+ * sent on to the Dashboard by proxy.ts, so the phone top bar keeps the default).
+ */
+export function AppLogo({ compact = false, site = false, className }: { compact?: boolean; site?: boolean; className?: string }) {
   const [lang] = useLang();
   return (
-    <Link href="/home" aria-label={COPY[lang].logoLabel} className={cn("flex min-h-11 shrink-0 items-center gap-2.5 font-semibold tracking-tight", className)}>
+    <Link href={site ? "/" : "/home"} aria-label={site ? COPY[lang].siteLabel : COPY[lang].logoLabel} className={cn("flex min-h-11 shrink-0 items-center gap-2.5 font-semibold tracking-tight", className)}>
       <span aria-hidden className="inline-block size-3 rotate-45 bg-brand" />
       {!compact && <span>Survival Copilot</span>}
     </Link>
@@ -46,7 +50,7 @@ function Sidebar({ pathname }: { pathname: string }) {
   const t = COPY[lang];
   return (
     <aside className="no-print sticky top-0 hidden h-dvh w-56 shrink-0 flex-col gap-6 border-r border-border bg-muted/30 px-3 pt-4 pb-6 md:flex lg:w-64">
-      <AppLogo className="px-3 text-[17px]" />
+      <AppLogo site className="px-3 text-[17px]" />
       <nav aria-label={t.sidebarLabel}>
         <ul className="flex flex-col gap-0.5">
           {APP_NAV.map((item) => {
@@ -140,7 +144,7 @@ function FocusedShell({ children }: { children: React.ReactNode }) {
     <>
       <header className="no-print sticky top-0 z-40 border-b border-border bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className={cn("mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 md:h-16", pad)}>
-          <AppLogo />
+          <AppLogo site />
           <LanguageToggle />
         </div>
       </header>
