@@ -15,6 +15,7 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 export function ResourceMap({
   places,
   focus,
+  center,
   lang,
   apple,
   className,
@@ -22,6 +23,8 @@ export function ResourceMap({
   places: Resource[];
   /** `n` changes on every tap, so tapping the same place twice re-centres the map. */
   focus: { id: string; n: number } | null;
+  /** Where the map starts, and where it goes when there are no pins (the chosen city). */
+  center: { lat: number; lng: number; zoom: number };
   lang: "en" | "fr";
   apple: boolean;
   className?: string;
@@ -46,7 +49,7 @@ export function ResourceMap({
       const L = (await import("leaflet")).default;
       if (cancelled || !el.current) return;
       if (!map.current) {
-        map.current = L.map(el.current, { scrollWheelZoom: false }).setView([50.645, 3.1], 11);
+        map.current = L.map(el.current, { scrollWheelZoom: false }).setView([center.lat, center.lng], center.zoom);
         L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
           maxZoom: 19,
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -68,13 +71,15 @@ export function ResourceMap({
         pins.current.set(p.id, pin);
       }
       if (located.length) m.fitBounds(L.latLngBounds(located.map((p) => [p.lat, p.lng] as [number, number])), { padding: [30, 30], maxZoom: 15, animate: false });
+      else m.setView([center.lat, center.lng], center.zoom, { animate: false });
       // A "Show on map" tap that came before the map finished loading.
       openPin(focusRef.current?.id ?? null);
     })();
     return () => {
       cancelled = true;
     };
-  }, [places, lang, apple]);
+    // center is a constant object per city: its identity changes only with the city.
+  }, [places, center, lang, apple]);
 
   useEffect(() => openPin(focus?.id ?? null), [focus]);
 

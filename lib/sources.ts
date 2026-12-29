@@ -1,8 +1,10 @@
-// Which URLs count as "our checked sources": every URL in knowledge/*.md plus the city guide
-// links in lib/cities.ts. Used to badge answer sources and to catch invented links.
+// Which URLs count as "our checked sources": every URL in knowledge/*.md, the city guide links in
+// lib/cities.ts and the https links of the Resources places (data/resources.ts). Used to badge
+// answer sources and to catch invented links.
 // Small and dependency-free, so the browser can use it too.
 import { KNOWLEDGE_URLS } from "./knowledge-urls.generated.ts";
 import { CITIES } from "./cities.ts";
+import { RESOURCES } from "../data/resources.ts";
 
 /** Compares URLs loosely: http/https, "www.", a trailing slash, letter case of the host and a #fragment don't matter. */
 export function normalizeUrl(raw: string): string | null {
@@ -18,14 +20,15 @@ export function normalizeUrl(raw: string): string | null {
 }
 
 const cityUrls = JSON.stringify(CITIES).match(/https?:\/\/[^\s"')]+/g) ?? [];
+const placeUrls = RESOURCES.map((r) => r.url).filter((u): u is string => !!u?.startsWith("https://"));
 
 const KNOWN = new Set(
-  [...KNOWLEDGE_URLS, ...cityUrls, "https://www.service-public.gouv.fr"]
+  [...KNOWLEDGE_URLS, ...cityUrls, ...placeUrls, "https://www.service-public.gouv.fr"]
     .map(normalizeUrl)
     .filter((u): u is string => u !== null),
 );
 
-/** True if the URL is one we have checked (it appears in the knowledge base or the city guides). */
+/** True if the URL is one we have checked (knowledge base, city guides or Resources places). */
 export function isKnownSource(url: string): boolean {
   const n = normalizeUrl(url);
   return n !== null && KNOWN.has(n);

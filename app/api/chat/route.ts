@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { SYSTEM_PROMPT, sourcesFallback } from "@/lib/prompt";
 import { cityPromptBlock, isCityId } from "@/lib/cities";
+import { placesPromptBlock } from "@/data/resources";
 import { allow, clientIp } from "@/lib/rateLimit";
 import { MODEL, fallbackParams } from "@/lib/model";
 import { unknownSourcesIn } from "@/lib/sources";
@@ -13,6 +14,11 @@ const MAX_TURNS = 20;
 const MAX_CHARS = 4000;
 
 type ChatTurn = { role: "user" | "assistant"; content: string };
+
+function cityFacts(city: Parameters<typeof cityPromptBlock>[0]): string {
+  const places = placesPromptBlock(city);
+  return places ? `${cityPromptBlock(city)}\n\n${places}` : cityPromptBlock(city);
+}
 
 export async function POST(req: Request) {
   const limit = await allow("chat:" + clientIp(req));
@@ -48,8 +54,9 @@ export async function POST(req: Request) {
     ...fallbackParams(MODEL),
     system: [
       { type: "text", text: SYSTEM_PROMPT, cache_control: { type: "ephemeral" } },
-      // Uncached: today's date (for the last_checked rule) and the city, after the cached block.
-      { type: "text", text: `Today's date: ${new Date().toISOString().slice(0, 10)}\n\n<local_city_facts>\n${cityPromptBlock(city)}\n</local_city_facts>` },
+      // Uncached: today's date (for the last_checked rule) and the city with its Resources places,
+      // after the cached block. Lille's places are in the knowledge base, so its list is empty.
+      { type: "text", text: `Today's date: ${new Date().toISOString().slice(0, 10)}\n\n<local_city_facts>\n${cityFacts(city)}\n</local_city_facts>` },
     ],
     messages: turns,
   });

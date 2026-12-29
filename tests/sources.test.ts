@@ -10,6 +10,12 @@ test("URLs from the knowledge base and the city guides are known", () => {
   assert.ok(isKnownSource("https://www.service-public.gouv.fr")); // the "I don't know" fallback link
 });
 
+test("links of the Resources places are known", () => {
+  assert.ok(isKnownSource("https://cop1.fr/ville/lyon/")); // data/resources.ts, Cop1 Lyon
+  assert.ok(isKnownSource("https://cop1.fr/beneficier")); // Cop1, Other city, no trailing slash
+  assert.ok(!isKnownSource("mailto:maison-internationale@univ-lille.fr"));
+});
+
 test("small differences in how a URL is written don't matter", () => {
   assert.ok(isKnownSource("https://etudiant.gouv.fr/cvec")); // no www, no trailing slash
   assert.ok(isKnownSource("http://www.etudiant.gouv.fr/cvec/#top")); // http, fragment

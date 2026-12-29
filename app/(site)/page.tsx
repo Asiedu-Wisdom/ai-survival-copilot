@@ -24,7 +24,7 @@ const two = (n: number) => String(n + 1).padStart(2, "0");
 /** The "Real life here" cards, in order. Each shows only if its photo exists (data/photos.ts). */
 const LIFE = [
   { id: "food", href: "/resources?c=food" },
-  { id: "market", href: "/resources?c=african,budget" },
+  { id: "market", href: "/resources?c=african,world,budget" },
   { id: "papers", href: "/start" },
 ] as const;
 

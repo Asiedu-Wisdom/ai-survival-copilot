@@ -9,6 +9,11 @@ import { isFinished } from "@/modules/journey/lateness";
 import type { Profile } from "@/modules/journey/timeline";
 import { COPY } from "@/modules/journey/journey.copy";
 import { List } from "@/components/journey/parts";
+import { RESOURCES } from "@/data/resources";
+
+/** The cities Linkee hands out parcels in, from its Resources entry. */
+const LINKEE_AREAS = RESOURCES.find((r) => r.id === "linkee")?.areas ?? [];
+const linkeeIn = (city: Profile["city"]) => LINKEE_AREAS === "all" || LINKEE_AREAS.includes(city);
 
 /**
  * Help a settled student may be missing. The links are general: we say "may" because the app
@@ -20,7 +25,7 @@ export function entitledItems(profile: Profile, journey: Journey, lang: "en" | "
   const caf = journey.tasks.find((x) => x.id === "caf");
   return [
     student && { id: "meal", label: t.meal, href: "/resources?c=food" },
-    student && profile.city === "lille" && { id: "linkee", label: t.linkee, href: "/resources?c=food" },
+    student && linkeeIn(profile.city) && { id: "linkee", label: t.linkee, href: "/resources?c=food" },
     caf && !isFinished(caf) && { id: "caf", label: t.caf, href: "/journey/task/caf" },
     { id: "vitale", label: t.vitale, href: "https://www.ameli.fr" },
   ].filter((x): x is { id: string; label: string; href: string } => !!x).slice(0, 4);
