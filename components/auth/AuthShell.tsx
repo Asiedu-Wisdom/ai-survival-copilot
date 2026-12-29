@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import { CalendarCheckIcon, MessageCircleQuestionIcon, ShieldCheckIcon } from "lucide-react";
+import { Photo } from "@/components/Photo";
+import { photo } from "@/data/photos";
 import type { Lang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
 
@@ -31,11 +33,17 @@ const PANEL = {
 /** Split layout for sign-in and account pages: brand panel on large screens, the form on the right. */
 export function AuthShell({ lang, children, compactOnMobile = true }: { lang: Lang; children: React.ReactNode; compactOnMobile?: boolean }) {
   const p = PANEL[lang];
+  const welcomePhoto = photo("welcome");
   return (
     <main data-area="app" className="grid min-h-[calc(100svh-4rem)] lg:grid-cols-[1.05fr_1fr]">
       {/* Brand panel (large screens) */}
       <aside className="relative hidden overflow-hidden bg-[#14193a] text-white lg:flex" aria-hidden={false}>
-        <Image src="/hero.jpg" alt="" fill sizes="50vw" className="object-cover object-center opacity-60" priority />
+        {welcomePhoto ? (
+          // Not preloaded: this panel is hidden on phones, and a preload would download it there too.
+          <Photo photo={welcomePhoto} sizes="(min-width: 1024px) 52vw, 1px" className="opacity-60" />
+        ) : (
+          <Image src="/hero.jpg" alt="" fill sizes="50vw" className="object-cover object-center opacity-60" preload />
+        )}
         <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-[#0b0f26] via-[#0b0f26]/70 to-[#0b0f26]/30" />
         <div className="relative flex w-full flex-col justify-end gap-8 p-12 xl:p-16">
           <div className="flex flex-col gap-4">

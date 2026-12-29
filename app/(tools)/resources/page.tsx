@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { ExternalLinkIcon, ListIcon, MailIcon, MapIcon, MapPinIcon, NavigationIcon, ShoppingBasketIcon } from "lucide-react";
 import { ToolHeading } from "@/components/ToolHeading";
+import { Photo } from "@/components/Photo";
+import { photo } from "@/data/photos";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -97,9 +99,15 @@ export default function ResourcesPage() {
           <ul className="flex flex-col gap-3">
             {shown.map((r) => {
               const dir = directionsUrl(r, apple);
+              const pic = photo(r.photo ?? r.id);
               return (
                 <li key={r.id}>
-                  <Card className="rounded-2xl">
+                  <Card className={cn("rounded-2xl", pic && "pt-0")}>
+                    {pic && (
+                      <div className="relative aspect-video bg-muted">
+                        <Photo photo={pic} sizes="(min-width: 768px) 52rem, 100vw" />
+                      </div>
+                    )}
                     <CardHeader className="gap-1">
                       <p className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
                         <span aria-hidden className="size-2.5 rounded-full" style={{ background: CATEGORIES[r.category].color }} />

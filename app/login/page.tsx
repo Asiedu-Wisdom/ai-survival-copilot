@@ -7,6 +7,8 @@ import { ArrowRightIcon, FingerprintIcon, Loader2Icon, MailCheckIcon } from "luc
 import { isAuthCode, safeNext } from "@/lib/supabase/config";
 import { AuthShell, GoogleLogo, LangSwitch } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/button";
+import { Photo } from "@/components/Photo";
+import { photo } from "@/data/photos";
 import { getSupabase } from "@/lib/supabase/client";
 import { passkeyErrorKind } from "@/lib/passkeys";
 import { usePasskeys } from "@/lib/usePasskeys";
@@ -25,6 +27,7 @@ export default function LoginPage() {
   const [lang, setLang] = useLang();
   const t = COPY[lang];
   const passkeys = usePasskeys();
+  const welcomePhoto = photo("welcome");
 
   const [next, setNext] = useState("/start");
   const [mode, setMode] = useState<"welcome" | "checklist" | "signIn">("signIn");
@@ -212,6 +215,13 @@ export default function LoginPage() {
       ) : (
         // ---------- Sign-in options ----------
         <div className="flex flex-col gap-6">
+          {/* Phones see this welcome page first (proxy.ts), so the welcome photo is here too, small enough
+              that "Continue without an account" stays on screen at 390x844. Large screens have the side panel. */}
+          {mode === "welcome" && welcomePhoto && (
+            <div className="relative h-40 overflow-hidden rounded-2xl bg-muted lg:hidden">
+              <Photo photo={welcomePhoto} decorative position="50% 12%" sizes="(min-width: 1024px) 1px, (min-width: 448px) 416px, calc(100vw - 40px)" />
+            </div>
+          )}
           <div className="flex flex-col gap-2">
             <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">{heading.title}</h1>
             <p className="text-muted-foreground">{heading.sub}</p>

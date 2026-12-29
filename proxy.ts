@@ -67,6 +67,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages only: skip API routes, auth callbacks, Next.js internals and static files.
-  matcher: ["/((?!api|auth|_next/static|_next/image|icon.svg|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:png|jpg|jpeg|svg|webp|ico)$).*)"],
+  // Pages only: skip API routes, auth callbacks, Next.js internals and static files (images, the demo clip).
+  matcher: ["/((?!api|auth|_next/static|_next/image|icon.svg|favicon.ico|sw.js|manifest.webmanifest|.*\\.(?:png|jpg|jpeg|svg|webp|ico|mp4|webm)$).*)"],
 };

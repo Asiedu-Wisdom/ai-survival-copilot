@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { PHOTOS } from "@/data/photos";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FILL THIS IN before publishing the Google sign-in app or sharing the site.
@@ -29,6 +30,9 @@ const contact = (fr = false) =>
   );
 
 const ext = { target: "_blank", rel: "noopener noreferrer" } as const;
+
+/** Photos by other people (data/photos.ts). The section is hidden when there are none. */
+const CREDITED = PHOTOS.filter((p) => p.credit);
 
 export default function PrivacyPage() {
   return (
@@ -311,6 +315,21 @@ export default function PrivacyPage() {
           <h2>Modifications</h2>
           <p>En cas de modification, nous mettrons à jour la date ci-dessus. Les changements importants seront signalés sur le site.</p>
         </div>
+
+        {CREDITED.length > 0 && (
+          <section id="photo-credits" aria-labelledby="photo-credits-title" className="mt-4 flex flex-col gap-3 border-t border-border pt-6">
+            <h2 id="photo-credits-title">Photo credits · Crédits photo</h2>
+            <ul>
+              {CREDITED.map((p) => (
+                <li key={p.id}>
+                  {p.alt.en} / <span lang="fr">{p.alt.fr}</span>:{" "}
+                  {p.sourceUrl ? <a href={p.sourceUrl} {...ext}>{p.credit}</a> : p.credit}
+                  {p.licence && <>, {p.licence}</>}.
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         <p className="mt-6 text-sm">
           <Link href="/">← Back to Survival Copilot / Retour à l&apos;accueil</Link>
