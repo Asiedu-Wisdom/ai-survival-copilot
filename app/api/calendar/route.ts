@@ -10,7 +10,9 @@ export function GET(req: Request) {
   if (!state) return new Response("Invalid or missing checklist link.", { status: 400 });
 
   const only = url.searchParams.get("id");
-  const tasks = buildTimeline(state.profile).filter((t) => (only ? t.id === only : !state.done.includes(t.id)));
+  // Today's date sets the yearly steps (the next tax declaration).
+  const today = new Date().toISOString().slice(0, 10);
+  const tasks = buildTimeline(state.profile, today).filter((t) => (only ? t.id === only : !state.done.includes(t.id)));
   if (!tasks.length) return new Response("Nothing to add.", { status: 404 });
 
   return new Response(toICS(tasks, state.lang), {

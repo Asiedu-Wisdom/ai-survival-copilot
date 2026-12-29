@@ -5,8 +5,8 @@ import { ArrowRightIcon, CalendarIcon, CalendarPlusIcon, ExternalLinkIcon, FileT
 import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
-import { JourneyGate, LatePill, SaveStatus, ScreenHeader, StatusDot, StatusPill, domain, niceDate, todayIso } from "@/components/journey/parts";
-import { lateness } from "@/modules/journey/lateness";
+import { JourneyGate, LatePill, SaveStatus, ScreenHeader, StatusDot, StatusPill, domain, monthName, niceDate, todayIso } from "@/components/journey/parts";
+import { lateness, notOpenYet } from "@/modules/journey/lateness";
 import { cn } from "@/lib/utils";
 import { useLang } from "@/lib/useLang";
 import { SAVED_STATUSES, nextTask } from "@/modules/journey/engine";
@@ -65,7 +65,7 @@ export function TaskView({ id }: { id: string }) {
             <ScreenHeader back={{ href: `/journey/${task.stage}`, label: STAGE_LABELS[task.stage][lang] }} title={task.title[lang]} />
             <div className="-mt-2 flex flex-wrap items-center gap-2">
               <StatusPill status={task.status} />
-              {late && <LatePill kind={late} />}
+              {(late === "deadline" || late === "late") && <LatePill kind={late} />}
             </div>
             <p className="text-[15px] leading-relaxed">{task.detail[lang]}</p>
 
@@ -102,7 +102,7 @@ export function TaskView({ id }: { id: string }) {
                   />
                 </label>
               )}
-              {task.status === "blocked" && <p className="px-1 text-sm text-muted-foreground">{t.statusHelp.blocked}</p>}
+              {task.status === "blocked" && <p className="px-1 text-sm text-muted-foreground">{notOpenYet(task) ? t.statusHelp.notOpen(monthName(task.opensOn!, lang)) : t.statusHelp.blocked}</p>}
             </fieldset>
 
             {/* Details */}
@@ -114,7 +114,8 @@ export function TaskView({ id }: { id: string }) {
               )}
 
               <Detail icon={CalendarIcon} title={t.task.when}>
-                <p className="text-[15px]">{t.recommended} <span className="font-semibold">{niceDate(task.due, lang)}</span></p>
+                {/* A recommended date long past (no legal deadline): "When you can" instead of the old date. */}
+                {late === "anytime" ? <p className="text-[15px] font-semibold">{t.whenYouCan}</p> : <p className="text-[15px]">{t.recommended} <span className="font-semibold">{niceDate(task.due, lang)}</span></p>}
                 {task.hardDeadline && <p className={cn("text-[15px]", late === "deadline" && "text-destructive")}>{t.deadline} <span className="font-semibold">{niceDate(task.hardDeadline, lang)}</span></p>}
                 {!finished && (
                   <p className="no-print mt-1 flex flex-wrap gap-2">

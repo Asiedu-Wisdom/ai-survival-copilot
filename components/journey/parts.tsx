@@ -9,7 +9,7 @@ import { getSupabase } from "@/lib/supabase/client";
 import { useLang } from "@/lib/useLang";
 import { SAVED_STATUSES, type Journey, type JourneyTask, type TaskStatus } from "@/modules/journey/engine";
 import { whyShown } from "@/modules/journey/reasons";
-import { lateness } from "@/modules/journey/lateness";
+import { lateness, notOpenYet } from "@/modules/journey/lateness";
 import { COPY } from "@/modules/journey/journey.copy";
 import { useJourney } from "@/modules/journey/useJourney";
 import { TypeText } from "@/components/TypeText";
@@ -34,9 +34,20 @@ export function domain(url: string) {
   }
 }
 
-/** "By 27 Nov", plus " · Deadline 20 Feb 2027" when there is a legal deadline. */
-export function dueLine(task: JourneyTask, lang: "en" | "fr") {
+/** "April" / "avril": the month a step opens in. */
+export function monthName(d: string, lang: "en" | "fr") {
+  return new Intl.DateTimeFormat(lang === "fr" ? "fr-FR" : "en-GB", { month: "long", timeZone: "UTC" }).format(new Date(d + "T00:00:00Z"));
+}
+
+/**
+ * "By 27 Nov", plus " · Deadline 20 Feb 2027" when there is a legal deadline.
+ * "Opens in April" for a step not open yet, and "When you can" for a recommended date long past
+ * (no legal deadline: see lateness.ts).
+ */
+export function dueLine(task: JourneyTask, lang: "en" | "fr", today = todayIso()) {
   const t = COPY[lang];
+  if (notOpenYet(task)) return t.opensIn(monthName(task.opensOn!, lang));
+  if (lateness(task, today) === "anytime") return t.whenYouCan;
   const due = `${t.dueShort} ${shortDate(task.due, lang)}`;
   return task.hardDeadline ? `${due} · ${t.deadlineShort} ${shortDate(task.hardDeadline, lang)}` : due;
 }
@@ -64,6 +75,7 @@ export function StatusPill({ status }: { status: TaskStatus }) {
   );
 }
 
+/** Only for "deadline" and "late": a step that is "anytime" gets no pill. */
 export function LatePill({ kind }: { kind: "deadline" | "late" }) {
   const [lang] = useLang();
   const t = COPY[lang];
@@ -78,14 +90,17 @@ export function LatePill({ kind }: { kind: "deadline" | "late" }) {
 export function TaskMeta({ task }: { task: JourneyTask }) {
   const [lang] = useLang();
   const t = COPY[lang];
-  const late = lateness(task, todayIso());
+  const today = todayIso();
+  const late = lateness(task, today);
   if (task.savedStatus === "done") return <span className="text-muted-foreground">{t.status.done}</span>;
   if (task.savedStatus === "not_applicable") return <span className="text-muted-foreground">{t.status.not_applicable}</span>;
+  // Not open yet: "Opens in April" says it all.
+  const prefix = notOpenYet(task) ? "" : task.status === "blocked" ? `${t.status.blocked} · ` : task.status === "in_progress" ? `${t.status.in_progress} · ` : "";
   return (
     <span className={cn(late === "deadline" ? "text-destructive" : late === "late" ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>
-      {task.status === "blocked" ? `${t.status.blocked} · ` : task.status === "in_progress" ? `${t.status.in_progress} · ` : ""}
-      {dueLine(task, lang)}
-      {late && ` · ${late === "deadline" ? t.deadlinePassed : t.overdue}`}
+      {prefix}
+      {dueLine(task, lang, today)}
+      {(late === "deadline" || late === "late") && ` · ${late === "deadline" ? t.deadlinePassed : t.overdue}`}
     </span>
   );
 }
@@ -111,8 +126,9 @@ export function TickButton({ task }: { task: JourneyTask }) {
 
   if (task.status === "blocked") {
     const first = task.blockedBy.map((id) => journey?.tasks.find((x) => x.id === id)?.title[lang]).filter(Boolean).join(", ");
+    const why = notOpenYet(task) ? t.statusHelp.notOpen(monthName(task.opensOn!, lang)) : t.feedback.waitingOn(first);
     return (
-      <button type="button" className={tap} aria-label={`${task.title[lang]}: ${t.status.blocked}`} onClick={() => toast({ message: t.feedback.waitingOn(first) })}>
+      <button type="button" className={tap} aria-label={`${task.title[lang]}: ${t.status.blocked}`} onClick={() => toast({ message: why })}>
         <StatusDot status="blocked" />
       </button>
     );

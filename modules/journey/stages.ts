@@ -14,6 +14,7 @@ export const STAGE_IDS = [
   "travel",
   "arrival",
   "settle-in",
+  "this-year",
   "student-life",
 ] as const;
 export type StageId = (typeof STAGE_IDS)[number];
@@ -28,6 +29,7 @@ export const STAGE_LABELS: Record<StageId, L> = {
   travel: { en: "Travel to France", fr: "Voyage vers la France" },
   arrival: { en: "First weeks in France", fr: "Premières semaines en France" },
   "settle-in": { en: "Settle in", fr: "S'installer" },
+  "this-year": { en: "This year in France", fr: "Cette année en France" },
   "student-life": { en: "During your studies", fr: "Pendant vos études" },
 };
 
@@ -43,13 +45,14 @@ export interface JourneyTemplate {
 }
 
 /**
- * Students already in France: the V1 checklist, split into stages. Task ids are the V1 ids,
- * so existing progress and share links keep working.
+ * Students in France: the V1 checklist split into stages, plus the steps added since. Task ids are the
+ * V1 ids, so existing progress and share links keep working. Settled students (a card, not a first-year
+ * visa) see their "arrival" and "settle-in" steps under "this-year" instead (engine.ts).
  */
-export const IN_FRANCE_V1: JourneyTemplate = {
+export const IN_FRANCE: JourneyTemplate = {
   id: "in-france",
-  version: 1,
-  stages: ["arrival", "settle-in", "student-life"],
+  version: 2,
+  stages: ["arrival", "settle-in", "this-year", "student-life"],
   taskStage: {
     housing: "arrival",
     "attestation-hebergement": "arrival",
@@ -63,15 +66,27 @@ export const IN_FRANCE_V1: JourneyTemplate = {
     health: "settle-in",
     "carte-vitale": "settle-in",
     caf: "settle-in",
+    "home-insurance": "settle-in",
+    "civil-liability": "settle-in",
     renewal: "student-life",
     "aps-change-status": "student-life",
+    "tax-return": "student-life",
   },
   retiredTaskIds: [],
 };
 
-/** Every version a template has had, oldest first. Add the new one here when a version is raised. */
+/**
+ * Every version a template has had, oldest first. Add the new one here when a version is raised.
+ * Earlier lists are written out by hand: they must not change when the live template does.
+ */
 export const TEMPLATE_HISTORY: Record<string, { version: number; taskIds: string[] }[]> = {
-  "in-france": [{ version: 1, taskIds: Object.keys(IN_FRANCE_V1.taskStage) }],
+  "in-france": [
+    {
+      version: 1,
+      taskIds: ["housing", "attestation-hebergement", "phone", "transport", "visa-validation", "residence-certificate", "work", "bank", "cvec", "health", "carte-vitale", "caf", "renewal", "aps-change-status"],
+    },
+    { version: 2, taskIds: Object.keys(IN_FRANCE.taskStage) },
+  ],
 };
 
-export const TEMPLATES: Record<string, JourneyTemplate> = { [IN_FRANCE_V1.id]: IN_FRANCE_V1 };
+export const TEMPLATES: Record<string, JourneyTemplate> = { [IN_FRANCE.id]: IN_FRANCE };

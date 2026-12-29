@@ -15,7 +15,7 @@ export interface SavedState {
 const HOUSING: Housing[] = ["crous", "private", "homestay", "none"];
 // Append only: links store the index, so reordering would change old links.
 const NATIONALITY: Nationality[] = ["eu", "algerian", "other", "ghanaian"];
-const STATUS: Status[] = ["vls-ts-student", "student-renewal", "aps", "talent", "other"];
+const STATUS: Status[] = ["vls-ts-student", "student-renewal", "aps", "talent", "other", "other-card"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 function toB64Url(s: string): string {

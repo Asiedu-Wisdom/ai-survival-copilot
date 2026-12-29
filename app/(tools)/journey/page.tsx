@@ -60,7 +60,8 @@ export default function JourneyPage() {
             <ol className="relative flex flex-col gap-7">
               {/* the line that joins the stage numbers */}
               <span aria-hidden className="absolute top-4 bottom-4 left-[15px] w-px bg-border" />
-              {journey.stages.map((stage, i) => {
+              {/* Stages with no step for this student are hidden (settled students have no "first weeks"). */}
+              {journey.stages.filter((s) => s.tasks.length).map((stage, i) => {
                 const complete = stage.total > 0 && stage.done === stage.total;
                 const label = STAGE_LABELS[stage.id][lang];
                 return (

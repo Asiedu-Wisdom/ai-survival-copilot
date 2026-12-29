@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { ChevronRightIcon, RotateCcwIcon, SettingsIcon, ShieldCheckIcon } from "lucide-react";
-import { JourneyGate, List, ScreenHeader, SaveStatus, niceDate } from "@/components/journey/parts";
+import { JourneyGate, List, ScreenHeader, SaveStatus, niceDate, todayIso } from "@/components/journey/parts";
 import { CITIES } from "@/lib/cities";
 import { useLang } from "@/lib/useLang";
 import { asksScholarship, comingSoon, isSettled, type Guessable } from "@/modules/journey/about";
 import { STATUS_LABELS } from "@/modules/journey/timeline";
 import { useJourney } from "@/modules/journey/useJourney";
+import { alreadyList } from "@/modules/journey/already";
 import { T as CHECKLIST } from "../timeline/timeline.copy";
 import { COPY } from "../start/start.copy";
 
@@ -33,6 +34,8 @@ export default function ProfilePage() {
           const eu = prof.nationality === "eu";
           const settled = isSettled(prof);
           const g = new Set<Guessable>(about.guessed ?? []);
+          // "What have you already done?" (students already in France), with how many are ticked.
+          const already = coming ? [] : alreadyList(prof, data.progress, todayIso());
           // Each row opens its own question (/start?edit=<row>) and comes back here.
           const groups: Group[] = [
             {
@@ -68,6 +71,11 @@ export default function ProfilePage() {
                   : []),
                 ...(asksScholarship(prof, about) ? [{ key: "scholarship", label: p.rows.scholarship, value: prof.crousScholarship ? p.yes : p.no, edit: "scholarship" }] : []),
               ],
+            },
+            {
+              id: "steps",
+              title: p.groups.steps,
+              rows: already.length ? [{ key: "already", label: p.rows.already, value: t.already.count(already.filter((x) => x.savedStatus === "done").length), edit: "already" }] : [],
             },
           ];
           return (

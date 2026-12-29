@@ -9,7 +9,8 @@ import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
 import { comingSoon } from "@/modules/journey/about";
 import { LocalGuide } from "@/components/LocalGuide";
 import { JourneyGate, LatePill, List, ProgressRing, SaveStatus, ScreenHeader, SignInCard, TaskRow, dueLine, todayIso } from "@/components/journey/parts";
-import { lateness } from "@/modules/journey/lateness";
+import { lateness, notOpenYet } from "@/modules/journey/lateness";
+import { EntitledCard } from "@/components/journey/EntitledCard";
 import { CITIES } from "@/lib/cities";
 import { useLang } from "@/lib/useLang";
 import { nextTask, overallProgress, upcoming } from "@/modules/journey/engine";
@@ -46,12 +47,15 @@ export default function HomePage() {
         const all = overallProgress(journey);
         const next = nextTask(journey);
         const current = journey.stages.find((s) => s.tasks.some((x) => x.savedStatus !== "done" && x.savedStatus !== "not_applicable"));
-        const fresh = upcoming(journey, todayIso(), 30).filter((x) => x.status !== "blocked" && x.id !== next?.id).slice(0, 4);
+        // Steps long past a date that was only a recommendation ("When you can") aren't "coming up".
+        const fresh = upcoming(journey, todayIso(), 30).filter((x) => x.status !== "blocked" && x.id !== next?.id && lateness(x, todayIso()) !== "anytime").slice(0, 4);
         const kept = journey.tasks.filter((x) => shown.current.has(x.id) && !fresh.includes(x) && x.id !== next?.id);
         const soon = [...kept, ...fresh].sort((a, b) => a.due.localeCompare(b.due));
         shown.current = new Set(soon.map((x) => x.id));
-        const waiting = journey.tasks.filter((x) => x.status === "blocked").slice(0, 3);
-        const nextLate = next ? lateness(next, todayIso()) : null;
+        // Steps not open yet (the tax declaration before April) aren't waiting on another step.
+        const waiting = journey.tasks.filter((x) => x.status === "blocked" && !notOpenYet(x)).slice(0, 3);
+        const late = next ? lateness(next, todayIso()) : null;
+        const nextLate = late === "deadline" || late === "late" ? late : null;
         const actions: { href: string; label: string; Icon: typeof SoupIcon; photo?: PhotoData }[] = [
           { href: "/ask", label: t.home.actions.ask, Icon: MessageCircleQuestionIcon },
           { href: "/documents", label: t.home.actions.documents, Icon: FileTextIcon },
@@ -130,6 +134,8 @@ export default function HomePage() {
                 <List>{waiting.map((x) => <TaskRow key={x.id} task={x} />)}</List>
               </section>
             )}
+
+            {profile && <EntitledCard profile={profile} journey={journey} />}
 
             </div>
 

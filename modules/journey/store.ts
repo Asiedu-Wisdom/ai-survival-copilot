@@ -6,7 +6,7 @@ import { cleanDocs } from "../../lib/checklistSync.ts";
 import type { TaskProgress } from "./engine.ts";
 import { cleanDocStatuses, type DocStatus, type JourneyData } from "./local.ts";
 import { profileToRow, progressToRows, rowsToProgress, v1ToRows, type ProfileRow } from "./rows.ts";
-import { IN_FRANCE_V1, type JourneyTemplate } from "./stages.ts";
+import { IN_FRANCE, type JourneyTemplate } from "./stages.ts";
 
 export type StoreResult<T> = { ok: true; data: T } | { ok: false; error: string };
 
@@ -101,7 +101,7 @@ export async function setDocumentStatus(db: SupabaseClient, userId: string, docu
  * Used after sign-in when this device's copy is newer, and after each change. Upserts only:
  * nothing is deleted, so a task that disappears from the journey keeps its progress.
  */
-export async function saveAll(db: SupabaseClient, userId: string, data: JourneyData, lang: "en" | "fr", template: JourneyTemplate = IN_FRANCE_V1): Promise<StoreResult<null>> {
+export async function saveAll(db: SupabaseClient, userId: string, data: JourneyData, lang: "en" | "fr", template: JourneyTemplate = IN_FRANCE): Promise<StoreResult<null>> {
   if (!data.profile) return { ok: true, data: null };
   const progress = progressToRows(userId, data.progress);
   const docs = Object.entries(data.docs).map(([document_id, status]) => ({ user_id: userId, document_id, status }));

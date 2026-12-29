@@ -8,15 +8,17 @@ import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
 import { List, StatusDot, ScreenHeader, dueLine } from "@/components/journey/parts";
 import { buttonVariants } from "@/components/ui/button";
 import { CheckRow, DateField, Options, TextField, YesNo } from "@/components/journey/fields";
+import { EntitledCard } from "@/components/journey/EntitledCard";
 import { useFeedback } from "@/components/journey/feedback";
 import { CITIES, CITY_IDS, type CityId } from "@/lib/cities";
 import { getStoredCity } from "@/lib/useCity";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
 import { GUESSABLE, asksScholarship, comingSoon, isSettled, type About, type Guessable, type Pathway } from "@/modules/journey/about";
-import { buildJourney } from "@/modules/journey/engine";
+import { buildJourney, type ProgressMap } from "@/modules/journey/engine";
+import { alreadyList as listFor, withTicks } from "@/modules/journey/already";
 import { STAGE_LABELS } from "@/modules/journey/stages";
-import { STATUS_LABELS, type Housing, type Nationality, type Profile, type Status } from "@/modules/journey/timeline";
+import { STATUS_LABELS, academicYear, type Housing, type Nationality, type Profile, type Status } from "@/modules/journey/timeline";
 import { useJourney } from "@/modules/journey/useJourney";
 import { T as CHECKLIST } from "../timeline/timeline.copy";
 import { COPY } from "./start.copy";
@@ -24,22 +26,42 @@ import { COPY } from "./start.copy";
 const today = () => new Date().toISOString().slice(0, 10);
 const DEFAULT: Profile = { city: "lille", nationality: "other", status: "vls-ts-student", housing: "crous", hasBank: false, arrivalDate: today(), crousScholarship: false };
 
-/** Setup questions. "situation" and "dates" group several answers. */
-type SetupStep = "where" | "nationality" | "residence" | "permit" | "city" | "situation" | "dates";
+/** Setup questions. "situation" and "dates" group several answers; "already" ticks the steps done. */
+type SetupStep = "where" | "nationality" | "residence" | "permit" | "city" | "situation" | "dates" | "already";
 /** One Profile row changed on its own (/start?edit=<id>). */
 type RowStep = "housing" | "bank" | "institution" | "arrival" | "studyStart" | "expiry" | "scholarship";
 type StepId = SetupStep | RowStep;
-const EDIT_STEPS: StepId[] = ["where", "nationality", "residence", "permit", "city", "situation", "dates", "housing", "bank", "institution", "arrival", "studyStart", "expiry", "scholarship"];
+const EDIT_STEPS: StepId[] = ["where", "nationality", "residence", "permit", "city", "situation", "dates", "already", "housing", "bank", "institution", "arrival", "studyStart", "expiry", "scholarship"];
 /** Questions answered by a tap: in edit mode the tap saves and goes back to Profile. */
 const TAP_STEPS: StepId[] = ["where", "nationality", "residence", "permit", "city", "housing", "bank", "scholarship"];
 
-/** The questions that apply, in order. Students coming soon skip the permit and situation questions. */
-function stepsFor(about: About, p: Profile): SetupStep[] {
-  if (comingSoon(about)) return ["where", "nationality", "residence", "city", "dates"];
-  return ["where", "nationality", ...(p.nationality === "eu" ? [] : ["permit" as const]), "city", "situation", "dates"];
-}
-/** Renewal and job-search permits: the student is settled, so the journey is planned from today. */
+/** A card or a job-search permit: the student is settled, so the journey is planned from today. */
 const settled = isSettled;
+
+/**
+ * The profile as it will be saved. Students coming soon have no housing or bank yet. A student who
+ * becomes settled is planned from today; one whose saved profile was already settled keeps that
+ * date, so due dates don't slide each time an answer changes.
+ */
+function finalProfile(p: Profile, a: About, saved: Profile | null): Profile {
+  let out = { ...p };
+  if (comingSoon(a)) out = { ...out, housing: "none", hasBank: false };
+  if (settled(out) && !(saved && settled(saved))) out.arrivalDate = today();
+  return out;
+}
+
+/** The steps "What have you already done?" lists for these answers (modules/journey/already.ts). */
+const alreadyList = (p: Profile, progress: ProgressMap) => listFor(p, progress, today());
+
+/**
+ * The questions that apply, in order. Students coming soon skip the permit and situation questions.
+ * Students already here end with "What have you already done?" when there is something to tick.
+ */
+function stepsFor(about: About, p: Profile, progress: ProgressMap): SetupStep[] {
+  if (comingSoon(about)) return ["where", "nationality", "residence", "city", "dates"];
+  const list: SetupStep[] = ["where", "nationality", ...(p.nationality === "eu" ? [] : ["permit" as const]), "city", "situation", "dates"];
+  return alreadyList(p, progress).length ? [...list, "already"] : list;
+}
 /** The answers that matter for this student, so an unanswered one is flagged as guessed. */
 function relevant(about: About, p: Profile): Guessable[] {
   const g: Guessable[] = ["nationality", "city"];
@@ -54,7 +76,7 @@ export default function StartPage() {
   const t = COPY[lang];
   const tc = CHECKLIST[lang];
   const router = useRouter();
-  const { loaded, data, setProfile } = useJourney();
+  const { loaded, data, setProfile, setTaskStatus } = useJourney();
   const { toast } = useFeedback();
 
   const [profile, setDraft] = useState<Profile>(DEFAULT);
@@ -66,6 +88,8 @@ export default function StartPage() {
   /** ?edit=<question>: change one answer from Profile, then go back there. */
   const [editOnly, setEditOnly] = useState<StepId | null>(null);
   const [show, setShow] = useState(false);
+  /** Ticks of "What have you already done?". Null until changed: then the steps saved as done are ticked. */
+  const [ticks, setTicks] = useState<Set<string> | null>(null);
   const decided = useRef(false);
 
   useEffect(() => {
@@ -98,16 +122,22 @@ export default function StartPage() {
     setShow(true);
   }, [loaded, data.profile, data.about, router]);
 
-  const steps = stepsFor(about, profile);
+  const steps = stepsFor(about, finalProfile(profile, about, data.profile), data.progress);
+  // The "already done" list for the current answers. Ticks for steps no longer in it don't count.
+  const already = useMemo(() => (comingSoon(about) ? [] : alreadyList(finalProfile(profile, about, data.profile), data.progress)), [profile, about, data.profile, data.progress]);
+  const ticked = new Set(ticks ? already.filter((x) => ticks.has(x.id)).map((x) => x.id) : already.filter((x) => x.savedStatus === "done").map((x) => x.id));
+  const tick = (ids: string[], on: boolean) => setTicks(() => {
+    const n = new Set(ticked);
+    for (const id of ids) if (on) n.add(id); else n.delete(id);
+    return n;
+  });
   const idx = step === "preview" ? steps.length : steps.indexOf(step as SetupStep);
   const set = (patch: Partial<Profile>) => setDraft((p) => ({ ...p, ...patch }));
   const mark = (g: Guessable, ok = true) => setAnswered((s) => { const n = new Set(s); if (ok) n.add(g); else n.delete(g); return n; });
 
   /** The profile and onboarding answers as they'll be saved. */
   function finalise(p = profile, a = about, ans = answered): { profile: Profile; about: About } {
-    let out = { ...p };
-    if (comingSoon(a)) out = { ...out, housing: "none", hasBank: false };
-    if (settled(out)) out.arrivalDate = today();
+    const out = finalProfile(p, a, data.profile);
     const guessed = relevant(a, out).filter((g) => !ans.has(g));
     return { profile: out, about: { ...a, guessed: guessed.length ? guessed : undefined } };
   }
@@ -115,6 +145,14 @@ export default function StartPage() {
   function save(p = profile, a = about, ans = answered) {
     const f = finalise(p, a, ans);
     setProfile(f.profile, f.about);
+    // Then the "already done" ticks: ticked steps become done, unticked ones that were done go back to
+    // not started. In progress, not applicable and notes are left alone.
+    if (ticks && !comingSoon(f.about)) {
+      for (const x of alreadyList(f.profile, data.progress)) {
+        if (ticks.has(x.id) && x.savedStatus !== "done") setTaskStatus(x.id, "done");
+        else if (!ticks.has(x.id) && x.savedStatus === "done") setTaskStatus(x.id, "not_started");
+      }
+    }
     return f;
   }
 
@@ -126,7 +164,10 @@ export default function StartPage() {
       router.push("/profile");
       return;
     }
-    const list = stepsFor(a, p);
+    const list = stepsFor(a, finalProfile(p, a, data.profile), data.progress);
+    // A changed answer can remove steps: drop their ticks, so they don't come back ticked.
+    const ids = new Set(alreadyList(finalProfile(p, a, data.profile), data.progress).map((x) => x.id));
+    setTicks((cur) => (cur ? new Set([...cur].filter((id) => ids.has(id))) : cur));
     const i = list.indexOf(step as SetupStep);
     setStep(i >= 0 && i < list.length - 1 ? list[i + 1] : "preview");
     window.scrollTo({ top: 0 });
@@ -147,15 +188,17 @@ export default function StartPage() {
   const preview = useMemo(() => {
     if (step !== "preview") return null;
     const f = finalise();
-    return { ...f, journey: buildJourney(f.profile, data.progress) };
+    // The preview counts the ticks of "What have you already done?" before they are saved.
+    const progress = comingSoon(f.about) ? data.progress : withTicks(data.progress, alreadyList(f.profile, data.progress), ticks, new Date().toISOString());
+    return { ...f, journey: buildJourney(f.profile, progress, today()) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, profile, about, answered, data.progress]);
+  }, [step, profile, about, answered, data.progress, ticks]);
 
   if (!show) return <div aria-busy="true" className="min-h-[60vh]" />;
 
   // ---------- Preview ----------
   if (step === "preview" && preview) {
-    const { journey, about: a } = preview;
+    const { journey, about: a, profile: p } = preview;
     const first = journey.tasks.filter((x) => x.savedStatus !== "done" && x.savedStatus !== "not_applicable").slice(0, 3);
     return (
       <div className="flex flex-col gap-5">
@@ -170,6 +213,7 @@ export default function StartPage() {
           ))}
         </ol>
         {comingSoon(a) && <BeforeLeaving />}
+        {first.length === 0 && <p className="rounded-2xl bg-brand/10 px-4 py-3 text-sm font-medium">{t.preview.nothingLeft}</p>}
         {first.length > 0 && (
           <section className="flex flex-col gap-2">
             <h2 className="px-1 text-base font-semibold">{t.preview.firstSteps}</h2>
@@ -186,6 +230,7 @@ export default function StartPage() {
             </List>
           </section>
         )}
+        {!comingSoon(a) && <EntitledCard profile={p} journey={journey} />}
         {a.guessed?.length ? (
           <p className="flex gap-2.5 rounded-2xl bg-amber-500/10 px-4 py-3 text-sm leading-snug">
             <InfoIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" />
@@ -207,7 +252,7 @@ export default function StartPage() {
   const coming = comingSoon(about);
   const title = {
     where: t.where.q, nationality: t.nationality.q, residence: t.residence.q, permit: t.permit.q,
-    city: t.city.q, situation: t.situation.q, dates: t.dates.q,
+    city: t.city.q, situation: t.situation.q, dates: t.dates.q, already: t.already.q,
     housing: t.edit.housing, bank: t.edit.bank, institution: t.edit.institution,
     arrival: coming ? t.edit.arrivalComing : t.edit.arrival, studyStart: t.edit.studyStart, expiry: t.edit.expiry, scholarship: t.edit.scholarship,
   }[current];
@@ -345,6 +390,27 @@ export default function StartPage() {
               <YesNo label={t.dates.scholarship} value={profile.crousScholarship} onPick={(v) => set({ crousScholarship: v })} yes={t.profile.yes} no={t.profile.no} />
             )}
             {institutionField()}
+          </div>
+        )}
+
+        {current === "already" && (
+          <div className="flex flex-col gap-3">
+            <div className="flex items-start justify-between gap-3">
+              <p className="text-sm text-muted-foreground">{t.already.hint}</p>
+              {already.length > 1 && (
+                <button type="button" onClick={() => tick(already.map((x) => x.id), ticked.size < already.length)} className="-mt-2 -mr-2 inline-flex min-h-11 shrink-0 items-center px-2 text-sm font-semibold text-brand">
+                  {ticked.size < already.length ? t.already.tickAll : t.already.untickAll}
+                </button>
+              )}
+            </div>
+            <List>
+              {already.map((x) => (
+                <li key={x.id}>
+                  {/* The CVEC is paid every year: name this year, so last year's payment isn't ticked. */}
+                  <CheckRow large label={x.title[lang]} hint={x.id === "cvec" ? t.already.year(academicYear(today())) : undefined} checked={ticked.has(x.id)} onChange={(on) => tick([x.id], on)} />
+                </li>
+              ))}
+            </List>
           </div>
         )}
 

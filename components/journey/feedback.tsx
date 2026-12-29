@@ -8,6 +8,8 @@ import type { JourneyTask, SavedStatus } from "@/modules/journey/engine";
 import { STAGE_LABELS } from "@/modules/journey/stages";
 import { COPY } from "@/modules/journey/journey.copy";
 import { useJourney } from "@/modules/journey/useJourney";
+import { notOpenYet } from "@/modules/journey/lateness";
+import { monthName } from "@/components/journey/parts";
 
 interface Toast {
   id: number;
@@ -140,6 +142,11 @@ export function useChangeStatus() {
   return useCallback(
     (task: JourneyTask, status: SavedStatus) => {
       if (!journey || task.savedStatus === status) return;
+      // Not open yet (the tax declaration before April): it can't be done, so say why.
+      if (notOpenYet(task) && (status === "done" || status === "in_progress")) {
+        toast({ message: t.statusHelp.notOpen(monthName(task.opensOn!, lang)), detail: task.title[lang] });
+        return;
+      }
       const before = data.progress[task.id];
       const undo = { label: t.feedback.undo, run: () => setTaskStatus(task.id, before?.status ?? "not_started", before?.naReason) };
       setTaskStatus(task.id, status);

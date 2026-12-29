@@ -68,7 +68,7 @@ test("dependencies gate tasks until the prerequisites are done", () => {
 
 test("every dependency points to an existing task, in every combination", () => {
   for (const nationality of ["eu", "algerian", "ghanaian", "other"] as const)
-    for (const status of ["vls-ts-student", "student-renewal", "aps", "talent", "other"] as const)
+    for (const status of ["vls-ts-student", "student-renewal", "aps", "talent", "other", "other-card"] as const)
       for (const housing of ["crous", "private", "homestay", "none"] as const)
         for (const hasBank of [true, false]) {
           const tl = buildTimeline({ ...base, nationality, status, housing, hasBank });

@@ -1,7 +1,7 @@
 // Reminders for the bell in the top bar: which open steps need attention now, most serious first.
 // Pure: the caller passes the journey, the profile and today's date (YYYY-MM-DD).
 import type { Journey, JourneyTask } from "./engine.ts";
-import { isFinished } from "./lateness.ts";
+import { isFinished, lateness } from "./lateness.ts";
 import type { Profile } from "./timeline.ts";
 
 /**
@@ -42,7 +42,8 @@ function reasonFor(t: JourneyTask, today: string): { reason: Reason; date: strin
   }
   if (t.status === "blocked") return null;
   const d = daysUntil(t.due, today);
-  if (d < 0) return { reason: "late", date: t.due };
+  // Long past a date that was only a recommendation: "When you can", so no reminder.
+  if (d < 0) return lateness(t, today) === "late" ? { reason: "late", date: t.due } : null;
   if (d <= 7) return { reason: "soon", date: t.due };
   return null;
 }
