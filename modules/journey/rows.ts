@@ -3,7 +3,7 @@
 import type { SavedState } from "../../lib/share.ts";
 import { CITY_IDS, type CityId } from "../../lib/cities.ts";
 import { isSavedStatus, type ProgressMap, type SavedStatus } from "./engine.ts";
-import { IN_FRANCE_V1, type JourneyTemplate } from "./stages.ts";
+import { IN_FRANCE, type JourneyTemplate } from "./stages.ts";
 import type { Housing, Nationality, Profile, Status } from "./timeline.ts";
 import { cleanAbout, type About } from "./about.ts";
 
@@ -52,7 +52,7 @@ export interface JourneyRows {
 
 const HOUSING: readonly Housing[] = ["crous", "private", "homestay", "none"];
 const NATIONALITY: readonly Nationality[] = ["eu", "algerian", "ghanaian", "other"];
-const STATUS: readonly Status[] = ["vls-ts-student", "student-renewal", "aps", "talent", "other"];
+const STATUS: readonly Status[] = ["vls-ts-student", "student-renewal", "aps", "talent", "other", "other-card"];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const oneOf = <T extends string>(list: readonly T[], x: unknown): T | undefined => (list as readonly unknown[]).includes(x) ? (x as T) : undefined;
 const date = (x: unknown) => (typeof x === "string" && DATE.test(x.slice(0, 10)) ? x.slice(0, 10) : undefined);
@@ -153,7 +153,7 @@ export function docsFromV1(docs: Record<string, boolean>): string[] {
  * Everything a V1 user's saved checklist becomes in V2. Insert these with "ignore duplicates",
  * so running the migration twice, or after the student has made V2 changes, never overwrites anything.
  */
-export function v1ToRows(userId: string, saved: SavedState, docs: Record<string, boolean>, template: JourneyTemplate = IN_FRANCE_V1): JourneyRows {
+export function v1ToRows(userId: string, saved: SavedState, docs: Record<string, boolean>, template: JourneyTemplate = IN_FRANCE): JourneyRows {
   return {
     profile: profileToRow(userId, saved.profile, saved.lang),
     journey: { user_id: userId, template_id: template.id, template_version: template.version },

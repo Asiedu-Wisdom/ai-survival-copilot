@@ -1,7 +1,7 @@
 ---
 id: food-and-shops
 title: Free food, African shops and cheap shopping — Lille and Roubaix
-last_checked: 2026-12-12
+last_checked: 2026-12-29
 ---
 # Free and cheap food, African shops (Lille / Roubaix)
 
@@ -15,13 +15,19 @@ The app's Resources page (/resources) lists these, plus admin help (Maison Inter
 - App: https://app-beneficiaire.linkee.co/ (distribution points and times are in the app; they change).
 
 ## Université de Lille student solidarity groceries (épiceries solidaires)
-- Food and hygiene products at about 80% below normal prices. For Université de Lille students. Apply on the ENT (Aides et accompagnement → Aides alimentaires) with the enrolment certificate and proof of budget. Food aid office: Pont-de-Bois campus, Maison de l'étudiant, room R3-344, 03 20 41 73 47. Crous social service: 03 20 88 66 27.
+- Food and hygiene products at about 80% below normal prices. La Campusserie, La Moulinerie and EPISCEA are for Université de Lille students only. The two AGORAé are for Université de Lille students; sources disagree on other schools, so students elsewhere should ask them before applying. Apply on the ENT (Aides et accompagnement → Aides alimentaires) with the enrolment certificate and proof of budget. Food aid office: Pont-de-Bois campus, Maison de l'étudiant, room R3-344, 03 20 41 73 47. Crous social service: 03 20 88 66 27.
 - AGORAé Roubaisienne: Roubaix-Gare campus, IAE-LEA building, 651 avenue des Nations Unies, Roubaix, 3rd floor, room 306 (metro Gare Jean Lebas).
 - La Campusserie: Pont-de-Bois campus, building A hall, Villeneuve-d'Ascq (metro Pont de Bois).
 - AGORAé Cité Scientifique: building P3, ground floor, room 24 (metro Cité Scientifique – Pr Gabillard). Restos du Cœur and Secours Populaire also have student points on this campus.
 - La Moulinerie: Moulins campus, building C, ground floor (metro Porte de Douai).
 - EPISCEA: Campus Santé / Pharmacie, building B (metro CHU – Eurasanté).
+- Contact emails (from the university's access form, September 2024): general aidesalimentaires@univ-lille.fr; AGORAé Roubaisienne agorae-roubaisienne@galille.org; AGORAé Cité Scientifique agorae-cs@galille.org; La Campusserie campusserie@alpha-lille.fr; La Moulinerie moulinerie@alpha-lille.fr; EPISCEA episcea@alpha-lille.fr.
+- University aid page (in French): the groceries are under "Remplir votre panier de courses et payer vos repas". The older English "food aid" page returns 404 (checked 29 December 2026).
 - Students of other schools: ask your school's social service or student union; Restos du Cœur and Secours Populaire are open to everyone.
+
+## La Fédépicerie (student grocery, Lille)
+- Student solidarity grocery on boulevard Vauban, 59800 Lille, for students of the Lille metropole (MEL) from any school, international students included, with no scholarship condition. The street number is unclear: Université Catholique de Lille gives 70, a local article from 27 October 2026 gives 42. Students should check the number on its Instagram.
+- Sign up with the registration form linked on its Instagram account (instagram.com/fedepicerie_lille); opening times are posted there and change.
 
 ## African shops
 - Barkina Exotique: African grocery, 16 rue du Vieil Abreuvoir, 59100 Roubaix.
@@ -35,7 +41,8 @@ The app's Resources page (/resources) lists these, plus admin help (Maison Inter
 Sources:
 - https://www.etudiant.gouv.fr/fr/comment-beneficier-du-repas-crous-1-eu-3123
 - https://app-beneficiaire.linkee.co/
-- https://www.univ-lille.fr/en/university/understanding-the-commitments-that-guide-us/making-solidarity-our-priority/food-aid
+- https://www.univ-lille.fr/vie-des-campus/bourses-aides-financieres-et-materielles
+- https://lilleaddict.fr/actus-lille/les-epiceries-solidaires-pour-faire-tes-courses-a-prix-reduits-a-lille-et-aux-alentours.html
 - https://iaelille.fr/en/roubaix-campus/
 - https://www.lescrous.fr/2026/04/le-repas-a-1-euro-pour-tous-les-etudiants-deploye-a-partir-du-4-mai-2026/
 - https://annuaire-entreprises.data.gouv.fr/entreprise/delices-exotic-821809506

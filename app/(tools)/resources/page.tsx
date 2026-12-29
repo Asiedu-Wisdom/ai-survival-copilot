@@ -149,6 +149,11 @@ export default function ResourcesPage() {
                             <span className="truncate">{r.urlLabel ?? domain(r.url)}</span> <ExternalLinkIcon data-icon="inline-end" />
                           </a>
                         )}
+                        {r.email && (
+                          <a href={`mailto:${r.email}`} aria-label={`${t.email}: ${r.email}`} className={cn(buttonVariants({ variant: "outline" }), "h-11 max-w-full px-4")}>
+                            <MailIcon data-icon="inline-start" /> <span className="truncate">{r.email}</span>
+                          </a>
+                        )}
                       </div>
                       <p className="text-xs text-muted-foreground">{t.checked} {r.checked} · {r.source}</p>
                     </CardContent>

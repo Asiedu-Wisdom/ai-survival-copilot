@@ -66,7 +66,9 @@ Steps include (depending on the profile):
 | Transport pass | The local network (e.g. Ilévia in Lille) and student prices |
 | Validate the VLS-TS visa online | The 100 € tax and the three-month deadline |
 | Certificat de résidence (Algerian students) | Applying online instead of validating a visa |
-| CVEC | Paying it, or the exemption for scholarship holders |
+| CVEC | Paying this year's CVEC (105 € for 2026-2027), or the exemption for scholarship holders. It comes back every academic year |
+| Home insurance | Required for tenants (Crous rooms too); the "risques locatifs" minimum |
+| Civil liability insurance | Strongly advised for internships; often already in home insurance |
 | Health insurance | Free registration with Ameli, or the EHIC for EU students |
 | Ameli account and carte Vitale | Ordering the card |
 | Bank account and RIB | Including the legal *droit au compte* if banks refuse |
@@ -74,8 +76,13 @@ Steps include (depending on the profile):
 | Work rights | The 964 h/year limit, or the Algerian authorisation rule |
 | Residence permit renewal on ANEF | When to apply, before the card expires |
 | Change of status | If the student finds a job before the card ends |
+| Yearly tax declaration | Each spring, even with little or no income; the first one is the spring after arrival |
 
 For each step the student sees **why it matters, how to do it, the deadline and a link to the official website**. Every step also lists the **documents to prepare** (passport, birth certificate, proof of address, RIB, etc.), with checkboxes, about twenty documents in total.
+
+**Students already in France.** The permit question separates a first-year visa from a residence permit card (student or other). Card holders are "settled": they never get newcomer steps (phone, transport, visa validation, health insurance, carte Vitale), their steps sit in one stage, "This year in France", and their dates are planned from the day they say so. A last question, "What have you already done?", lists their steps to tick, so the journey only shows what is left. Settled students also see a short "You may also be entitled to" card (€1 Crous meal, Linkee in Lille, CAF, carte Vitale).
+
+**Dates that don't nag.** Steps with a legal deadline keep the red "Deadline passed". A step with only a recommended date that passed more than 30 days ago says "When you can" instead, and the reminders bell stays quiet about it. Yearly steps come back on their own: a CVEC tick from before 1 May no longer counts from 1 July, and the tax declaration opens each April (it can't be ticked before).
 
 Extra features:
 - **Save link:** the whole checklist fits in a link. Opening it on any phone or computer brings the checklist back, with no account needed.
@@ -228,7 +235,7 @@ Privacy is a core principle, not an afterthought. A full privacy policy in Engli
 - **Low-cost model:** a fast, inexpensive AI model is the default, and the large knowledge base is cached between requests to cut costs further.
 
 **Quality:**
-- **Automated tests:** 54 tests cover deadline calculations, the checklist share format, sign-in rules, scam patterns, safe display of answers, rate limits, source checking, saved history and the resources data.
+- **Automated tests:** 172 tests cover deadline calculations, yearly steps (CVEC, tax declaration), settled students, the checklist share format, sign-in rules, scam patterns, safe display of answers, rate limits, source checking, saved history and the resources data.
 - **Build checks:** every change is type-checked and built before it goes live.
 
 **Security measures:**

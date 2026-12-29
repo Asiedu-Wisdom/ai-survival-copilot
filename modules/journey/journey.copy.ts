@@ -13,8 +13,12 @@ export const COPY = {
     },
     statusHelp: {
       blocked: "Finish the steps it depends on first:",
+      notOpen: (month: string) => `This step opens in ${month}. You can tick it from then.`,
     },
     overdue: "Overdue",
+    /** Instead of a date long past, when the step has no legal deadline. */
+    whenYouCan: "When you can",
+    opensIn: (month: string) => `Opens in ${month}`,
     deadlinePassed: "Deadline passed",
     dueShort: "By",
     deadlineShort: "Deadline",
@@ -74,6 +78,15 @@ export const COPY = {
       actions: { ask: "Ask a question", scam: "Check a housing listing", documents: "My documents", explore: "Places near me", food: "Free food", shops: "African & budget shops" },
       seeJourney: "See the whole journey",
       seeAll: "See all",
+      /** For settled students: help they may be missing. The app doesn't check eligibility. */
+      entitled: {
+        title: "You may also be entitled to",
+        hint: "We don't check who qualifies: open each one to see if it applies to you.",
+        meal: "A €1 meal in Crous restaurants",
+        linkee: "Free food parcels from Linkee",
+        caf: "CAF housing aid",
+        vitale: "No carte Vitale yet?",
+      },
     },
     journey: {
       title: "My journey",
@@ -147,8 +160,12 @@ export const COPY = {
     },
     statusHelp: {
       blocked: "Terminez d'abord les étapes dont elle dépend :",
+      notOpen: (month: string) => `Cette étape ouvre en ${month}. Vous pourrez la cocher à partir de là.`,
     },
     overdue: "En retard",
+    /** Instead of a date long past, when the step has no legal deadline. */
+    whenYouCan: "Dès que possible",
+    opensIn: (month: string) => `Ouvre en ${month}`,
     deadlinePassed: "Délai dépassé",
     dueShort: "Avant le",
     deadlineShort: "Délai légal :",
@@ -208,6 +225,15 @@ export const COPY = {
       actions: { ask: "Poser une question", scam: "Vérifier une annonce", documents: "Mes documents", explore: "Lieux près de moi", food: "Aide alimentaire", shops: "Épiceries africaines et petits prix" },
       seeJourney: "Voir tout le parcours",
       seeAll: "Tout voir",
+      /** For settled students: help they may be missing. The app doesn't check eligibility. */
+      entitled: {
+        title: "Vous pourriez aussi avoir droit à",
+        hint: "Nous ne vérifions pas qui y a droit : ouvrez chaque lien pour voir si c'est votre cas.",
+        meal: "Un repas à 1 € dans les restaurants du Crous",
+        linkee: "Des colis alimentaires gratuits avec Linkee",
+        caf: "L'aide au logement de la CAF",
+        vitale: "Pas encore de carte Vitale ?",
+      },
     },
     journey: {
       title: "Mon parcours",

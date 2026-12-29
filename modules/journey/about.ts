@@ -2,7 +2,7 @@
 // move, where they live now, their school and start date, and which answers were guessed
 // ("not sure yet" or skipped). Kept on the device (sc-journey) and in student_profiles.
 // Not put in share links: those carry only what the checklist needs.
-import type { Profile } from "./timeline.ts";
+import { isSettledProfile, type Profile } from "./timeline.ts";
 
 export const PATHWAYS = ["in_france", "exchange", "independent", "unsure"] as const;
 /** in_france: already in France. exchange / independent: coming soon. unsure: not decided yet. */
@@ -45,8 +45,8 @@ export function cleanAbout(raw: unknown): About {
 /** True when the student isn't in France yet (or hasn't said). */
 export const comingSoon = (a: About) => a.pathway === "exchange" || a.pathway === "independent" || a.pathway === "unsure";
 
-/** Renewal and job-search permits: the student is settled, so the journey is planned from today. */
-export const isSettled = (p: Profile) => p.nationality !== "eu" && (p.status === "student-renewal" || p.status === "aps");
+/** A student card, a job-search permit or another card: the student is settled, so the journey is planned from today. */
+export const isSettled = (p: Profile) => isSettledProfile(p);
 
 /**
  * Whether the Crous scholarship question applies: already in France, and EU or on a student visa
@@ -54,5 +54,5 @@ export const isSettled = (p: Profile) => p.nationality !== "eu" && (p.status ===
  */
 export function asksScholarship(p: Profile, a: About): boolean {
   if (comingSoon(a)) return false;
-  return p.nationality === "eu" || p.status === "vls-ts-student" || p.status === "student-renewal";
+  return p.nationality === "eu" || p.status === "vls-ts-student" || p.status === "student-renewal" || p.status === "other-card";
 }

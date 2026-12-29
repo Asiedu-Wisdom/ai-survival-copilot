@@ -5,7 +5,7 @@ import { JOURNEY_KEY, LEGACY_DOCS_KEY, STATE_KEY, UPDATED_KEY, readLocal, toSave
 import { buildJourney } from "../modules/journey/engine.ts";
 import { documentList } from "../modules/journey/documents.ts";
 import { whyShown } from "../modules/journey/reasons.ts";
-import { IN_FRANCE_V1 } from "../modules/journey/stages.ts";
+import { IN_FRANCE } from "../modules/journey/stages.ts";
 import { buildTimeline, type Profile } from "../modules/journey/timeline.ts";
 import { PERSONAL_KEYS } from "../lib/deviceData.ts";
 
@@ -110,7 +110,7 @@ test("finished or not-applicable steps don't ask for documents", () => {
 // --- Why a task is shown -----------------------------------------------------------
 
 test("every task the template knows has a 'why you see this' in both languages", () => {
-  for (const id of Object.keys(IN_FRANCE_V1.taskStage)) {
+  for (const id of Object.keys(IN_FRANCE.taskStage)) {
     const why = whyShown(id, profile);
     assert.ok(why && why.en.trim() && why.fr.trim(), id);
   }

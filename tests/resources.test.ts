@@ -31,3 +31,22 @@ test("directions open the right maps app and drop the room details", () => {
   assert.equal(new URL(directionsUrl(r, true)!).hostname, "maps.apple.com");
   assert.equal(directionsUrl(RESOURCES.find((x) => x.id === "linkee")!), null);
 });
+
+test("Université de Lille groceries: the working aid page, who can apply first, and a contact email", () => {
+  const ulille = RESOURCES.filter((r) => r.category === "food" && r.url?.includes("univ-lille.fr"));
+  assert.equal(ulille.length, 5);
+  for (const r of ulille) {
+    assert.equal(r.url, "https://www.univ-lille.fr/vie-des-campus/bourses-aides-financieres-et-materielles");
+    assert.match(r.howTo!.en, /^(Université de Lille students only\.|For Université de Lille students\. At another school\? Ask them before applying\.)/, r.id);
+    assert.match(r.howTo!.fr, /^(Réservé aux étudiants de l'Université de Lille\.|Pour les étudiants de l'Université de Lille\. Autre école \? Demandez-leur avant de postuler\.)/, r.id);
+    assert.match(r.email ?? "", /^[a-z.-]+@[a-z.-]+\.(fr|org)$/, r.id);
+  }
+  assert.ok(!RESOURCES.some((r) => r.url?.includes("/food-aid")), "the old page returns 404");
+});
+
+test("La Fédépicerie is open to any school and has no pin while its street number is unclear", () => {
+  const r = RESOURCES.find((x) => x.id === "fedepicerie")!;
+  assert.equal(hasPin(r), false);
+  assert.match(r.address!, /boulevard Vauban/);
+  assert.match(r.howTo!.en, /Any school/);
+});

@@ -27,6 +27,8 @@ export interface Resource {
   description: Text;
   /** Who can use it / how to sign up. */
   howTo?: Text;
+  /** Contact address, shown as an Email button. */
+  email?: string;
   hours?: Text;
   /** Where we checked this. */
   source: string;
@@ -52,12 +54,22 @@ export const CATEGORY_IDS = Object.keys(CATEGORIES) as ResourceCategory[];
  */
 export const SUGGEST_EMAIL = process.env.NEXT_PUBLIC_SUGGEST_EMAIL || "awisdom648@gmail.com";
 
-const ULILLE_FOOD = "https://www.univ-lille.fr/en/university/understanding-the-commitments-that-guide-us/making-solidarity-our-priority/food-aid";
-const ULILLE_HOWTO: Text = {
-  en: "Université de Lille students. Apply on your ENT (Aides et accompagnement → Aides alimentaires) with your enrolment certificate and proof of budget.",
-  fr: "Étudiants de l'Université de Lille. Demande sur l'ENT (Aides et accompagnement → Aides alimentaires) avec certificat de scolarité et justificatifs de budget.",
+// The English food aid page returned 404 on 29 December 2026. This French page works: the groceries
+// are under "Remplir votre panier de courses et payer vos repas".
+const ULILLE_FOOD = "https://www.univ-lille.fr/vie-des-campus/bourses-aides-financieres-et-materielles";
+const ULILLE_FOOD_LABEL = "Université de Lille aid (in French)";
+/** Who can apply, then how. Sources disagree on whether the AGORAé accept other schools. */
+const ULILLE_ONLY: Text = { en: "Université de Lille students only.", fr: "Réservé aux étudiants de l'Université de Lille." };
+const AGORAE_WHO: Text = {
+  en: "For Université de Lille students. At another school? Ask them before applying.",
+  fr: "Pour les étudiants de l'Université de Lille. Autre école ? Demandez-leur avant de postuler.",
 };
-const ULILLE_SOURCE = "Université de Lille food aid page and épiceries solidaires access form";
+const ulilleHowTo = (who: Text): Text => ({
+  en: `${who.en} Apply on your ENT (Aides et accompagnement → Aides alimentaires) with your enrolment certificate and proof of budget. On the university page (in French), see "Remplir votre panier de courses et payer vos repas". General questions: aidesalimentaires@univ-lille.fr.`,
+  fr: `${who.fr} Demande sur l'ENT (Aides et accompagnement → Aides alimentaires) avec certificat de scolarité et justificatifs de budget. Sur la page de l'université, voir « Remplir votre panier de courses et payer vos repas ». Questions générales : aidesalimentaires@univ-lille.fr.`,
+});
+const ULILLE_SOURCE = "Université de Lille aid page; épiceries solidaires access form (September 2024) for the contact emails";
+const ULILLE_CHECKED = "2026-12-29";
 
 export const RESOURCES: Resource[] = [
   // ---------- Free food ----------
@@ -104,14 +116,15 @@ export const RESOURCES: Resource[] = [
     lat: 50.697357,
     lng: 3.165298,
     url: ULILLE_FOOD,
-    urlLabel: "Université de Lille food aid",
+    urlLabel: ULILLE_FOOD_LABEL,
     description: {
       en: "Student solidarity grocery: food and hygiene products at very low prices. Metro Gare Jean Lebas.",
       fr: "Épicerie solidaire étudiante : alimentation et hygiène à tout petit prix. Métro Gare Jean Lebas.",
     },
-    howTo: ULILLE_HOWTO,
+    howTo: ulilleHowTo(AGORAE_WHO),
+    email: "agorae-roubaisienne@galille.org",
     source: ULILLE_SOURCE,
-    checked: "2026-12-12",
+    checked: ULILLE_CHECKED,
   },
   {
     id: "campusserie",
@@ -123,14 +136,15 @@ export const RESOURCES: Resource[] = [
     lng: 3.125934,
     approximate: true,
     url: ULILLE_FOOD,
-    urlLabel: "Université de Lille food aid",
+    urlLabel: ULILLE_FOOD_LABEL,
     description: {
       en: "Student solidarity grocery, prices about 80% below normal. Metro Pont de Bois. The university's food aid office is on this campus too (Maison de l'étudiant, room R3-344).",
       fr: "Épicerie solidaire étudiante, prix environ 80 % moins chers. Métro Pont de Bois. Le service des aides alimentaires est aussi sur ce campus (Maison de l'étudiant, salle R3-344).",
     },
-    howTo: ULILLE_HOWTO,
+    howTo: ulilleHowTo(ULILLE_ONLY),
+    email: "campusserie@alpha-lille.fr",
     source: ULILLE_SOURCE,
-    checked: "2026-12-12",
+    checked: ULILLE_CHECKED,
   },
   {
     id: "agorae-cite-scientifique",
@@ -142,14 +156,15 @@ export const RESOURCES: Resource[] = [
     lng: 3.13905,
     approximate: true,
     url: ULILLE_FOOD,
-    urlLabel: "Université de Lille food aid",
+    urlLabel: ULILLE_FOOD_LABEL,
     description: {
       en: "Student solidarity grocery. Metro Cité Scientifique – Pr Gabillard.",
       fr: "Épicerie solidaire étudiante. Métro Cité Scientifique – Pr Gabillard.",
     },
-    howTo: ULILLE_HOWTO,
+    howTo: ulilleHowTo(AGORAE_WHO),
+    email: "agorae-cs@galille.org",
     source: ULILLE_SOURCE,
-    checked: "2026-12-12",
+    checked: ULILLE_CHECKED,
   },
   {
     id: "moulinerie",
@@ -161,11 +176,12 @@ export const RESOURCES: Resource[] = [
     lng: 3.068555,
     approximate: true,
     url: ULILLE_FOOD,
-    urlLabel: "Université de Lille food aid",
+    urlLabel: ULILLE_FOOD_LABEL,
     description: { en: "Student solidarity grocery. Metro Porte de Douai.", fr: "Épicerie solidaire étudiante. Métro Porte de Douai." },
-    howTo: ULILLE_HOWTO,
+    howTo: ulilleHowTo(ULILLE_ONLY),
+    email: "moulinerie@alpha-lille.fr",
     source: ULILLE_SOURCE,
-    checked: "2026-12-12",
+    checked: ULILLE_CHECKED,
   },
   {
     id: "episcea",
@@ -177,11 +193,33 @@ export const RESOURCES: Resource[] = [
     lng: 3.03951,
     approximate: true,
     url: ULILLE_FOOD,
-    urlLabel: "Université de Lille food aid",
+    urlLabel: ULILLE_FOOD_LABEL,
     description: { en: "Student solidarity grocery. Metro CHU – Eurasanté.", fr: "Épicerie solidaire étudiante. Métro CHU – Eurasanté." },
-    howTo: ULILLE_HOWTO,
+    howTo: ulilleHowTo(ULILLE_ONLY),
+    email: "episcea@alpha-lille.fr",
     source: ULILLE_SOURCE,
-    checked: "2026-12-12",
+    checked: ULILLE_CHECKED,
+  },
+  {
+    id: "fedepicerie",
+    name: "La Fédépicerie (student grocery)",
+    category: "food",
+    // Université Catholique de Lille says no. 70, lilleaddict.fr (27 October 2026) says no. 42: no pin until checked.
+    address: "boulevard Vauban, 59800 Lille (check the number on their Instagram)",
+    city: "Lille",
+    url: "https://www.instagram.com/fedepicerie_lille/",
+    urlLabel: "Instagram",
+    description: {
+      en: "Student solidarity grocery for students in need in the Lille metropole, from any school, international students included. No scholarship needed.",
+      fr: "Épicerie solidaire étudiante pour les étudiants en difficulté de la métropole lilloise, quelle que soit l'école, étudiants internationaux compris. Pas besoin d'être boursier.",
+    },
+    howTo: {
+      en: "Any school. Sign up with the registration form linked on their Instagram profile.",
+      fr: "Toutes les écoles. Inscription avec le formulaire indiqué sur leur profil Instagram.",
+    },
+    hours: { en: "Opening times are posted on their Instagram; they change.", fr: "Les horaires sont publiés sur leur Instagram ; ils changent." },
+    source: "Université Catholique de Lille (univ-catholille.fr); lilleaddict.fr, 27 October 2026",
+    checked: "2026-12-29",
   },
 
   // ---------- African markets ----------

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { buildTimeline, type Profile } from "../modules/journey/timeline.ts";
 import { buildJourney, nextTask, overallProgress, progressFromDone, upcoming } from "../modules/journey/engine.ts";
-import { IN_FRANCE_V1, STAGE_IDS, STAGE_LABELS, TEMPLATE_HISTORY, TEMPLATES } from "../modules/journey/stages.ts";
+import { IN_FRANCE, STAGE_IDS, STAGE_LABELS, TEMPLATE_HISTORY, TEMPLATES } from "../modules/journey/stages.ts";
 import { docsFromV1, progressFromSaved, rowToProfile, rowsToProgress, profileToRow, v1ToRows } from "../modules/journey/rows.ts";
 import { decodeState, encodeState, type SavedState } from "../lib/share.ts";
 import { CITY_IDS } from "../lib/cities.ts";
@@ -21,7 +21,7 @@ const base: Profile = {
 function allProfiles(): Profile[] {
   const out: Profile[] = [];
   for (const nationality of ["eu", "algerian", "ghanaian", "other"] as const)
-    for (const status of ["vls-ts-student", "student-renewal", "aps", "talent", "other"] as const)
+    for (const status of ["vls-ts-student", "student-renewal", "aps", "talent", "other", "other-card"] as const)
       for (const housing of ["crous", "private", "homestay", "none"] as const)
         for (const hasBank of [false, true])
           for (const crousScholarship of [false, true])
@@ -48,12 +48,12 @@ test("every task the engine can produce has a stage, and that stage is in the te
   const seen = new Set<string>();
   for (const p of allProfiles()) for (const t of buildTimeline(p)) seen.add(t.id);
   for (const id of seen) {
-    const stage = IN_FRANCE_V1.taskStage[id];
+    const stage = IN_FRANCE.taskStage[id];
     assert.ok(stage, `task "${id}" has no stage`);
-    assert.ok(IN_FRANCE_V1.stages.includes(stage), `task "${id}" is in stage "${stage}", which the template doesn't show`);
+    assert.ok(IN_FRANCE.stages.includes(stage), `task "${id}" is in stage "${stage}", which the template doesn't show`);
   }
   // And no stale entries: every mapped id can actually be produced.
-  for (const id of Object.keys(IN_FRANCE_V1.taskStage)) assert.ok(seen.has(id), `"${id}" is mapped but never produced`);
+  for (const id of Object.keys(IN_FRANCE.taskStage)) assert.ok(seen.has(id), `"${id}" is mapped but never produced`);
 });
 
 test("task ids from every earlier template version still exist or are retired", () => {
@@ -120,10 +120,11 @@ test("progress is computed per stage; not applicable tasks don't count", () => {
 });
 
 test("an empty stage has no percentage rather than 0% or 100%", () => {
+  // A newcomer has nothing in "This year in France": that stage is for settled students.
   const j = buildJourney({ ...base, nationality: "eu", housing: "homestay", hasBank: true });
-  const life = j.stages.find((s) => s.id === "student-life")!;
-  assert.equal(life.tasks.length, 0);
-  assert.equal(life.percent, null);
+  const thisYear = j.stages.find((s) => s.id === "this-year")!;
+  assert.equal(thisYear.tasks.length, 0);
+  assert.equal(thisYear.percent, null);
 });
 
 test("progress for tasks the profile no longer has is kept as archived, not lost", () => {
@@ -191,7 +192,7 @@ test("a V1 checklists row becomes a profile, done progress and ready documents",
   assert.equal(rows.profile.pathway, "in_france");
   assert.equal(rows.profile.language, "fr");
   assert.equal(rows.profile.permit_expiry, "2027-08-31");
-  assert.deepEqual(rows.journey, { user_id: "u1", template_id: "in-france", template_version: 1 });
+  assert.deepEqual(rows.journey, { user_id: "u1", template_id: "in-france", template_version: 2 });
   assert.deepEqual(rows.progress.map((r) => [r.task_id, r.status]), [["phone", "done"], ["cvec", "done"]]);
   assert.deepEqual(rows.documents.map((d) => d.document_id), ["address", "card"]);
   assert.ok(rows.documents.every((d) => d.status === "ready" && d.user_id === "u1"));

@@ -154,7 +154,9 @@ export function JourneyProvider({ children }: { children: React.ReactNode }) {
     return () => clearTimeout(timer);
   }, [data, user, syncedFor]);
 
-  const journey = useMemo(() => (data.profile ? buildJourney(data.profile, data.progress) : null), [data.profile, data.progress]);
+  // Today's date matters for yearly steps (CVEC, tax declaration). Read once per change; a tab left
+  // open past midnight catches up at the next change.
+  const journey = useMemo(() => (data.profile ? buildJourney(data.profile, data.progress, new Date().toISOString().slice(0, 10)) : null), [data.profile, data.progress]);
   const code = useMemo(() => (data.profile ? encodeState(toSaved(data.profile, data.progress, lang)) : null), [data.profile, data.progress, lang]);
 
   // Stable actions: pages can list them as effect dependencies without re-running.
@@ -166,7 +168,8 @@ export function JourneyProvider({ children }: { children: React.ReactNode }) {
     update((d) => {
       const prev = d.progress[id];
       const next = { ...prev, status } as JourneyData["progress"][string];
-      if (status === "done") next.completedAt = prev?.status === "done" && prev.completedAt ? prev.completedAt : new Date().toISOString();
+      // A new time on every tick: re-ticking a yearly step (a CVEC tick from last year) must count for this year.
+      if (status === "done") next.completedAt = new Date().toISOString();
       else delete next.completedAt;
       if (status === "not_applicable" && naReason !== undefined) next.naReason = naReason.slice(0, 200);
       if (status !== "not_applicable" || !next.naReason) delete next.naReason;

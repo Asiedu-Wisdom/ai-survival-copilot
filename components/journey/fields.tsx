@@ -86,7 +86,18 @@ export function TextField({ label, value, onChange, placeholder, maxLength = 200
 }
 
 /** A checkbox with its text, 44px tall. */
-export function CheckRow({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+/** A tick with its label. `large`: a full-width row in a list (bigger text, optional hint line). */
+export function CheckRow({ label, checked, onChange, large, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; large?: boolean; hint?: string }) {
+  if (large)
+    return (
+      <label className="flex min-h-14 cursor-pointer items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/50 active:bg-muted">
+        <Checkbox checked={checked} onCheckedChange={(c) => onChange(c === true)} className="size-5" />
+        <span className="flex min-w-0 flex-1 flex-col">
+          <span className="text-[15px] leading-snug font-medium">{label}</span>
+          {hint && <span className="text-[13px] text-muted-foreground">{hint}</span>}
+        </span>
+      </label>
+    );
   return (
     <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm">
       <Checkbox checked={checked} onCheckedChange={(c) => onChange(c === true)} />

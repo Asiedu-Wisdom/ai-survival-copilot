@@ -4,7 +4,8 @@ import { CITIES, type CityId } from "../../lib/cities.ts";
 export type Housing = "crous" | "private" | "homestay" | "none";
 /** "ghanaian" follows the standard non-EU rules (no bilateral regime); it is a clearer label for that audience. */
 export type Nationality = "eu" | "algerian" | "ghanaian" | "other";
-export type Status = "vls-ts-student" | "student-renewal" | "aps" | "talent" | "other";
+/** other-card: a residence permit card that isn't a student one. The student is settled, not new. */
+export type Status = "vls-ts-student" | "student-renewal" | "aps" | "talent" | "other" | "other-card";
 
 export interface Profile {
   city: CityId;
@@ -34,14 +35,20 @@ export interface Task {
   urgent?: boolean;
   dependencies: string[]; // task ids that must be checked first
   documents: Doc[];
+  /** YYYY-MM-DD. Before this date the step can't be done yet (the tax declaration opens in April). */
+  opensOn?: string;
+  /** Stays "overdue" after its date instead of becoming "when you can" (lateness.ts). */
+  strictDue?: boolean;
 }
 
+/** In the order the permit question lists them. */
 export const STATUS_LABELS: Record<Status, L> = {
-  "vls-ts-student": { en: "First-year student visa (VLS-TS étudiant)", fr: "Visa étudiant 1re année (VLS-TS étudiant)" },
-  "student-renewal": { en: "Student renewing a titre de séjour", fr: "Étudiant(e) en renouvellement de titre de séjour" },
-  aps: { en: "Graduate job-search permit (APS / recherche d'emploi)", fr: "Titre recherche d'emploi / création d'entreprise (APS)" },
+  "vls-ts-student": { en: "Student visa, first year (VLS-TS in my passport)", fr: "Visa étudiant, 1re année (VLS-TS dans mon passeport)" },
+  "student-renewal": { en: "Student residence permit card (titre de séjour étudiant)", fr: "Carte de séjour étudiant (titre de séjour)" },
+  "other-card": { en: "Another residence permit card", fr: "Une autre carte de séjour" },
   talent: { en: "Talent passport (passeport talent)", fr: "Passeport talent" },
-  other: { en: "Other long-stay visa", fr: "Autre visa long séjour" },
+  aps: { en: "Graduate job-search permit (APS / recherche d'emploi)", fr: "Titre recherche d'emploi / création d'entreprise (APS)" },
+  other: { en: "Another long-stay visa, just arrived", fr: "Un autre visa long séjour, je viens d'arriver" },
 };
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -95,15 +102,61 @@ const DOCS = {
   diploma: doc("diploma", "Diploma or certificate of success", "Diplôme ou attestation de réussite"),
   contract: doc("contract", "Job contract or written job offer", "Contrat de travail ou promesse d'embauche"),
   income: doc("income", "Your income for the reference year (often zero for newcomers)", "Vos revenus de l'année de référence (souvent zéro à l'arrivée)"),
+  payslips: doc("payslips", "Payslips, if you worked (fiches de paie)", "Fiches de paie, si vous avez travaillé"),
 };
 
-export function buildTimeline(p: Profile): Task[] {
+/** Card holders who have lived in France for a while: no newcomer steps, and the journey is planned from today. */
+export const SETTLED_STATUSES: readonly Status[] = ["student-renewal", "aps", "other-card"];
+export const isSettledProfile = (p: Pick<Profile, "nationality" | "status">) => p.nationality !== "eu" && SETTLED_STATUSES.includes(p.status);
+
+/**
+ * Official tax declaration dates, by the year they are filed in. Add a year only once impots.gouv.fr
+ * has published it. paper: deadline for the paper form 2042 (the earliest). online: by department number.
+ */
+export const TAX_DATES: Record<number, { opens: string; paper: string; online: { upTo19: string; upTo54: string; from55: string } }> = {
+  2026: { opens: "2026-04-09", paper: "2026-05-19", online: { upTo19: "2026-05-21", upTo54: "2026-05-28", from55: "2026-06-04" } },
+};
+
+/**
+ * The spring the next tax declaration is filed in: this year until 30 June, next year from 1 July.
+ * For a student who isn't settled, never earlier than the year after arrival.
+ */
+export function taxYear(p: Profile, today: string): number {
+  const y = Number(today.slice(0, 4));
+  const c = today.slice(5) <= "06-30" ? y : y + 1;
+  return isSettledProfile(p) ? c : Math.max(c, Number(p.arrivalDate.slice(0, 4)) + 1);
+}
+
+/** The academic year a date falls in, by its first calendar year: from 1 July, the new year. */
+export function academicYear(today: string): number {
+  const y = Number(today.slice(0, 4));
+  return today.slice(5) >= "07-01" ? y : y - 1;
+}
+
+const MONTHS = {
+  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+  fr: ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"],
+};
+/** "19 May 2026" / "19 mai 2026", for dates written inside a sentence. */
+function longDate(d: string, lang: "en" | "fr"): string {
+  const [y, m, day] = d.split("-").map(Number);
+  return `${day} ${MONTHS[lang][m - 1]} ${y}`;
+}
+
+/**
+ * @param today YYYY-MM-DD. Only the yearly tax step depends on it. Defaults to the arrival date,
+ * so the function stays pure; screens and the calendar pass the real date.
+ */
+export function buildTimeline(p: Profile, today: string = p.arrivalDate): Task[] {
   const start = parse(p.arrivalDate);
   const eu = p.nationality === "eu";
   const algerian = p.nationality === "algerian";
   const status: Status | null = eu ? null : p.status;
   const isStudent = eu || status === "vls-ts-student" || status === "student-renewal";
+  /** Everyone we treat as a student, including holders of another card (our users study). */
+  const studies = isStudent || status === "other-card";
   const newcomer = eu || status === "vls-ts-student" || status === "talent" || status === "other";
+  const settled = isSettledProfile(p);
   const city = CITIES[p.city] ?? CITIES.other;
   const tasks: Task[] = [];
   const add = (t: Omit<Task, "dependencies" | "documents"> & Partial<Pick<Task, "dependencies" | "documents">>) =>
@@ -117,8 +170,8 @@ export function buildTimeline(p: Profile): Task[] {
       urgent: true,
       title: { en: "Secure a place to live (even temporary)", fr: "Trouver un logement (même temporaire)" },
       detail: {
-        en: `An address unlocks the bank, CAF and the préfecture. Try ${city.crous.name}, student platforms and Visale. Never pay before visiting and signing. No place tonight: call 115.`,
-        fr: `Une adresse débloque la banque, la CAF et la préfecture. Essayez ${city.crous.name}, les plateformes étudiantes et Visale. Ne payez jamais avant d'avoir visité et signé. Sans abri ce soir : appelez le 115.`,
+        en: `An address unlocks the bank, CAF and the préfecture. Apply to ${city.crous.name} (cheapest, but in high demand) and look on student platforms such as Studapart and Lokaviz. No French guarantor? Visale is a free guarantor for tenants under 30, international students included. Never pay before visiting and signing. No place tonight: call 115.`,
+        fr: `Une adresse débloque la banque, la CAF et la préfecture. Faites une demande au ${city.crous.name} (le moins cher, mais très demandé) et cherchez sur les plateformes étudiantes comme Studapart et Lokaviz. Pas de garant en France ? Visale est un garant gratuit pour les locataires de moins de 30 ans, étudiants internationaux compris. Ne payez jamais avant d'avoir visité et signé. Sans abri ce soir : appelez le 115.`,
       },
       link: "https://trouverunlogement.lescrous.fr",
       documents: [DOCS.passport, DOCS.enrolment, DOCS.guarantor, DOCS.resources],
@@ -160,6 +213,34 @@ export function buildTimeline(p: Profile): Task[] {
     });
   }
 
+  // --- Insurance for the home and for damage to others ------------------------
+  // Neither covers medical costs: that is the health step.
+  if (p.housing === "crous" || p.housing === "private") {
+    add({
+      id: "home-insurance",
+      due: fmt(settled ? addDays(start, 7) : start),
+      title: { en: "Get home insurance (assurance habitation)", fr: "Souscrire une assurance habitation" },
+      detail: {
+        en: "As a tenant you must insure your home, at least for \"risques locatifs\" (fire, explosion, water damage). The landlord can ask for the certificate when handing over the keys, then once a year. This minimum doesn't cover your own belongings. It applies to Crous rooms too.",
+        fr: "En tant que locataire, vous devez assurer votre logement, au minimum pour les « risques locatifs » (incendie, explosion, dégât des eaux). Le propriétaire peut demander l'attestation à la remise des clés, puis chaque année. Ce minimum ne couvre pas vos propres affaires. C'est aussi valable pour un logement Crous.",
+      },
+      link: "https://www.service-public.gouv.fr/particuliers/vosdroits/F1349",
+      documents: [DOCS.lease],
+    });
+  }
+  if (studies) {
+    add({
+      id: "civil-liability",
+      due: fmt(addDays(start, 14)),
+      title: { en: "Check your civil liability insurance (responsabilité civile)", fr: "Vérifier votre assurance responsabilité civile" },
+      detail: {
+        en: "It covers damage you cause to other people. It isn't required by law for every student, but it is strongly advised for an internship, and schools can ask for the certificate. It is often included in home insurance, but not always: check your contract before buying a separate one. Otherwise ask your home insurer or a student insurer, and keep the \"attestation de responsabilité civile\".",
+        fr: "Elle couvre les dommages que vous causez à d'autres personnes. Elle n'est pas obligatoire pour tous les étudiants, mais elle est fortement conseillée pour un stage, et les écoles peuvent demander l'attestation. Elle est souvent incluse dans l'assurance habitation, mais pas toujours : vérifiez votre contrat avant d'en prendre une à part. Sinon, demandez à votre assureur habitation ou à un assureur étudiant, et gardez l'« attestation de responsabilité civile ».",
+      },
+      link: "https://www.enseignementsup-recherche.gouv.fr/fr/guide-du-stage-etudiant-100419",
+    });
+  }
+
   // --- Immigration ----------------------------------------------------------
   if (status === "vls-ts-student" || status === "talent" || status === "other") {
     if (algerian && status === "vls-ts-student") {
@@ -177,6 +258,12 @@ export function buildTimeline(p: Profile): Task[] {
         documents: [DOCS.passportVisa, DOCS.photo, DOCS.address, DOCS.enrolment, DOCS.resources],
       });
     } else {
+      const toRequest = status === "other"
+        ? {
+            en: " If your visa says \"carte de séjour à solliciter\", it isn't a VLS-TS, so don't validate it online: request a residence card within 2 months of arrival (service-public.gouv.fr/particuliers/vosdroits/F16162).",
+            fr: " Si votre visa porte la mention « carte de séjour à solliciter », ce n'est pas un VLS-TS, ne le validez donc pas en ligne : demandez une carte de séjour dans les 2 mois suivant l'arrivée (service-public.gouv.fr/particuliers/vosdroits/F16162).",
+          }
+        : { en: "", fr: "" };
       add({
         id: "visa-validation",
         due: fmt(addDays(start, 7)),
@@ -184,12 +271,12 @@ export function buildTimeline(p: Profile): Task[] {
         urgent: true,
         title: { en: "Validate your VLS-TS visa online (100 € tax)", fr: "Valider votre visa VLS-TS en ligne (taxe 100 €)" },
         detail: {
-          en: status === "talent"
+          en: (status === "talent"
             ? "For a talent passport visa of less than 12 months. Official ANEF site only. Legal deadline: 3 months after arrival."
-            : "Official ANEF site only. Legal deadline: 3 months after arrival. Keep the confirmation PDF.",
-          fr: status === "talent"
+            : "Official ANEF site only. Legal deadline: 3 months after arrival. Keep the confirmation PDF.") + toRequest.en,
+          fr: (status === "talent"
             ? "Pour un visa passeport talent de moins de 12 mois. Uniquement sur l'ANEF. Délai légal : 3 mois après l'arrivée."
-            : "Uniquement sur le site officiel ANEF. Délai légal : 3 mois après l'arrivée. Gardez le PDF de confirmation.",
+            : "Uniquement sur le site officiel ANEF. Délai légal : 3 mois après l'arrivée. Gardez le PDF de confirmation.") + toRequest.fr,
         },
         link: "https://www.service-public.gouv.fr/particuliers/vosdroits/R52684",
         dependencies: addressTask,
@@ -200,19 +287,26 @@ export function buildTimeline(p: Profile): Task[] {
 
   if (status === "vls-ts-student" || status === "student-renewal" || status === "talent" || status === "other") {
     const expiry = p.permitExpiry ? parse(p.permitExpiry) : addMonths(start, 12);
+    // Settled with no end date: the date is a guess, so no legal deadline is shown.
+    const guessed = settled && !p.permitExpiry;
     const fee = status === "talent"
       ? { en: "about 250 €", fr: "environ 250 €" }
       : { en: "about 100 € + stamp duty", fr: "environ 100 € + droit de timbre" };
     add({
       id: "renewal",
       due: fmt(addMonths(expiry, -4)),
-      hardDeadline: fmt(addMonths(expiry, -2)),
+      ...(guessed ? {} : { hardDeadline: fmt(addMonths(expiry, -2)) }),
       urgent: true,
       title: { en: "Apply to renew your residence permit on ANEF", fr: "Demander le renouvellement de votre titre de séjour sur ANEF" },
-      detail: {
-        en: `Window opens 4 months before expiry (${fmt(expiry)}) and closes 2 months before; late costs an extra 180 €. Fee ${fee.en}. ${p.permitExpiry ? "" : "Enter your permit end date for an exact date."}`.trim(),
-        fr: `La fenêtre ouvre 4 mois avant l'expiration (${fmt(expiry)}) et ferme 2 mois avant ; en retard, +180 €. Coût ${fee.fr}. ${p.permitExpiry ? "" : "Indiquez la date de fin de votre titre pour une date exacte."}`.trim(),
-      },
+      detail: guessed
+        ? {
+            en: `Window opens 4 months before your permit ends and closes 2 months before; late costs an extra 180 €. Fee ${fee.en}. We don't know your end date yet, so this date is an estimate: add the end date in Profile.`,
+            fr: `La fenêtre ouvre 4 mois avant la fin de votre titre et ferme 2 mois avant ; en retard, +180 €. Coût ${fee.fr}. Nous ne connaissons pas encore votre date de fin : cette date est une estimation. Ajoutez la date de fin dans Profil.`,
+          }
+        : {
+            en: `Window opens 4 months before expiry (${fmt(expiry)}) and closes 2 months before; late costs an extra 180 €. Fee ${fee.en}. ${p.permitExpiry ? "" : "Enter your permit end date for an exact date."}`.trim(),
+            fr: `La fenêtre ouvre 4 mois avant l'expiration (${fmt(expiry)}) et ferme 2 mois avant ; en retard, +180 €. Coût ${fee.fr}. ${p.permitExpiry ? "" : "Indiquez la date de fin de votre titre pour une date exacte."}`.trim(),
+          },
       link: "https://www.service-public.gouv.fr/particuliers/vosdroits/R57629",
       documents: isStudent
         ? [DOCS.passport, DOCS.currentPermit, DOCS.photo, DOCS.address, DOCS.enrolment, DOCS.transcripts, DOCS.resources]
@@ -220,34 +314,61 @@ export function buildTimeline(p: Profile): Task[] {
     });
   }
 
+  if (status === "other-card") {
+    // Each type of card has its own route, so no fixed legal deadline is given here.
+    const expiry = p.permitExpiry ? parse(p.permitExpiry) : addMonths(start, 12);
+    const when = p.permitExpiry
+      ? { en: `Your card ends on ${longDate(p.permitExpiry, "en")}.`, fr: `Votre carte se termine le ${longDate(p.permitExpiry, "fr")}.` }
+      : { en: "We don't know when your card ends, so this date is an estimate: add the end date in Profile.", fr: "Nous ne savons pas quand votre carte se termine : cette date est une estimation. Ajoutez la date de fin dans Profil." };
+    add({
+      id: "renewal",
+      due: fmt(addMonths(expiry, -4)),
+      urgent: true,
+      title: { en: "Renew your residence permit before it ends", fr: "Renouveler votre titre de séjour avant sa fin" },
+      detail: {
+        en: `Apply well before your card ends. Each type of card has its own route and documents: check yours on service-public.gouv.fr. ${when.en}`,
+        fr: `Faites la demande bien avant la fin de votre carte. Chaque type de carte a sa propre démarche et ses propres documents : vérifiez la vôtre sur service-public.gouv.fr. ${when.fr}`,
+      },
+      link: "https://www.service-public.gouv.fr/particuliers/vosdroits/R57629",
+      documents: [DOCS.passport, DOCS.currentPermit, DOCS.photo, DOCS.address],
+    });
+  }
+
   if (status === "aps") {
     const expiry = p.permitExpiry ? parse(p.permitExpiry) : addMonths(start, 12);
+    // No end date given: the date is a guess, so no legal deadline is shown.
+    const known = !!p.permitExpiry;
     add({
       id: "aps-change-status",
       due: fmt(addMonths(expiry, -3)),
-      hardDeadline: fmt(expiry),
+      ...(known ? { hardDeadline: fmt(expiry) } : {}),
       urgent: true,
       title: { en: "Found a job? Apply for a change of status before your card ends", fr: "Un emploi ? Demandez un changement de statut avant la fin de votre titre" },
-      detail: {
-        en: `Your job-search card lasts 1 year and can't be renewed (ends ${fmt(expiry)}). A job linked to your studies paying more than about 2,846 € gross/month can lead to a salarié or talent card; a company project to an entrepreneur card.`,
-        fr: `Votre titre recherche d'emploi dure 1 an et n'est pas renouvelable (fin le ${fmt(expiry)}). Un emploi lié à vos études payé plus d'environ 2 846 € brut/mois permet un titre salarié ou talent ; un projet d'entreprise, un titre entrepreneur.`,
-      },
+      detail: known
+        ? {
+            en: `Your job-search card lasts 1 year and can't be renewed (ends ${fmt(expiry)}). A job linked to your studies paying more than about 2,846 € gross/month can lead to a salarié or talent card; a company project to an entrepreneur card.`,
+            fr: `Votre titre recherche d'emploi dure 1 an et n'est pas renouvelable (fin le ${fmt(expiry)}). Un emploi lié à vos études payé plus d'environ 2 846 € brut/mois permet un titre salarié ou talent ; un projet d'entreprise, un titre entrepreneur.`,
+          }
+        : {
+            en: "Your job-search card lasts 1 year and can't be renewed. A job linked to your studies paying more than about 2,846 € gross/month can lead to a salarié or talent card; a company project to an entrepreneur card. We don't know your end date yet, so this date is an estimate: add the end date in Profile.",
+            fr: "Votre titre recherche d'emploi dure 1 an et n'est pas renouvelable. Un emploi lié à vos études payé plus d'environ 2 846 € brut/mois permet un titre salarié ou talent ; un projet d'entreprise, un titre entrepreneur. Nous ne connaissons pas encore votre date de fin : cette date est une estimation. Ajoutez la date de fin dans Profil.",
+          },
       link: "https://www.service-public.gouv.fr/particuliers/vosdroits/F17319",
       documents: [DOCS.passport, DOCS.currentPermit, DOCS.diploma, DOCS.contract, DOCS.address, DOCS.photo],
     });
   }
 
   // --- Student-only -----------------------------------------------------------
-  if (isStudent) {
+  if (studies) {
     add({
       id: "cvec",
       due: fmt(addDays(start, 7)),
       title: p.crousScholarship
         ? { en: "Get your CVEC exemption certificate (scholarship holder)", fr: "Obtenir votre attestation d'exonération CVEC (boursier)" }
-        : { en: "Pay the CVEC (about 105 €) and download the certificate", fr: "Payer la CVEC (environ 105 €) et télécharger l'attestation" },
+        : { en: "Pay this year's CVEC (105 € for 2026-2027) and download the certificate", fr: "Payer la CVEC de l'année (105 € pour 2026-2027) et télécharger l'attestation" },
       detail: {
-        en: "Only on messervices.etudiant.gouv.fr. Usually required to finish enrolment. Once per academic year.",
-        fr: "Uniquement sur messervices.etudiant.gouv.fr. Généralement obligatoire pour l'inscription. Une fois par année universitaire.",
+        en: "Paid once per academic year, before you enrol or re-enrol, at every level (bachelor's, master's and so on) in initial training. Not concerned: BTS in a lycée, continuing education, and exchange students who pay no tuition fees in France. Only on messervices.etudiant.gouv.fr.",
+        fr: "Une fois par année universitaire, avant l'inscription ou la réinscription, à tous les niveaux (licence, master, etc.) en formation initiale. Non concernés : BTS en lycée, formation continue, et étudiants en échange qui ne paient pas de frais d'inscription en France. Uniquement sur messervices.etudiant.gouv.fr.",
       },
       link: "https://www.messervices.etudiant.gouv.fr",
       documents: p.crousScholarship ? [DOCS.emailPhone, DOCS.scholarship] : [DOCS.emailPhone, DOCS.card100],
@@ -337,11 +458,42 @@ export function buildTimeline(p: Profile): Task[] {
         : { en: "Know your work limit: 964 hours/year", fr: "Connaître votre limite de travail : 964 h/an" },
       detail: algerian
         ? { en: "Algerian students can work up to 50% of full time, with an authorisation.", fr: "Les étudiants algériens peuvent travailler jusqu'à 50 % d'un temps plein, avec une autorisation." }
-        : {
-            en: "No work permit needed once your visa is validated; your employer declares you to the préfecture 2 days before. Keep payslips.",
-            fr: "Pas d'autorisation une fois le visa validé ; l'employeur vous déclare à la préfecture 2 jours avant. Gardez vos fiches de paie.",
-          },
+        : status === "student-renewal"
+          ? {
+              en: "Your student residence card lets you work up to 964 hours a year with no separate work permit; your employer declares you to the préfecture 2 days before. Keep payslips.",
+              fr: "Votre carte de séjour étudiant vous permet de travailler jusqu'à 964 h par an sans autorisation à part ; l'employeur vous déclare à la préfecture 2 jours avant. Gardez vos fiches de paie.",
+            }
+          : {
+              en: "No work permit needed once your visa is validated; your employer declares you to the préfecture 2 days before. Keep payslips.",
+              fr: "Pas d'autorisation une fois le visa validé ; l'employeur vous déclare à la préfecture 2 jours avant. Gardez vos fiches de paie.",
+            },
       link: "https://www.service-public.gouv.fr/particuliers/vosdroits/F2713",
+    });
+  }
+
+  // --- Every year: tax declaration ----------------------------------------------
+  {
+    const c = taxYear(p, today);
+    const dates = TAX_DATES[c];
+    const when = dates
+      ? {
+          en: `For ${c}: opens ${longDate(dates.opens, "en")}. Paper form by ${longDate(dates.paper, "en")}. Online by ${longDate(dates.online.upTo19, "en")} (departments 01 to 19), ${longDate(dates.online.upTo54, "en")} (20 to 54) or ${longDate(dates.online.from55, "en")} (55 and above, so Nord, Paris and Lyon).`,
+          fr: `Pour ${c} : ouverture le ${longDate(dates.opens, "fr")}. Formulaire papier avant le ${longDate(dates.paper, "fr")}. En ligne avant le ${longDate(dates.online.upTo19, "fr")} (départements 01 à 19), le ${longDate(dates.online.upTo54, "fr")} (20 à 54) ou le ${longDate(dates.online.from55, "fr")} (55 et plus, donc Nord, Paris et Lyon).`,
+        }
+      : { en: "Exact dates are published each spring.", fr: "Les dates exactes sont publiées chaque printemps." };
+    add({
+      id: "tax-return",
+      due: `${c}-04-15`,
+      opensOn: `${c}-04-01`,
+      ...(dates ? { hardDeadline: dates.paper } : {}),
+      strictDue: true,
+      title: { en: "File your yearly tax declaration (déclaration de revenus)", fr: "Faire votre déclaration de revenus annuelle" },
+      detail: {
+        en: `If you live in France, you declare each spring the income of the year before. Your first declaration is the spring after the year you arrived. File even with little or no income: you usually owe nothing, and you get an "avis de non-imposition", which other procedures ask for. The first time, you may not be able to file online: with no tax number or no online access number, ask your tax office (centre des finances publiques) or send the paper form 2042. The paper deadline comes before the online one. Foreign bank accounts are declared too (form 3916). Stayed only a few months, such as a one-semester exchange? Ask the tax office whether you need to file. Missed a past year? Contact the tax office. ${when.en}`,
+        fr: `Si vous vivez en France, vous déclarez chaque printemps les revenus de l'année précédente. Votre première déclaration a lieu au printemps qui suit l'année de votre arrivée. Déclarez même avec peu ou pas de revenus : en général vous ne payez rien, et vous recevez un « avis de non-imposition », demandé par d'autres démarches. La première fois, vous ne pourrez peut-être pas déclarer en ligne : sans numéro fiscal ni numéro d'accès en ligne, adressez-vous à votre centre des finances publiques ou envoyez le formulaire papier 2042. La date limite papier est avant celle en ligne. Les comptes bancaires à l'étranger se déclarent aussi (formulaire 3916). Resté·e seulement quelques mois, par exemple un semestre d'échange ? Demandez au centre des finances publiques si vous devez déclarer. Une année oubliée ? Contactez le centre des finances publiques. ${when.fr}`,
+      },
+      link: "https://www.impots.gouv.fr/particulier/obligations-declaratives",
+      documents: [DOCS.passport, ...(eu ? [] : [DOCS.visaProof]), DOCS.address, DOCS.rib, ...(studies ? [DOCS.enrolment] : []), DOCS.payslips],
     });
   }
 

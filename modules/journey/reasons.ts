@@ -43,6 +43,12 @@ export function whyShown(taskId: string, p: Profile): L | null {
       return { en: "You rent a room or flat (Crous or private).", fr: "Vous louez un logement (Crous ou privé)." };
     case "work":
       return { en: `Your situation: ${status.en}. Students can work part-time.`, fr: `Votre situation : ${status.fr}. Les étudiants peuvent travailler à temps partiel.` };
+    case "home-insurance":
+      return { en: "You rent a room or flat (Crous or private): tenants must insure their home.", fr: "Vous louez un logement (Crous ou privé) : un locataire doit assurer son logement." };
+    case "civil-liability":
+      return { en: "You're a student in France: internships and schools often ask for this certificate.", fr: "Vous êtes étudiant(e) en France : les stages et les écoles demandent souvent cette attestation." };
+    case "tax-return":
+      return { en: "You live in France: people who live here usually declare their income each spring, students included.", fr: "Vous vivez en France : les personnes qui y vivent déclarent en général leurs revenus chaque printemps, étudiants compris." };
     default:
       return null;
   }
