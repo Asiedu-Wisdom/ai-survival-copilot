@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import { Photo } from "@/components/Photo";
+import { photo, type Photo as PhotoData } from "@/data/photos";
 import Link from "next/link";
 import { ArrowRightIcon, CheckIcon, ChevronRightIcon, FileTextIcon, MapPinIcon, MessageCircleQuestionIcon, ShieldAlertIcon, ShoppingBasketIcon, SoupIcon } from "lucide-react";
 import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
@@ -50,13 +52,14 @@ export default function HomePage() {
         shown.current = new Set(soon.map((x) => x.id));
         const waiting = journey.tasks.filter((x) => x.status === "blocked").slice(0, 3);
         const nextLate = next ? lateness(next, todayIso()) : null;
-        const actions = [
+        const actions: { href: string; label: string; Icon: typeof SoupIcon; photo?: PhotoData }[] = [
           { href: "/ask", label: t.home.actions.ask, Icon: MessageCircleQuestionIcon },
           { href: "/documents", label: t.home.actions.documents, Icon: FileTextIcon },
           { href: "/scam", label: t.home.actions.scam, Icon: ShieldAlertIcon },
           { href: "/resources", label: t.home.actions.explore, Icon: MapPinIcon },
-          { href: "/resources?c=food", label: t.home.actions.food, Icon: SoupIcon },
-          { href: "/resources?c=african,budget", label: t.home.actions.shops, Icon: ShoppingBasketIcon },
+          // Food and shops sit side by side at the end; each becomes a photo tile when it has a photo.
+          { href: "/resources?c=food", label: t.home.actions.food, Icon: SoupIcon, photo: photo("food") },
+          { href: "/resources?c=african,budget", label: t.home.actions.shops, Icon: ShoppingBasketIcon, photo: photo("market") },
         ];
         return (
           <div className="flex flex-col gap-6">
@@ -135,12 +138,21 @@ export default function HomePage() {
             <section aria-labelledby="quick" className="no-print flex flex-col gap-2">
               <SectionTitle id="quick">{t.home.quick}</SectionTitle>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
-                {actions.map(({ href, label, Icon }) => (
-                  <Link key={href} href={href} className="flex min-h-20 flex-col justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-sm leading-tight font-medium transition-colors hover:bg-muted/50 active:bg-muted">
-                    <span className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon aria-hidden className="size-4.5" /></span>
-                    {label}
-                  </Link>
-                ))}
+                {actions.map(({ href, label, Icon, photo: pic }) =>
+                  pic ? (
+                    <Link key={href} href={href} className="group/photo relative flex min-h-32 flex-col justify-between gap-2 overflow-hidden rounded-2xl bg-[#14193a] p-3 text-sm leading-tight font-semibold text-white outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                      <Photo photo={pic} decorative zoom sizes="(min-width: 1280px) 11rem, (min-width: 1024px) 10rem, (min-width: 640px) 33vw, 50vw" />
+                      <span aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
+                      <span className="relative flex size-8 items-center justify-center rounded-xl bg-white/20 backdrop-blur-sm"><Icon aria-hidden className="size-4.5" /></span>
+                      <span className="relative">{label}</span>
+                    </Link>
+                  ) : (
+                    <Link key={href} href={href} className="flex min-h-20 flex-col justify-between gap-2 rounded-2xl border border-border bg-card p-3 text-sm leading-tight font-medium transition-colors hover:bg-muted/50 active:bg-muted">
+                      <span className="flex size-8 items-center justify-center rounded-xl bg-brand/10 text-brand"><Icon aria-hidden className="size-4.5" /></span>
+                      {label}
+                    </Link>
+                  ),
+                )}
               </div>
             </section>
 

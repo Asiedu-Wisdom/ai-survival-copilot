@@ -63,6 +63,17 @@ const COPY = {
         { label: "CAF housing aid", figure: "1–2 months", context: "until the first payment. Months before you apply aren't paid." },
       ],
     },
+    // Photo cards. Only facts from data/resources.ts. No place names: a card's photo may be a stock photo
+    // taken elsewhere (data/photos.ts), and must never read as Lille or Roubaix.
+    life: {
+      kicker: "Around you",
+      title: ["Real life", "here."],
+      cards: {
+        food: { title: "Eat for less", text: "€1 meals in every Crous restaurant, free food parcels and student groceries." },
+        market: { title: "African & budget shops", text: "African groceries and open-air markets with cheap fruit and vegetables." },
+        papers: { title: "Your papers, in order", text: "Residence permits are filed online on ANEF, housing aid on caf.fr. One step at a time." },
+      },
+    },
     scams: {
       kicker: "Protect your money",
       title: ["3 scams", "to avoid"],
@@ -127,6 +138,15 @@ const COPY = {
         { label: "Taxe de validation du visa", figure: "100 €", context: "payée en ligne lors de la validation, uniquement sur les sites officiels." },
         { label: "Aide au logement CAF", figure: "1 à 2 mois", context: "avant le premier versement. Les mois avant la demande ne sont pas payés." },
       ],
+    },
+    life: {
+      kicker: "Autour de vous",
+      title: ["La vraie vie", "ici."],
+      cards: {
+        food: { title: "Manger moins cher", text: "Repas à 1 € dans tous les restaurants Crous, colis alimentaires gratuits et épiceries étudiantes." },
+        market: { title: "Épiceries africaines et petits prix", text: "Épiceries africaines et marchés en plein air, fruits et légumes pas chers." },
+        papers: { title: "Vos papiers, dans l'ordre", text: "Le titre de séjour se demande en ligne sur l'ANEF, l'aide au logement sur caf.fr. Une étape à la fois." },
+      },
     },
     scams: {
       kicker: "Protégez votre argent",

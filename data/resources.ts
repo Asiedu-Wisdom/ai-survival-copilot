@@ -31,6 +31,11 @@ export interface Resource {
   /** Where we checked this. */
   source: string;
   checked: string;
+  /**
+   * Photo id in data/photos.ts, shown at the top of the card (16:9). Defaults to this place's id,
+   * so a photo listed under the place's id shows without setting this.
+   */
+  photo?: string;
 }
 
 export const CATEGORIES: Record<ResourceCategory, { label: Text; color: string }> = {

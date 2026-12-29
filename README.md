@@ -76,6 +76,15 @@ The site installs to the home screen (Android: *Install app*; iPhone: Share → 
 - `public/sw.js`: the service worker (production only). App pages and build files are saved so the checklist opens offline; `/api` and `/auth` are never cached. Bump `VERSION` in it to clear old caches.
 - `app:` Tailwind variant (in `app/globals.css`) styles the public pages when shown inside the app installed on a phone (e.g. a back link to the Dashboard). In development, add `?pwa` to a URL to preview it in a normal tab.
 
+## Photos and the demo clip
+
+Photos live in [`data/photos.ts`](data/photos.ts), one entry per slot (`hero`, `welcome`, `food`, `market`, `papers`, `closing`) or per place in `data/resources.ts` (its id, e.g. `wazemmes`). A slot without a photo keeps its old design.
+
+1. Put the original in `photos-in/` (git-ignored) and run `node scripts/photos.mjs`: it applies the rotation, removes GPS and all other metadata, fits it in 2000 px and saves `assets/photos/<name>.jpg`.
+2. Add the entry with English and French alt text. A photo of someone recognisable needs their written consent. A stock photo needs the photographer, page link and licence (listed under *Photo credits* on `/privacy`), and must never be captioned as Lille or Roubaix. `tests/photos.test.ts` checks this.
+
+The Scam Checker clip is `public/media/scam-demo.mp4` with `scam-demo-poster.jpg`. It plays only when on screen, never with reduced motion or data saver, and is never saved by the offline worker.
+
 ## Updating the knowledge
 
 Edit or add Markdown files in [`knowledge/`](knowledge/) (see its README). Each file needs an `id`, `title`, `last_checked` and a `Sources:` list of official URLs. The files are bundled automatically on `npm run dev` / `npm run build`.

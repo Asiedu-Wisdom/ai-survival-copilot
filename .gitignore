@@ -8,3 +8,6 @@ next-env.d.ts
 lib/knowledge.generated.ts
 lib/knowledge-urls.generated.ts
 .vercel
+
+# Original photos before scripts/photos.mjs (may hold GPS data). Only assets/photos/ is committed.
+photos-in/
