@@ -63,7 +63,7 @@ export default function HomePage() {
           { href: "/resources", label: t.home.actions.explore, Icon: MapPinIcon },
           // Food and shops sit side by side at the end; each becomes a photo tile when it has a photo.
           { href: "/resources?c=food", label: t.home.actions.food, Icon: SoupIcon, photo: photo("food") },
-          { href: "/resources?c=african,budget", label: t.home.actions.shops, Icon: ShoppingBasketIcon, photo: photo("market") },
+          { href: "/resources?c=african,world,budget", label: t.home.actions.shops, Icon: ShoppingBasketIcon, photo: photo("market") },
         ];
         return (
           <div className="flex flex-col gap-6">

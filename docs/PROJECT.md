@@ -43,7 +43,7 @@ Survival Copilot brings all of this into one simple, trustworthy place.
   - **Ghanaian** students, an option built from user research with this community.
   - **EU / EEA / Swiss** students, who need no visa and use their European Health Insurance Card.
 - **Cities with local details:** Lille / Roubaix / Tourcoing, Paris, Lyon / Villeurbanne, and Marseille / Aix-en-Provence. Each city has its own préfecture, Crous, CAF and transport network.
-- **Resources page:** currently Lille and Roubaix only.
+- **Resources page:** follows the city chosen in the app. Lille / Roubaix / Tourcoing has the most places; Paris, Lyon, Marseille and Toulouse have their own food aid, shops and markets; "Other city" shows what works everywhere in France.
 - **Secondary users:** student associations, university international offices and community groups, who can share the app or a student's checklist link.
 
 ---
@@ -106,7 +106,7 @@ The answers come from an AI model (Claude, by Anthropic), but it is **only allow
 8. Working as a non-EU student
 9. Finding housing and avoiding scams
 10. Local guide: Lille, Roubaix and the Nord département
-11. Free food, African shops and cheap shopping: Lille and Roubaix
+11. Free food, African, Asian and halal shops and cheap shopping: Lille and Roubaix (for the other cities, the assistant gets that city's Resources places with each question)
 
 How the app keeps answers trustworthy:
 - **Sources on every answer:** each answer ends with the official pages it relied on (service-public.fr, caf.fr, ameli.fr, etudiant.gouv.fr, France-Visas, préfecture websites).
@@ -134,13 +134,14 @@ The student pastes a landlord's message or a housing advert. The app checks it i
 
 If the AI is unavailable or the daily limit is reached, the student still gets the instant pattern check, so the tool never just fails. Students are reminded to remove their personal details before pasting.
 
-### 4.4 Resources: food, shops and help nearby (Lille and Roubaix)
+### 4.4 Resources: food, shops and help nearby (per city)
 
-A list and an **interactive map** of practical places for students on a tight budget:
+A list and an **interactive map** of practical places for students on a tight budget. The page follows the city chosen in the app: each place belongs to one or more cities, or to all of France (such as €1 Crous meals). A city's own places come first, and only the categories it has places in are shown. For "Other city", the page says we don't have local addresses yet and shows what works everywhere.
 
 - **Free food:** food parcel distributions (e.g. Linkee), student grocery shops (*épiceries solidaires*), €1 Crous meals.
 - **African markets and shops:** where to find familiar ingredients.
-- **Budget groceries:** the cheapest supermarkets and markets.
+- **Asian and halal shops:** such as Paris Store and Triangle.
+- **Budget groceries:** markets and cheap supermarkets. Chains with many stores (Aldi, E.Leclerc) have one card with a map search per town ("Aldi in Roubaix"), so no store address goes out of date.
 - **Admin help:** places where students can get free help with paperwork.
 
 Each place shows what it offers, **how to access it** (conditions, what to bring), **when** it is open, and a link to check before going. Students can filter by category and switch between list and map. A "Suggest a place" link lets the community propose new addresses.
@@ -235,7 +236,7 @@ Privacy is a core principle, not an afterthought. A full privacy policy in Engli
 - **Low-cost model:** a fast, inexpensive AI model is the default, and the large knowledge base is cached between requests to cut costs further.
 
 **Quality:**
-- **Automated tests:** 172 tests cover deadline calculations, yearly steps (CVEC, tax declaration), settled students, the checklist share format, sign-in rules, scam patterns, safe display of answers, rate limits, source checking, saved history and the resources data.
+- **Automated tests:** 179 tests cover deadline calculations, yearly steps (CVEC, tax declaration), settled students, the checklist share format, sign-in rules, scam patterns, safe display of answers, rate limits, source checking, saved history and the resources data (each place's cities, pins near their city, chain map searches).
 - **Build checks:** every change is type-checked and built before it goes live.
 
 **Security measures:**
@@ -274,7 +275,7 @@ Privacy is a core principle, not an afterthought. A full privacy policy in Engli
 ## 12. Current limitations
 
 - **Mostly post-arrival:** the checklist mostly covers steps after arrival. Preparation before departure (Campus France, visa application, finding housing from abroad, funds) is not yet covered in depth.
-- **Four cities:** local details cover four city areas. The Resources page covers Lille and Roubaix only.
+- **Four cities:** local details cover four city areas. The Resources page has the most places for Lille; the other cities have fewer, and "Other city" has no local addresses.
 - **Manual updates:** the knowledge base must be kept up to date by hand as rules change.
 - **Email sign-in:** codes require a custom email sender to be configured. Until then, students receive a sign-in link that works in the same browser.
 - **Google sign-in:** it is limited to test users until the Google app is published.
@@ -302,7 +303,7 @@ Privacy is a core principle, not an afterthought. A full privacy policy in Engli
 | **For** | International students moving to or newly arrived in France |
 | **Languages** | English and French |
 | **Tools** | Personal checklist with deadlines · Ask with official sources · Scam Checker · Food, shops and help (map) |
-| **Cities** | Lille / Roubaix / Tourcoing, Paris, Lyon / Villeurbanne, Marseille / Aix-en-Provence (Resources: Lille and Roubaix) |
+| **Cities** | Lille / Roubaix / Tourcoing, Paris, Lyon / Villeurbanne, Marseille / Aix-en-Provence (Resources follows the chosen city) |
 | **Account** | Optional (Google or email code); full use without one |
 | **Data** | None stored without an account; email and checklist only with one |
 | **Cost to students** | Free, no ads |
