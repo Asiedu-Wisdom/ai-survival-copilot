@@ -25,16 +25,87 @@ const STAT_SOURCES = [
 // Add it there (with its caf.fr source) before showing an "Up to … €" figure. Never guess it.
 
 type Card = { title: string; slogan: string; text: string };
+type Slide = { label: string; eyebrow: string; title: [string, string]; sub: string; cta: string };
+type Story = { title: string; text: string; cta: string };
+
+/**
+ * The hero's four slides, in order, with what each shows behind the text. `photo` is a slot in
+ * data/photos.ts; `poster` is a file in public/. The first slide's second button keeps today's
+ * "Ask a question"; the others link to their tool. tests/landing.test.ts checks the files exist.
+ */
+export const HERO_SLIDES = [
+  { id: "start", photo: "hero", href: "/ask" },
+  { id: "food", photo: "market", href: "/resources?c=african,world,budget" },
+  { id: "scam", poster: "/media/scam-demo-poster.jpg", href: "/scam" },
+  { id: "ask", photo: "welcome", position: "50% 22%", href: "/ask" },
+] as const;
+export const SLIDE_SECONDS = 7;
+
+/** The story card's clips (720x1280, no sound). `seconds` is the clip's length, for the fallback only. */
+export const STORIES = [
+  { id: "questions", src: "/media/questions.mp4", poster: "/media/questions-poster.jpg", seconds: 6.6, href: "/start" },
+  { id: "steps", src: "/media/steps.mp4", poster: "/media/steps-poster.jpg", seconds: 8.2, href: "/start" },
+  { id: "scam", src: "/media/scam-demo.mp4", poster: "/media/scam-demo-poster.jpg", seconds: 6.4, href: "/scam" },
+  { id: "food", src: "/media/food.mp4", poster: "/media/food-poster.jpg", seconds: 4.4, href: "/resources?c=food" },
+] as const;
+/** A clip that can't load or play shows its poster for this long instead. */
+export const STORY_FALLBACK_SECONDS = 6;
 
 const COPY = {
   en: {
     hero: {
-      eyebrow: "For international students in France",
-      title1: "Survive France.",
-      title2: "Your first 90 days.",
-      sub: "Visa, CAF, bank, housing. Step by step, with official sources.",
       ctaChecklist: "Build my checklist",
-      ctaAsk: "Ask a question",
+      region: "Highlights",
+      slideOf: (n: number, total: number, label: string) => `${n} of ${total}: ${label}`,
+      pause: "Pause the highlights",
+      play: "Play the highlights",
+      // Only facts already on this page, in knowledge/ or in data/resources.ts. The market photo is a
+      // stock photo: never name Lille or Roubaix here.
+      slides: [
+        {
+          label: "First 90 days",
+          eyebrow: "For international students in France",
+          title: ["Survive France.", "Your first 90 days."],
+          sub: "Visa, CAF, bank, housing. Step by step, with official sources.",
+          cta: "Ask a question",
+        },
+        {
+          label: "Food and shops",
+          eyebrow: "On a student budget",
+          title: ["Eat for less.", "Shop like home."],
+          sub: "€1 meals in every Crous restaurant, free food parcels and student groceries. African groceries and markets, on a map.",
+          cta: "Find food and shops",
+        },
+        {
+          label: "Scam Checker",
+          eyebrow: "Before you pay a deposit",
+          title: ["Fake landlord?", "Check first."],
+          sub: "Paste the landlord's message and see the red flags. No visit, no money.",
+          cta: "Check a listing",
+        },
+        {
+          label: "Ask a question",
+          eyebrow: "English or français",
+          title: ["Ask anything.", "Get the source."],
+          sub: "Describe your situation in your own words. Every answer ends with the official links it relies on.",
+          cta: "Ask a question",
+        },
+      ] as Slide[],
+    },
+    stories: {
+      kicker: "See how it works",
+      title: ["See it", "in action"],
+      region: "How the app works",
+      storyOf: (n: number, total: number, title: string) => `${n} of ${total}: ${title}`,
+      pause: "Pause the clips",
+      play: "Play the clips",
+      clipNote: "No sound.",
+      items: [
+        { title: "Tell us your situation", text: "Answer a few short questions about your visa, your city and your housing. No account needed.", cta: "Build my checklist" },
+        { title: "Get your steps, with the real deadlines", text: "Visa, CVEC, bank, CAF and health cover, in the right order. Each step has its deadline and the official link.", cta: "Build my checklist" },
+        { title: "Check a flat before you pay", text: "Paste a landlord's message and see the red flags. Never pay before you sign the lease and see the place.", cta: "Check a listing" },
+        { title: "Find cheap food and African shops", text: "€1 meals in every Crous restaurant, free food parcels and student groceries. African groceries and markets, on a map.", cta: "See food and shops" },
+      ] as Story[],
     },
     trust: { label: "Every answer cites", aria: "Official sources we cite" },
     steps: {
@@ -105,12 +176,56 @@ const COPY = {
   },
   fr: {
     hero: {
-      eyebrow: "Pour les étudiants internationaux en France",
-      title1: "Réussir en France.",
-      title2: "Vos 90 premiers jours.",
-      sub: "Visa, CAF, banque, logement. Étape par étape, avec les sources officielles.",
       ctaChecklist: "Créer ma checklist",
-      ctaAsk: "Poser une question",
+      region: "À la une",
+      slideOf: (n: number, total: number, label: string) => `${n} sur ${total} : ${label}`,
+      pause: "Mettre en pause",
+      play: "Relancer le défilement",
+      slides: [
+        {
+          label: "90 premiers jours",
+          eyebrow: "Pour les étudiants internationaux en France",
+          title: ["Réussir en France.", "Vos 90 premiers jours."],
+          sub: "Visa, CAF, banque, logement. Étape par étape, avec les sources officielles.",
+          cta: "Poser une question",
+        },
+        {
+          label: "Manger et acheter",
+          eyebrow: "Avec un budget étudiant",
+          title: ["Manger moins cher.", "Comme à la maison."],
+          sub: "Repas Crous à 1 €, colis alimentaires gratuits, épiceries étudiantes. Épiceries africaines et marchés, sur une carte.",
+          cta: "Trouver où manger et acheter",
+        },
+        {
+          label: "Détecteur d'arnaques",
+          eyebrow: "Avant de verser un dépôt",
+          title: ["Faux propriétaire ?", "Vérifiez d'abord."],
+          sub: "Collez le message du propriétaire et voyez les signaux d'alerte. Pas de visite, pas d'argent.",
+          cta: "Vérifier une annonce",
+        },
+        {
+          label: "Poser une question",
+          eyebrow: "Français ou English",
+          title: ["Posez vos questions.", "Obtenez la source."],
+          sub: "Décrivez votre situation avec vos mots. Chaque réponse se termine par les liens officiels utilisés.",
+          cta: "Poser une question",
+        },
+      ] as Slide[],
+    },
+    stories: {
+      kicker: "Comment ça marche",
+      title: ["L'appli", "en action"],
+      region: "Comment fonctionne l'appli",
+      storyOf: (n: number, total: number, title: string) => `${n} sur ${total} : ${title}`,
+      pause: "Mettre les vidéos en pause",
+      play: "Lire les vidéos",
+      clipNote: "Vidéos en anglais, sans son.",
+      items: [
+        { title: "Décrivez votre situation", text: "Répondez à quelques questions sur votre visa, votre ville et votre logement. Sans compte.", cta: "Créer ma checklist" },
+        { title: "Vos étapes, avec les vraies échéances", text: "Visa, CVEC, banque, CAF et santé, dans le bon ordre. Chaque étape a son échéance et le lien officiel.", cta: "Créer ma checklist" },
+        { title: "Vérifiez un logement avant de payer", text: "Collez le message d'un propriétaire et voyez les signaux d'alerte. Ne payez jamais avant d'avoir signé le bail et vu le logement.", cta: "Vérifier une annonce" },
+        { title: "Manger pas cher, épiceries africaines", text: "Repas à 1 € dans tous les restaurants Crous, colis alimentaires gratuits et épiceries étudiantes. Épiceries africaines et marchés, sur une carte.", cta: "Voir où manger et acheter" },
+      ] as Story[],
     },
     trust: { label: "Chaque réponse cite", aria: "Sources officielles citées" },
     steps: {

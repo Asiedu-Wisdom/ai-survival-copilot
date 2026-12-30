@@ -76,14 +76,18 @@ The site installs to the home screen (Android: *Install app*; iPhone: Share → 
 - `public/sw.js`: the service worker (production only). App pages and build files are saved so the checklist opens offline; `/api` and `/auth` are never cached. Bump `VERSION` in it to clear old caches.
 - `app:` Tailwind variant (in `app/globals.css`) styles the public pages when shown inside the app installed on a phone (e.g. a back link to the Dashboard). In development, add `?pwa` to a URL to preview it in a normal tab.
 
-## Photos and the demo clip
+## Photos, the hero and the clips
 
 Photos live in [`data/photos.ts`](data/photos.ts), one entry per slot (`hero`, `welcome`, `food`, `market`, `papers`, `closing`) or per place in `data/resources.ts` (its id, e.g. `wazemmes`). A slot without a photo keeps its old design.
 
 1. Put the original in `photos-in/` (git-ignored) and run `node scripts/photos.mjs`: it applies the rotation, removes GPS and all other metadata, fits it in 2000 px and saves `assets/photos/<name>.jpg`.
 2. Add the entry with English and French alt text. A photo of someone recognisable needs their written consent. A stock photo needs the photographer, page link and licence (listed under *Photo credits* on `/privacy`), and must never be captioned as Lille or Roubaix. `tests/photos.test.ts` checks this.
 
-The Scam Checker clip is `public/media/scam-demo.mp4` with `scam-demo-poster.jpg`. It plays only when on screen, never with reduced motion or data saver, and is never saved by the offline worker.
+The landing hero (`components/landing/Hero.tsx`) has four slides that change every 7 seconds; their texts and backgrounds are `HERO_SLIDES` in `components/landing/content.ts`. Only the first slide's photo loads early; the next one loads after the page has finished loading.
+
+The story card (`components/StoryCard.tsx`, on the landing page and on the phone welcome page `/login?welcome=1`) plays four clips from `public/media/`, each an `.mp4` with a `-poster.jpg`: `questions`, `steps`, `scam-demo` and `food`. They are listed in `STORIES` in the same file. To change one, replace both files with the same names, 720x1280, no sound. Only the visible clip loads, and the next one once it plays. They never play with reduced motion or data saver (posters only, until Play), and the offline worker never saves them.
+
+Both use `components/useRotation.ts`: the progress bar (or the clip) is the clock, and it pauses on hover, when less than half is on screen, when the tab is hidden, or on Pause. Keyboard focus stops it until Play.
 
 ## Updating the knowledge
 
