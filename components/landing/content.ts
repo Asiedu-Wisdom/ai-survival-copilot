@@ -117,7 +117,7 @@ const COPY = {
       items: [
         { title: "Tell us your situation", text: "Answer a few short questions about your visa, your city and your housing. No account needed.", cta: "Build my checklist" },
         { title: "Get your steps, with the real deadlines", text: "Visa, CVEC, bank, CAF and health cover, in the right order. Each step has its deadline and the official link.", cta: "Build my checklist" },
-        { title: "Check a flat before you pay", text: "Paste a landlord's message and see the red flags. Never pay before you sign the lease and see the place.", cta: "Check a listing" },
+        { title: "Check a flat before you pay", text: "Paste or screenshot a landlord's message and see the red flags. Never pay before you sign the lease and see the place.", cta: "Check a listing" },
         { title: "Find cheap food and African shops", text: "€1 meals in every Crous restaurant, free food parcels and student groceries. African groceries and markets, on a map.", cta: "See food and shops" },
       ] as Story[],
     },
@@ -236,7 +236,7 @@ const COPY = {
       items: [
         { title: "Décrivez votre situation", text: "Répondez à quelques questions sur votre visa, votre ville et votre logement. Sans compte.", cta: "Créer ma checklist" },
         { title: "Vos étapes, avec les vraies échéances", text: "Visa, CVEC, banque, CAF et santé, dans le bon ordre. Chaque étape a son échéance et le lien officiel.", cta: "Créer ma checklist" },
-        { title: "Vérifiez un logement avant de payer", text: "Collez le message d'un propriétaire et voyez les signaux d'alerte. Ne payez jamais avant d'avoir signé le bail et vu le logement.", cta: "Vérifier une annonce" },
+        { title: "Vérifiez un logement avant de payer", text: "Collez ou faites une capture du message d'un propriétaire et voyez les signaux d'alerte. Ne payez jamais avant d'avoir signé le bail et vu le logement.", cta: "Vérifier une annonce" },
         { title: "Manger pas cher, épiceries africaines", text: "Repas à 1 € dans tous les restaurants Crous, colis alimentaires gratuits et épiceries étudiantes. Épiceries africaines et marchés, sur une carte.", cta: "Voir où manger et acheter" },
       ] as Story[],
     },

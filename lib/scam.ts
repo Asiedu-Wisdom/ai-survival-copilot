@@ -13,7 +13,13 @@ export interface ScamResult {
   summary: string;
   red_flags: RedFlag[];
   next_steps: string[];
+  /** Screenshot checks only: whether the model could read a housing message in the images. */
+  status?: ImageStatus;
+  /** Screenshot checks only: the landlord's or listing's words, with personal details masked. */
+  transcript?: string;
 }
+
+export type ImageStatus = "ok" | "unreadable" | "not_housing";
 
 interface Rule {
   id: string;
@@ -68,7 +74,8 @@ export const RULES: Rule[] = [
   },
   {
     id: "foreign-account",
-    pattern: /\b(?!FR)[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}\b|foreign (bank )?account|compte (bancaire )?à l'étranger/,
+    // Also the masked form "[IBAN GB]" the screenshot reader writes, keeping only the country code.
+    pattern: /\b(?!FR)[A-Z]{2}\d{2}(?:\s?[A-Z0-9]{4}){3,7}\b|\[IBAN (?!FR\])[A-Z]{2}\]|foreign (bank )?account|compte (bancaire )?à l'étranger/,
     severity: "medium",
     label: { en: "Payment to a foreign bank account", fr: "Paiement sur un compte bancaire étranger" },
   },
@@ -102,6 +109,53 @@ export function keywordRisk(hits: KeywordHit[]): Risk {
   return "low";
 }
 
+// ---------- Screenshots ----------
+
+/** Vercel refuses request bodies over 4.5 MB: 3 images of at most 1.3 million base64 characters fit. */
+export const MAX_IMAGES = 3;
+export const MAX_IMAGE_CHARS = 1_300_000;
+
+export type ImageCheck = { ok: true; images: string[] } | { ok: false; reason: "type" | "count" | "size" };
+
+/**
+ * Checks the screenshots a browser sent: base64 JPEG without the "data:" prefix. Anything else
+ * is refused before the AI is called. A JPEG starts with the bytes FF D8 FF, "/9j/" in base64.
+ */
+export function checkImages(raw: unknown): ImageCheck {
+  if (raw === undefined || raw === null) return { ok: true, images: [] };
+  if (!Array.isArray(raw)) return { ok: false, reason: "type" };
+  if (raw.length > MAX_IMAGES) return { ok: false, reason: "count" };
+  for (const img of raw) {
+    if (typeof img !== "string") return { ok: false, reason: "type" };
+    if (img.length > MAX_IMAGE_CHARS) return { ok: false, reason: "size" };
+    if (img.length % 4 !== 0 || !/^[A-Za-z0-9+/]+={0,2}$/.test(img) || !img.startsWith("/9j/")) return { ok: false, reason: "type" };
+  }
+  return { ok: true, images: raw as string[] };
+}
+
+/** True when the text is only one or more links: we can't open them, so there is nothing to check. */
+export function isLinkOnly(text: string): boolean {
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  return words.length > 0 && words.every((w) => /^(https?:\/\/|www\.)\S+$/i.test(w));
+}
+
+/** What the page shows instead of a risk card: nothing was judged, so never "no warning signs". */
+export type ScamNotice = "unread" | "unreadable" | "not_housing" | "link";
+
+/**
+ * A check saved on this device (lib/saved.ts). Older saves have no status or transcript and still
+ * load; anything without the basic fields is dropped. Notices and errors are never restored.
+ */
+export function restoredResult<T extends ScamResult>(raw: unknown): T | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Partial<ScamResult> & { error?: unknown; notice?: unknown };
+  if (r.error || r.notice) return null;
+  if (r.risk !== "low" && r.risk !== "medium" && r.risk !== "high") return null;
+  if (!Array.isArray(r.red_flags) || !Array.isArray(r.next_steps) || typeof r.summary !== "string") return null;
+  if (r.transcript !== undefined && typeof r.transcript !== "string") return null;
+  return raw as T;
+}
+
 export const SCAM_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -123,5 +177,26 @@ export const SCAM_SCHEMA = {
       },
     },
     next_steps: { type: "array", items: { type: "string" }, description: "2 to 4 concrete safe actions." },
+  },
+} as const;
+
+const MASK = "Replace names with [name], phone numbers with [phone], emails with [email], street numbers with [number], ID or passport numbers with [ID number], and an IBAN with [IBAN XX] keeping only its two-letter country code (for example [IBAN GB]).";
+
+/** Screenshot checks: the text schema plus whether the images could be read, and what they say. */
+export const SCAM_IMAGE_SCHEMA = {
+  ...SCAM_SCHEMA,
+  required: ["status", "transcript", ...SCAM_SCHEMA.required],
+  properties: {
+    status: {
+      type: "string",
+      enum: ["ok", "unreadable", "not_housing"],
+      description: "unreadable: the words can't be read. not_housing: no housing listing or landlord message in the images.",
+    },
+    transcript: {
+      type: "string",
+      description:
+        "The landlord's or the listing's own words, in the original language, in reading order. Leave out the student's replies and the site's or app's own interface text (menus, buttons, badges such as 'paiement sécurisé', adverts). " + MASK + " Empty unless status is ok.",
+    },
+    ...SCAM_SCHEMA.properties,
   },
 } as const;
