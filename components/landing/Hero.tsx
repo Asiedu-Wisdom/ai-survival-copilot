@@ -215,6 +215,7 @@ export function Hero() {
                       </h2>
                     )}
                     <p className="mx-auto mt-4 max-w-xl text-base text-white/90 md:text-lg">{s.sub}</p>
+                    {s.after && <p className="mx-auto mt-2 max-w-xl text-sm font-medium text-white/90 md:text-base">{s.after}</p>}
                   </div>
                 </div>
               );

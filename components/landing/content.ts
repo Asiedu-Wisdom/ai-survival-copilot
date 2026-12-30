@@ -25,7 +25,8 @@ const STAT_SOURCES = [
 // Add it there (with its caf.fr source) before showing an "Up to … €" figure. Never guess it.
 
 type Card = { title: string; slogan: string; text: string };
-type Slide = { label: string; eyebrow: string; title: [string, string]; sub: string; cta: string };
+// after: one short line under the first slide's text (the app goes on after the first 90 days).
+type Slide = { label: string; eyebrow: string; title: [string, string]; sub: string; after?: string; cta: string };
 type Story = { title: string; text: string; cta: string };
 
 /**
@@ -83,6 +84,7 @@ const COPY = {
           eyebrow: "For international students in France",
           title: ["Survive France.", "Your first 90 days."],
           sub: "Visa, CAF, bank, housing. Step by step, with official sources.",
+          after: "The first 90 days are just the start. The app helps after that too.",
           cta: "Ask a question",
         },
         {
@@ -115,7 +117,7 @@ const COPY = {
       play: "Play the clips",
       clipNote: "No sound.",
       items: [
-        { title: "Tell us your situation", text: "Answer a few short questions about your visa, your city and your housing. No account needed.", cta: "Build my checklist" },
+        { title: "Tell us your situation", text: "Answer a few short questions about your visa, your city and your housing.", cta: "Build my checklist" },
         { title: "Get your steps, with the real deadlines", text: "Visa, CVEC, bank, CAF and health cover, in the right order. Each step has its deadline and the official link.", cta: "Build my checklist" },
         { title: "Check a flat before you pay", text: "Paste a landlord's message and see the red flags. Never pay before you sign the lease and see the place.", cta: "Check a listing" },
         { title: "Find cheap food and African shops", text: "€1 meals in every Crous restaurant, free food parcels and student groceries. African groceries and markets, on a map.", cta: "See food and shops" },
@@ -202,6 +204,7 @@ const COPY = {
           eyebrow: "Pour les étudiants internationaux en France",
           title: ["Réussir en France.", "Vos 90 premiers jours."],
           sub: "Visa, CAF, banque, logement. Étape par étape, avec les sources officielles.",
+          after: "Les 90 premiers jours ne sont qu'un début. L'appli vous aide aussi après.",
           cta: "Poser une question",
         },
         {
@@ -234,7 +237,7 @@ const COPY = {
       play: "Lire les vidéos",
       clipNote: "Vidéos en anglais, sans son.",
       items: [
-        { title: "Décrivez votre situation", text: "Répondez à quelques questions sur votre visa, votre ville et votre logement. Sans compte.", cta: "Créer ma checklist" },
+        { title: "Décrivez votre situation", text: "Répondez à quelques questions sur votre visa, votre ville et votre logement.", cta: "Créer ma checklist" },
         { title: "Vos étapes, avec les vraies échéances", text: "Visa, CVEC, banque, CAF et santé, dans le bon ordre. Chaque étape a son échéance et le lien officiel.", cta: "Créer ma checklist" },
         { title: "Vérifiez un logement avant de payer", text: "Collez le message d'un propriétaire et voyez les signaux d'alerte. Ne payez jamais avant d'avoir signé le bail et vu le logement.", cta: "Vérifier une annonce" },
         { title: "Manger pas cher, épiceries africaines", text: "Repas à 1 € dans tous les restaurants Crous, colis alimentaires gratuits et épiceries étudiantes. Épiceries africaines et marchés, sur une carte.", cta: "Voir où manger et acheter" },
