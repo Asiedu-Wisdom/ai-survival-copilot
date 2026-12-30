@@ -37,18 +37,28 @@ test("rotation: keyboard focus stops it until Play, and short pauses don't", () 
   assert.ok(isRunning(s));
   const focused = run(s, { type: "keyboardFocus" });
   assert.ok(!isMoving(focused) && !isRunning(focused));
-  // Leaving, hovering, coming back on screen: still stopped.
-  const later = run(focused, { type: "hover", on: true }, { type: "hover", on: false }, { type: "visible", on: false }, { type: "visible", on: true }, { type: "next" });
+  // Going off screen and coming back: still stopped.
+  const later = run(focused, { type: "visible", on: false }, { type: "visible", on: true }, { type: "next" });
   assert.ok(!isRunning(later), "stays stopped after focus");
   assert.equal(later.index, 1, "clicking a label still changes the item");
   assert.ok(isRunning(run(later, { type: "play" })), "Play restarts it");
-  // Hover, the tab hidden, less than half on screen, a long press: paused for a moment, not stopped.
-  for (const a of [{ type: "hover", on: true }, { type: "tabHidden", on: true }, { type: "visible", on: false }, { type: "hold", on: true }] as RotationAction[]) {
+  // The tab hidden, less than half on screen, a long press: paused for a moment, not stopped.
+  for (const a of [{ type: "tabHidden", on: true }, { type: "visible", on: false }, { type: "hold", on: true }] as RotationAction[]) {
     const p = run(s, a);
     assert.ok(isMoving(p) && !isRunning(p), a.type);
   }
   assert.ok(!isRunning(run(s, { type: "pause" })));
   assert.ok(isRunning(run(s, { type: "pause" }, { type: "play" })));
+});
+
+test("rotation: the mouse never pauses it, and a click on a name or a dot carries on from there", () => {
+  const s = initialRotation(4);
+  assert.ok(!("hover" in s), "no hover state");
+  for (const i of [2, 0, 3]) {
+    const after = run(s, { type: "next" }, { type: "go", index: i });
+    assert.equal(after.index, i);
+    assert.ok(isMoving(after) && isRunning(after), `still running after a click on item ${i + 1}`);
+  }
 });
 
 test("rotation: with reduced motion or data saver it never moves by itself, only after Play", () => {
