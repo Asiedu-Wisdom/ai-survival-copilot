@@ -29,24 +29,39 @@ type Slide = { label: string; eyebrow: string; title: [string, string]; sub: str
 type Story = { title: string; text: string; cta: string };
 
 /**
- * The hero's four slides, in order, with what each shows behind the text. `photo` is a slot in
- * data/photos.ts; `poster` is a file in public/. The first slide's second button keeps today's
+ * The hero's four slides, in order, with the photo that fills the hero behind the text. `photo` is
+ * a slot in data/photos.ts (pictures only, no video). The first slide's second button keeps today's
  * "Ask a question"; the others link to their tool. tests/landing.test.ts checks the files exist.
  */
-export const HERO_SLIDES = [
+export const HERO_SLIDES: readonly HeroSlide[] = [
   { id: "start", photo: "hero", href: "/ask" },
   { id: "food", photo: "market", href: "/resources?c=african,world,budget" },
-  { id: "scam", poster: "/media/scam-demo-poster.jpg", href: "/scam" },
-  { id: "ask", photo: "welcome", position: "50% 22%", href: "/ask" },
-] as const;
+  { id: "scam", photo: "street", href: "/scam" },
+  // The student's face is on the right: on phones, where the text covers the whole photo, show only the wall.
+  { id: "ask", photo: "ask", phonePosition: "15% 50%", extraDark: true, href: "/ask" },
+];
+type HeroSlide = {
+  id: string;
+  /** A slot in data/photos.ts. The photo's own `position` is used from md up. */
+  photo: string;
+  /** object-position below md, when the photo's own one would put a face behind the text. */
+  phonePosition?: string;
+  /** A very bright photo: an extra dark layer under the shared one. */
+  extraDark?: boolean;
+  href: string;
+};
 export const SLIDE_SECONDS = 7;
 
-/** The story card's clips (720x1280, no sound). `seconds` is the clip's length, for the fallback only. */
+/**
+ * The status card's clips (landscape 1280x800, 16:10, no sound), one entry per story. To swap in a
+ * student's video later, change `src`, `poster` and `seconds` here and the story's text in
+ * `stories.items` below (both languages). `seconds` is the clip's length, for the fallback only.
+ */
 export const STORIES = [
-  { id: "questions", src: "/media/questions.mp4", poster: "/media/questions-poster.jpg", seconds: 6.6, href: "/start" },
-  { id: "steps", src: "/media/steps.mp4", poster: "/media/steps-poster.jpg", seconds: 8.2, href: "/start" },
-  { id: "scam", src: "/media/scam-demo.mp4", poster: "/media/scam-demo-poster.jpg", seconds: 6.4, href: "/scam" },
-  { id: "food", src: "/media/food.mp4", poster: "/media/food-poster.jpg", seconds: 4.4, href: "/resources?c=food" },
+  { id: "questions", src: "/media/questions-wide.mp4", poster: "/media/questions-wide-poster.jpg", seconds: 6.6, href: "/start" },
+  { id: "steps", src: "/media/steps-wide.mp4", poster: "/media/steps-wide-poster.jpg", seconds: 8.2, href: "/start" },
+  { id: "scam", src: "/media/scam-wide.mp4", poster: "/media/scam-wide-poster.jpg", seconds: 6.4, href: "/scam" },
+  { id: "food", src: "/media/food-wide.mp4", poster: "/media/food-wide-poster.jpg", seconds: 4.4, href: "/resources?c=food" },
 ] as const;
 /** A clip that can't load or play shows its poster for this long instead. */
 export const STORY_FALLBACK_SECONDS = 6;
@@ -59,6 +74,7 @@ const COPY = {
       slideOf: (n: number, total: number, label: string) => `${n} of ${total}: ${label}`,
       pause: "Pause the highlights",
       play: "Play the highlights",
+      aiEdited: "AI-edited photo",
       // Only facts already on this page, in knowledge/ or in data/resources.ts. The market photo is a
       // stock photo: never name Lille or Roubaix here.
       slides: [
@@ -93,8 +109,6 @@ const COPY = {
       ] as Slide[],
     },
     stories: {
-      kicker: "See how it works",
-      title: ["See it", "in action"],
       region: "How the app works",
       storyOf: (n: number, total: number, title: string) => `${n} of ${total}: ${title}`,
       pause: "Pause the clips",
@@ -181,6 +195,7 @@ const COPY = {
       slideOf: (n: number, total: number, label: string) => `${n} sur ${total} : ${label}`,
       pause: "Mettre en pause",
       play: "Relancer le défilement",
+      aiEdited: "Photo modifiée par IA",
       slides: [
         {
           label: "90 premiers jours",
@@ -213,8 +228,6 @@ const COPY = {
       ] as Slide[],
     },
     stories: {
-      kicker: "Comment ça marche",
-      title: ["L'appli", "en action"],
       region: "Comment fonctionne l'appli",
       storyOf: (n: number, total: number, title: string) => `${n} sur ${total} : ${title}`,
       pause: "Mettre les vidéos en pause",

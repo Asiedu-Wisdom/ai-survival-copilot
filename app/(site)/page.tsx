@@ -47,15 +47,20 @@ export default function Landing() {
   });
   const showLife = life.length >= 2; // one photo on its own looks like a mistake
   // Section kickers count up in page order; the photo section, when shown, pushes the rest down.
-  const order = ["steps", "stories", ...(showLife ? ["life"] : []), "numbers", "scams", "ask"];
+  const order = ["steps", ...(showLife ? ["life"] : []), "numbers", "scams", "ask"];
   const num = (id: string) => two(order.indexOf(id));
   return (
     <>
       {/* ---------- Hero: four slides that change by themselves ---------- */}
       <Hero />
 
+      {/* ---------- The status card: short clips, one after the other (it has its own label) ---------- */}
+      <div id="stories" className={cn("scroll-mt-20 pt-10 pb-12 md:pb-14", pad)}>
+        <StoryCard className="mx-auto max-w-6xl" />
+      </div>
+
       {/* ---------- Trust strip ---------- */}
-      <section aria-label={t.trust.aria} className={cn("border-b border-border bg-muted/40 py-5 md:py-3", pad)}>
+      <section aria-label={t.trust.aria} className={cn("border-y border-border bg-muted/40 py-5 md:py-3", pad)}>
         <div className="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center md:gap-6">
           <p className={cn(eyebrow, "shrink-0 text-muted-foreground")}>{t.trust.label}</p>
           <ul className="flex flex-wrap gap-2">
@@ -129,16 +134,6 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ---------- See it in action: the story card ---------- */}
-      <section id="stories" aria-labelledby="stories-title" className={cn("scroll-mt-20 pb-20 md:pb-28", pad)}>
-        <div className="mx-auto max-w-6xl">
-          <Reveal className="mb-10 flex flex-col gap-3 md:mb-14">
-            <p className={cn(eyebrow, "text-brand")}>{num("stories")} — {t.stories.kicker}</p>
-            <h2 id="stories-title" className={cn(display, "text-5xl sm:text-6xl lg:text-7xl")}>{t.stories.title[0]}<br className="sm:hidden" /> {t.stories.title[1]}</h2>
-          </Reveal>
-          <StoryCard />
-        </div>
-      </section>
 
       {/* ---------- Real life here (photo cards, only with 2+ photos) ---------- */}
       {showLife && (

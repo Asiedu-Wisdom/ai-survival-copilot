@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
 import { initialRotation, isMoving, isRunning, rotate, type RotationAction, type RotationState } from "../components/rotation.ts";
@@ -60,7 +60,7 @@ test("rotation: with reduced motion or data saver it never moves by itself, only
 
 // ---------- Slides and stories ----------
 
-test("every hero slide has both languages and a background that exists", () => {
+test("every hero slide has both languages and a picture that exists", () => {
   assert.equal(SLIDE_SECONDS, 7);
   for (const lang of ["en", "fr"] as const) {
     const slides = LANDING[lang].hero.slides;
@@ -71,16 +71,23 @@ test("every hero slide has both languages and a background that exists", () => {
       assert.doesNotMatch([s.eyebrow, ...s.title, s.sub].join(" "), /Lille|Roubaix/, `${lang}: ${s.label}`);
     }
   }
+  // Pictures only: every slide has a photo, and no video or poster.
   for (const s of HERO_SLIDES) {
-    if ("photo" in s) {
-      const p = photo(s.photo);
-      assert.ok(p, `${s.id}: no photo in slot ${s.photo}`);
-      assert.ok((p.src as unknown as { exists: boolean }).exists, `${s.id}: ${s.photo} file missing`);
-    }
-    if ("poster" in s) assert.ok(publicFile(s.poster), `${s.id}: ${s.poster} missing`);
+    const p = photo(s.photo);
+    assert.ok(p, `${s.id}: no photo in slot ${s.photo}`);
+    assert.ok((p.src as unknown as { exists: boolean }).exists, `${s.id}: ${s.photo} file missing`);
+    assert.ok(!("poster" in s) && !("video" in s), `${s.id}: pictures only`);
     assert.match(s.href, /^\//);
   }
+  assert.deepEqual(HERO_SLIDES.map((s) => s.photo), ["hero", "market", "street", "ask"]);
   assert.deepEqual(HERO_SLIDES.map((s) => s.href), ["/ask", "/resources?c=african,world,budget", "/scam", "/ask"]);
+  // The market photo was taken in Uganda: it never carries a place.
+  assert.equal(photo("market")?.place, undefined);
+  // The AI-edited student photo: labelled, extra dark, and cropped to the wall on phones.
+  const ask = HERO_SLIDES.find((s) => s.id === "ask");
+  assert.ok(ask && photo(ask.photo)?.aiEdited && ask.extraDark && ask.phonePosition);
+  for (const lang of ["en", "fr"] as const) assert.ok(LANDING[lang].hero.aiEdited.trim(), lang);
+  assert.notEqual(LANDING.en.hero.aiEdited, LANDING.fr.hero.aiEdited);
 });
 
 test("every story has both languages, a clip and a poster that exist", () => {
@@ -97,4 +104,23 @@ test("every story has both languages, a clip and a poster that exist", () => {
     assert.ok(s.seconds > 0);
   }
   assert.deepEqual(STORIES.map((s) => s.href), ["/start", "/start", "/scam", "/resources?c=food"]);
+  // Landscape clips: one entry per story, so swapping in a student's video is a change to that entry.
+  for (const s of STORIES) {
+    assert.match(s.src, /^\/media\/[a-z-]+-wide\.mp4$/, s.id);
+    assert.equal(s.poster, s.src.replace(/\.mp4$/, "-poster.jpg"), s.id);
+  }
+});
+
+test("the status card comes directly under the hero, before the sources strip and the steps", () => {
+  const page = readFileSync(fileURLToPath(new URL("../app/(site)/page.tsx", import.meta.url)), "utf8");
+  const at = (s: string) => {
+    const i = page.indexOf(s);
+    assert.ok(i >= 0, `${s} not found`);
+    return i;
+  };
+  assert.ok(at("<Hero />") < at("<StoryCard") && at("<StoryCard") < at("Trust strip") && at("Trust strip") < at('id="steps"'));
+  // No heading or section number of its own: the steps are section 01 again.
+  assert.doesNotMatch(page, /num\("stories"\)/);
+  assert.match(page, /const order = \["steps",/);
+  for (const lang of ["en", "fr"] as const) assert.ok(!("title" in LANDING[lang].stories) && LANDING[lang].stories.region.trim(), lang);
 });

@@ -195,6 +195,9 @@
    animationend moves to the next item, and animation-play-state pauses both together. */
 .rot-fill { transform-origin: left center; animation: rot-fill var(--rot-dur, 7s) linear forwards; }
 @keyframes rot-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* The same clock as a vertical bar that fills from top to bottom (the hero's slide names). */
+.rot-fill-y { transform-origin: center top; animation: rot-fill-y var(--rot-dur, 7s) linear forwards; }
+@keyframes rot-fill-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 /* The active hero photo zooms slowly. Never with reduced motion. */
 .hero-zoom { animation: hero-zoom 8s linear forwards; }
 @keyframes hero-zoom { from { transform: scale(1); } to { transform: scale(1.05); } }

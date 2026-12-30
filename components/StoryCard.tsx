@@ -9,23 +9,30 @@ import { LANDING, STORIES, STORY_FALLBACK_SECONDS } from "@/components/landing/c
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
 
+const BLUE = "#14193a";
+
 /**
- * Four short clips that play one after the other, with progress marks like a phone status
- * (W3C carousel pattern). The clip is the clock: the bar follows video.currentTime / duration and
- * "ended" moves on. A clip that can't load or play shows its poster with a 6-second bar instead.
+ * The status card: short landscape clips (16:10) that play one after the other, with small dots like
+ * a phone status (W3C carousel pattern). It runs on its own: the hero's Pause doesn't pause it, and
+ * the two never share a progress bar.
  *
- * Clips are muted, inline and preload="none": only the active clip loads, and the next one once the
- * active one plays. The poster is a lazy next/image laid over the video until it plays (a <video
- * poster> would download at once, even far down the page). Reduced motion or data saver: posters
- * only, until Play.
+ * The clip is the clock: the active dot stretches into a pill that follows video.currentTime /
+ * duration, and "ended" moves on. A clip that can't load or play shows its poster with a 6-second
+ * pill instead.
  *
- * layout "auto": text beside the clip from md up, the phone layout below. "phone": always the phone
- * layout (clip on top, bars above it, tap left or right to go back or on, hold to pause).
+ * Clips are muted, inline and preload="none", and start by themselves once a third of the card is on screen:
+ * only the active clip loads, and the next one once the active one plays. The poster is a lazy
+ * next/image laid over the video until it plays (a <video poster> would download at once). Paused,
+ * or with reduced motion or data saver: the poster with a large round Play button.
+ *
+ * layout "auto": text on the left and the clip on the right from md up, the phone layout below.
+ * "phone": always the phone layout (clip on top, text and dots under it).
  */
 export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "phone"; className?: string }) {
   const [lang] = useLang();
   const t = LANDING[lang].stories;
-  const rot = useRotation<HTMLElement>(STORIES.length);
+  // Starts once a third of the card shows: right under the hero, only its top half fits on a short screen.
+  const rot = useRotation<HTMLElement>(STORIES.length, 1 / 3);
   const { index, running } = rot;
   const n = STORIES.length;
   const wide = layout === "auto"; // md and up get the side-by-side layout
@@ -64,7 +71,7 @@ export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "p
     } else if (!v.paused) v.pause();
   }, [running, index, failed, seen]);
 
-  // The bar follows the clip.
+  // The pill follows the clip.
   function setFill(r: number) {
     root.current?.querySelectorAll<HTMLElement>("[data-clip-fill]").forEach((el) => {
       el.style.transform = `scaleX(${Math.min(1, Math.max(0, r))})`;
@@ -108,72 +115,24 @@ export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "p
     };
   }, [index, failed]);
 
-  // Phones: tap the left third to go back, the rest to go on; press and hold to pause.
-  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const holding = useRef(false);
-  const endHold = () => {
-    if (holdTimer.current) clearTimeout(holdTimer.current);
-    holdTimer.current = null;
-    if (holding.current) {
-      holding.current = false;
-      rot.hold(false);
-      return true;
-    }
-    return false;
-  };
-  const tapProps = {
-    onPointerDown: (e: React.PointerEvent) => {
-      if (e.button !== 0) return;
-      holding.current = false;
-      holdTimer.current = setTimeout(() => {
-        holding.current = true;
-        rot.hold(true);
-      }, 250);
-    },
-    onPointerUp: (e: React.PointerEvent<HTMLDivElement>) => {
-      if (endHold()) return;
-      const box = e.currentTarget.getBoundingClientRect();
-      if (e.clientX - box.left < box.width / 3) rot.prev();
-      else rot.next();
-    },
-    onPointerCancel: () => endHold(),
-    onPointerLeave: () => endHold(),
-    onContextMenu: (e: React.MouseEvent) => e.preventDefault(),
-  };
-
-  const fallback = failed[index] || !rot.ready;
+  const paused = !rot.moving; // Pause pressed, keyboard focus, reduced motion or data saver
+  const showPoster = paused || !started[index] || failed[index] || !rot.ready;
   const playState = { animationPlayState: running ? "running" : "paused" } as const;
 
-  /** The fill of the active mark: follows the clip, or a 6-second CSS bar for a clip that can't play. */
-  const fill = (i: number) => {
-    if (i < index) return <span className="absolute inset-0 bg-current" />;
-    if (i > index) return null;
-    if (!rot.auto) return <span className="absolute inset-0 bg-current" />; // still: the whole mark shows which one
-    if (failed[i])
+  /** The active pill's fill: follows the clip, or a 6-second CSS bar for a clip that can't play. */
+  const fill = () => {
+    if (!rot.auto) return <span className="absolute inset-0 bg-white" />; // still: the whole pill shows which one
+    if (failed[index])
       return (
         <span
           key={`f-${index}`}
-          className="rot-fill absolute inset-0 bg-current"
+          className="rot-fill absolute inset-0 bg-white"
           style={{ ["--rot-dur" as string]: `${STORY_FALLBACK_SECONDS}s`, ...playState }}
-          onAnimationEnd={(e) => {
-            // Both layouts' marks exist; only the visible one moves on.
-            if (e.target === e.currentTarget && e.currentTarget.offsetParent) rot.next();
-          }}
+          onAnimationEnd={(e) => { if (e.target === e.currentTarget) rot.next(); }}
         />
       );
-    return <span data-clip-fill className="absolute inset-0 origin-left bg-current" style={{ transform: "scaleX(0)" }} />;
+    return <span data-clip-fill className="absolute inset-0 origin-left bg-white" style={{ transform: "scaleX(0)" }} />;
   };
-
-  const pauseButton = (extra: string) => (
-    <button
-      type="button"
-      onClick={rot.toggle}
-      aria-label={rot.moving ? t.pause : t.play}
-      className={cn("flex size-11 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-3 focus-visible:ring-white/70", extra)}
-    >
-      {rot.moving ? <PauseIcon aria-hidden className="size-5" /> : <PlayIcon aria-hidden className="size-5 translate-x-px" />}
-    </button>
-  );
 
   return (
     <section
@@ -182,16 +141,15 @@ export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "p
       aria-label={t.region}
       {...rot.regionProps}
       className={cn(
-        "flex flex-col gap-5 overflow-hidden rounded-[2rem] bg-brand p-4 text-brand-foreground",
-        wide && "md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-10 md:p-10 lg:gap-16 lg:p-14",
+        "grid gap-5 overflow-hidden rounded-[2rem] p-4 text-white shadow-xl sm:p-5",
+        wide && "md:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] md:items-stretch md:gap-8 md:p-8 lg:gap-12 lg:p-10",
         className,
       )}
+      style={{ background: BLUE }}
     >
       {/* ---------- The clip: first in the DOM (on top on phones), on the right of wide cards ---------- */}
-      <figure className={cn("flex flex-col gap-2", wide && "md:order-last md:w-60 lg:w-72")}>
-        <div className={cn("relative mx-auto aspect-[9/16] w-full max-w-[17rem] overflow-hidden rounded-3xl bg-black/25 shadow-xl ring-1 ring-white/15", wide && "md:max-w-none")}>
-          {/* Phone layout: Pause first in the tab order, shown on the clip. */}
-          {pauseButton(cn("absolute right-2.5 bottom-2.5 z-10 bg-black/60 text-white backdrop-blur-sm hover:bg-black/75", wide && "md:hidden"))}
+      <figure className={cn("flex flex-col gap-2", wide && "md:order-last md:self-center")}>
+        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-black/30 ring-1 ring-white/10">
           {STORIES.map((s, i) => {
             const active = i === index;
             const load = seen && (active || (warmNext && i === (index + 1) % n));
@@ -203,71 +161,79 @@ export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "p
                 muted
                 playsInline
                 preload={active ? "none" : "auto"}
-                width={720}
-                height={1280}
+                width={1280}
+                height={800}
                 aria-label={t.items[i].title}
                 aria-hidden={!active}
                 className={cn("absolute inset-0 size-full object-cover", !active && "invisible")}
               />
             );
           })}
-          {(!started[index] || fallback) && (
+          {showPoster && (
             <Image
               key={STORIES[index].poster}
               src={STORIES[index].poster}
               alt=""
               fill
-              sizes={wide ? "(min-width: 1024px) 288px, (min-width: 768px) 240px, 272px" : "272px"}
+              sizes={wide ? "(min-width: 1152px) 620px, (min-width: 768px) 55vw, 100vw" : "(min-width: 640px) 560px, 100vw"}
               className="object-cover"
             />
           )}
+          {paused && (
+            <button
+              type="button"
+              onClick={rot.toggle}
+              aria-label={t.play}
+              className="absolute inset-0 m-auto flex size-16 items-center justify-center rounded-full bg-white text-black shadow-xl ring-1 ring-black/10 outline-none hover:bg-white/90 focus-visible:ring-4 focus-visible:ring-white/70 md:size-20"
+            >
+              <PlayIcon aria-hidden className="size-7 translate-x-0.5 fill-current md:size-8" />
+            </button>
+          )}
+        </div>
+        <figcaption className="text-xs text-white/80">{t.clipNote}</figcaption>
+      </figure>
 
-          {/* Tap zones (phone layout): left third back, the rest on; hold to pause. Keyboard users have the buttons. */}
-          <div aria-hidden className={cn("absolute inset-0 touch-manipulation select-none [-webkit-touch-callout:none]", wide && "md:hidden")} {...tapProps} />
-
-          {/* Bars above the clip (phone layout), one button per story. */}
-          <div className={cn("absolute inset-x-2 top-0 flex gap-1", wide && "md:hidden")}>
-            {STORIES.map((s, i) => (
+      {/* ---------- Text, then the dots at the bottom ---------- */}
+      <div className={cn("flex flex-col gap-4 px-1", wide && "md:justify-between md:gap-6 md:px-0")}>
+        {/* Dots, shown last but first in the tab order; Pause comes after them. */}
+        <div className="order-last -ml-4 flex items-center">
+          <button
+            type="button"
+            onClick={rot.toggle}
+            aria-label={rot.moving ? t.pause : t.play}
+            className="order-last ml-2 flex size-11 shrink-0 items-center justify-center rounded-full ring-1 ring-white/40 outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/70"
+          >
+            {rot.moving ? <PauseIcon aria-hidden className="size-5" /> : <PlayIcon aria-hidden className="size-5 translate-x-px" />}
+          </button>
+          {STORIES.map((s, i) => {
+            const active = i === index;
+            return (
               <button
                 key={s.id}
                 type="button"
                 onClick={() => rot.go(i)}
-                aria-current={i === index || undefined}
+                aria-current={active || undefined}
                 aria-label={t.storyOf(i + 1, n, t.items[i].title)}
-                className="flex h-11 flex-1 items-start pt-2.5 outline-none focus-visible:ring-3 focus-visible:ring-white/70"
+                className={cn(
+                  "flex h-11 items-center justify-center rounded-full outline-none transition-[width] duration-300 focus-visible:ring-3 focus-visible:ring-white/70 motion-reduce:transition-none",
+                  active ? "w-14" : "w-11",
+                )}
               >
-                <span className="relative block h-[3px] w-full overflow-hidden rounded-full bg-white/40 text-white shadow-sm">{fill(i)}</span>
+                <span
+                  className={cn(
+                    "relative block h-2 overflow-hidden rounded-full bg-white/35 transition-[width] duration-300 motion-reduce:transition-none",
+                    active ? "w-10" : "w-2",
+                  )}
+                >
+                  {active && fill()}
+                </span>
               </button>
-            ))}
-          </div>
-        </div>
-        <figcaption className={cn("text-center text-xs text-white/80", wide && "md:text-sm")}>{t.clipNote}</figcaption>
-      </figure>
-
-      {/* Wide cards: the Pause button comes first in the tab order (the clip's own controls are
-          hidden there) and sits after the dots. */}
-      <div className={cn("contents", wide && "md:flex md:flex-col md:gap-6")}>
-        {/* ---------- Dots (wide layout) ---------- */}
-        <div className={cn("hidden", wide && "md:order-last md:flex md:items-center md:gap-1")}>
-          {pauseButton("order-last ml-2 ring-1 ring-white/40 hover:bg-white/10")}
-          {STORIES.map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              onClick={() => rot.go(i)}
-              aria-current={i === index || undefined}
-              aria-label={t.storyOf(i + 1, n, t.items[i].title)}
-              className={cn("flex h-11 items-center justify-center rounded-full outline-none transition-[width] duration-300 focus-visible:ring-3 focus-visible:ring-white/70 motion-reduce:transition-none", i === index ? "w-16" : "w-11")}
-            >
-              <span className={cn("relative block h-2 overflow-hidden rounded-full bg-white/35 text-white transition-[width] duration-300 motion-reduce:transition-none", i === index ? "w-12" : "w-2", i < index && "bg-white/70")}>
-                {i === index && fill(i)}
-              </span>
-            </button>
-          ))}
+            );
+          })}
         </div>
 
-        {/* ---------- Text, stacked so the longest sets the height ---------- */}
-        <div className={cn("grid px-2 pb-2", wide && "md:px-0 md:pb-0")} aria-live={rot.moving ? "off" : "polite"}>
+        {/* Stacked so the longest sets the height. */}
+        <div className="grid" aria-live={rot.moving ? "off" : "polite"}>
           {STORIES.map((s, i) => {
             const active = i === index;
             const it = t.items[i];
@@ -278,14 +244,14 @@ export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "p
                 aria-roledescription="slide"
                 aria-label={t.storyOf(i + 1, n, it.title)}
                 inert={!active}
-                className={cn("col-start-1 row-start-1 flex flex-col gap-3", !active && "invisible")}
+                className={cn("col-start-1 row-start-1", !active && "invisible")}
               >
-                <div key={active ? `on-${index}` : "off"} className={cn("flex flex-col gap-3", active ? "hero-in" : "opacity-0")}>
-                  <h3 className={cn("text-2xl leading-tight font-semibold", wide && "md:text-3xl lg:text-4xl")}>{it.title}</h3>
+                <div key={active ? `on-${index}` : "off"} className={cn("flex flex-col items-start gap-3", active ? "hero-in" : "opacity-0")}>
+                  <h2 className={cn("text-2xl leading-tight font-semibold", wide && "md:text-3xl lg:text-4xl")}>{it.title}</h2>
                   <p className={cn("text-base text-white/90", wide && "md:text-lg")}>{it.text}</p>
                   <Link
                     href={s.href}
-                    className="mt-1 inline-flex h-11 items-center gap-2 self-start rounded-lg bg-white px-5 text-[15px] font-semibold text-black outline-none hover:bg-white/90 focus-visible:ring-3 focus-visible:ring-white/70"
+                    className="mt-1 inline-flex h-11 items-center gap-2 rounded-lg bg-white px-5 text-[15px] font-semibold text-black outline-none hover:bg-white/90 focus-visible:ring-3 focus-visible:ring-white/70"
                   >
                     {it.cta} <ArrowRightIcon aria-hidden className="size-4" />
                   </Link>
@@ -295,7 +261,6 @@ export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "p
           })}
         </div>
       </div>
-
     </section>
   );
 }

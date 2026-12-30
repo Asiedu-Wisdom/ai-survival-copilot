@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon, PauseIcon, PlayIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
@@ -21,10 +20,29 @@ const titleSize = "text-5xl md:text-6xl lg:text-7xl";
 const BLUE = "#14193a";
 
 /**
- * The landing hero: four slides that change by themselves every 7 seconds (W3C carousel pattern).
- * Slide 1 is in the server HTML and is the only one that preloads its photo; the next slide's photo
- * loads after the page has finished loading. The height never changes between slides: the texts are
- * stacked in one grid cell, so the cell is as tall as the longest one.
+ * Shared darkening, the same on every photo, so white text keeps 4.5:1 or more: a soft dark ellipse
+ * behind the centred text, a little more on the left (slide names) and at the top (menu). Every layer
+ * fades to nothing, so no edge shows.
+ */
+const SHADE = [
+  "radial-gradient(ellipse 62% 70% at 50% 54%, rgba(0,0,0,0.62) 0%, rgba(0,0,0,0.55) 45%, rgba(0,0,0,0.2) 100%)",
+  "linear-gradient(to right, rgba(0,0,0,0.6) 0%, rgba(0,0,0,0.45) 20%, rgba(0,0,0,0.15) 32%, rgba(0,0,0,0) 42%)",
+  "linear-gradient(to bottom, rgba(0,0,0,0.5) 0%, rgba(0,0,0,0) 26%)",
+  "linear-gradient(rgba(0,0,0,0.12), rgba(0,0,0,0.12))",
+].join(", ");
+/** The extra layer under the shared one, for a very bright photo (from md up; 65% below md). */
+const EXTRA_DARK = "linear-gradient(to right, rgba(11,15,38,0.55) 0%, rgba(11,15,38,0.55) 42%, rgba(11,15,38,0.3) 70%, rgba(11,15,38,0.12) 100%)";
+
+/**
+ * The landing hero: a full-width background picture that changes by itself every 7 seconds, with the
+ * text centred over it (W3C carousel pattern). Slide 1 is in the server HTML and is the only one that
+ * preloads its photo; the next slide's photo loads after the page has finished loading. The height
+ * never changes between slides: the texts are stacked in one grid cell, so the cell is as tall as the
+ * longest one.
+ *
+ * From md up the slide names are a list at the bottom left, under the logo; a 4px bar beside the active
+ * one fills in 7 seconds (it is the clock: its animationend shows the next picture). Below md there is
+ * no room for the list: four thin bars instead. Pause/Play is alone at the bottom right.
  */
 export function Hero() {
   const [lang] = useLang();
@@ -33,7 +51,7 @@ export function Hero() {
   const { index } = rot;
   const n = HERO_SLIDES.length;
 
-  // Which slides may load their background: the first at once, the next one after the page load.
+  // Which slides may load their picture: the first at once, the next one after the page load.
   const [pageLoaded, setPageLoaded] = useState(false);
   const [loaded, setLoaded] = useState<number[]>([0]);
   useEffect(() => {
@@ -51,6 +69,14 @@ export function Hero() {
 
   const playState = { animationPlayState: rot.running ? "running" : "paused" } as const;
   const title0 = t.slides[0].title;
+  const aiEdited = photo(HERO_SLIDES[index].photo)?.aiEdited;
+  const fillKey = `${index}-${rot.auto}`;
+  const fillProps = (vertical: boolean) => ({
+    className: cn("absolute inset-0 bg-white", rot.auto && (vertical ? "rot-fill-y" : "rot-fill")),
+    style: { ["--rot-dur" as string]: `${SLIDE_SECONDS}s`, ...playState },
+    // Only the bar of the current layout is displayed, so only one of the two ever ends.
+    onAnimationEnd: (e: React.AnimationEvent) => { if (e.target === e.currentTarget) rot.next(); },
+  });
 
   return (
     <section
@@ -64,53 +90,67 @@ export function Hero() {
       )}
       style={{ background: BLUE }}
     >
-      {/* ---------- Backgrounds, stacked; the active one fades in over about 800 ms ---------- */}
+      {/* ---------- Pictures, edge to edge, stacked; the active one fades in over about 800 ms ---------- */}
       {HERO_SLIDES.map((s, i) => {
         const active = i === index;
-        const p = "photo" in s ? photo(s.photo) : undefined;
+        const p = photo(s.photo);
+        if (!p) return null;
         return (
-          <div key={s.id} aria-hidden className={cn("absolute inset-0 transition-opacity duration-800 ease-out motion-reduce:transition-none", active ? "opacity-100" : "opacity-0")}>
-            {p && (
-              // Phones and tablets: the photo behind the text, darkened. From lg: the right 66%, fading into the blue.
-              <div className="absolute inset-y-0 right-0 w-full overflow-hidden lg:w-[66%]">
-                {loaded.includes(i) && (
-                  <div className={cn("absolute inset-0", active && "hero-zoom")} style={active ? playState : undefined}>
-                    <Photo
-                      photo={p}
-                      decorative
-                      preload={i === 0}
-                      position={"position" in s ? s.position : undefined}
-                      sizes="(min-width: 1024px) 66vw, 100vw"
-                    />
-                  </div>
-                )}
-                {/* Dark enough for 4.5:1 under the light-blue title line on the brightest photo. */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/80 to-black/75 lg:hidden" />
-                <div className="absolute inset-0 hidden lg:block" style={{ background: `linear-gradient(to right, ${BLUE} 0%, ${BLUE} 22%, ${BLUE}d9 40%, ${BLUE}66 62%, transparent 85%)` }} />
-                <div className="absolute inset-x-0 bottom-0 hidden h-1/3 bg-gradient-to-t from-black/55 to-transparent lg:block" />
+          <div
+            key={s.id}
+            aria-hidden
+            className={cn("absolute inset-0 transition-opacity duration-800 ease-out motion-reduce:transition-none", active ? "opacity-100" : "opacity-0")}
+            style={s.phonePosition ? { ["--phone-pos" as string]: s.phonePosition } : undefined}
+          >
+            {loaded.includes(i) && (
+              <div className={cn("absolute inset-0", active && "hero-zoom")} style={active ? playState : undefined}>
+                <Photo
+                  photo={p}
+                  decorative
+                  preload={i === 0}
+                  sizes="100vw"
+                  quality={60}
+                  className={s.phonePosition ? "max-md:![object-position:var(--phone-pos)]" : undefined}
+                />
               </div>
             )}
-            {"poster" in s && loaded.includes(i) && (
-              // The Scam Checker, as a tilted phone on the right (computers only).
-              <div className="absolute top-1/2 right-[max(2rem,calc((100%-72rem)/2+2rem))] hidden aspect-[9/16] h-[72%] -translate-y-1/2 rotate-6 overflow-hidden rounded-[1.75rem] shadow-2xl ring-1 ring-white/20 lg:block">
-                <Image src={s.poster} alt="" fill sizes="260px" className="object-cover" />
-              </div>
+            {s.extraDark && (
+              <>
+                <div className="absolute inset-0 md:hidden" style={{ background: "rgba(11,15,38,0.65)" }} />
+                <div className="absolute inset-0 hidden md:block" style={{ background: EXTRA_DARK }} />
+              </>
             )}
           </div>
         );
       })}
+      <div aria-hidden className="pointer-events-none absolute inset-0" style={{ background: SHADE }} />
+      {/* Phones: the text covers most of the picture, so a little more everywhere. */}
+      <div aria-hidden className="pointer-events-none absolute inset-0 bg-black/35 md:hidden" />
 
-      <div className="relative mx-auto flex w-full max-w-6xl flex-1 flex-col justify-end pt-24 md:pt-20">
-        {/* Bottom row (shown last, but first in the tab order): Pause/Play, then the four labels. */}
-        <div className="order-last mt-6 flex items-stretch gap-2 pb-2 md:mt-5 md:gap-5 md:pb-4">
+      {/*
+        One grid. Phones and tablets: the text, then a row with the bars (or names) and Pause.
+        From lg: three columns, the names at the bottom left, the text in the middle, Pause at the
+        bottom right; the side columns are the same width, so the text is centred on the page.
+        In the DOM, Pause comes first (W3C carousel pattern), then the names, then the slides.
+      */}
+      <div className="relative mx-auto grid w-full max-w-[70rem] flex-1 grid-cols-[minmax(0,1fr)_auto] grid-rows-[minmax(0,1fr)_auto] gap-x-3 gap-y-6 pt-24 pb-2 md:gap-y-4 md:pt-16 md:pb-6 lg:grid-cols-[11rem_minmax(0,1fr)_11rem] lg:grid-rows-1">
+        {/* ---------- Pause, alone at the bottom right (with the AI label when it applies) ---------- */}
+        <div className="col-start-2 row-start-2 flex items-center justify-end gap-2 self-end lg:col-start-3 lg:row-start-1">
           <button
             type="button"
             onClick={rot.toggle}
             aria-label={rot.moving ? t.pause : t.play}
-            className="order-last flex size-11 shrink-0 items-center justify-center self-center rounded-full ring-1 ring-white/40 outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/70"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full bg-black/30 ring-1 ring-white/50 outline-none hover:bg-white/10 focus-visible:ring-3 focus-visible:ring-white/70"
           >
             {rot.moving ? <PauseIcon aria-hidden className="size-5" /> : <PlayIcon aria-hidden className="size-5 translate-x-px" />}
           </button>
+          {aiEdited && (
+            <span className="order-first rounded-full bg-black/60 px-2.5 py-1 text-xs leading-tight font-medium text-white lg:text-right">{t.aiEdited}</span>
+          )}
+        </div>
+
+        {/* ---------- Slide names (md up) or four thin bars (phones) ---------- */}
+        <div className="col-start-1 row-start-2 flex items-center gap-2 self-end md:flex-col md:items-start md:gap-0 lg:row-start-1">
           {HERO_SLIDES.map((s, i) => {
             const active = i === index;
             return (
@@ -119,19 +159,22 @@ export function Hero() {
                 type="button"
                 onClick={() => rot.go(i)}
                 aria-current={active || undefined}
-                className="group/label flex min-h-11 min-w-0 flex-1 flex-col justify-center gap-2 rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-white/70 md:justify-start md:pt-1"
+                className="group/label flex min-h-11 min-w-0 flex-1 items-center rounded-md text-left outline-none focus-visible:ring-3 focus-visible:ring-white/70 md:flex-none md:gap-3 md:pr-2 md:pointer-fine:min-h-8"
               >
-                <span className="relative block h-0.5 w-full overflow-hidden rounded-full bg-white/25">
-                  {active && (
-                    <span
-                      key={`${index}-${rot.auto}`}
-                      className={cn("absolute inset-0 bg-white", rot.auto ? "rot-fill" : "")}
-                      style={{ ["--rot-dur" as string]: `${SLIDE_SECONDS}s`, ...playState }}
-                      onAnimationEnd={(e) => { if (e.target === e.currentTarget) rot.next(); }}
-                    />
-                  )}
+                {/* Phones: a thin horizontal bar. */}
+                <span className="relative block h-0.5 w-full overflow-hidden rounded-full bg-white/30 md:hidden">
+                  {active && <span key={fillKey} {...fillProps(false)} />}
                 </span>
-                <span className={cn("sr-only truncate text-sm font-medium transition-colors md:not-sr-only", active ? "text-white" : "text-white/65 group-hover/label:text-white")}>
+                {/* md up: a 4px vertical bar beside the active name only. */}
+                <span className={cn("relative hidden h-5 w-1 shrink-0 overflow-hidden rounded-full md:block", active && "bg-white/30")}>
+                  {active && <span key={fillKey} {...fillProps(true)} />}
+                </span>
+                <span
+                  className={cn(
+                    "sr-only text-sm transition-colors md:not-sr-only md:truncate",
+                    active ? "font-semibold text-white" : "text-white/75 group-hover/label:text-white",
+                  )}
+                >
                   {t.slides[i].label}
                 </span>
               </button>
@@ -139,62 +182,65 @@ export function Hero() {
           })}
         </div>
 
-        {/* Slides: stacked in one cell, so the tallest sets the height. Only the active one can be reached. */}
-        <div className="grid" aria-live={rot.moving ? "off" : "polite"}>
-          {t.slides.map((s, i) => {
-            const active = i === index;
-            return (
-              <div
-                key={i}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={t.slideOf(i + 1, n, s.label)}
-                inert={!active}
-                className={cn("col-start-1 row-start-1", !active && "invisible")}
-              >
-                {/* A new key replays the fade-and-rise each time a slide comes back. */}
-                <div key={active ? `on-${index}` : "off"} className={cn(active ? "hero-in" : "opacity-0")}>
-                  <p className={cn(eyebrow, "mb-3 text-white/80 md:mb-4")}>{s.eyebrow}</p>
-                  {i === 0 ? (
-                    // Types itself out; a new key on language change types the new text.
-                    <h1 key={lang} id="hero-title" className={cn(display, titleSize)}>
-                      <TypeText text={title0[0]} start={150} />
-                      <br />
-                      <span className="text-brand-light"><TypeText text={title0[1]} start={150 + typeDuration(title0[0]) + 250} caret /></span>
-                    </h1>
-                  ) : (
-                    <h2 className={cn(display, titleSize)}>
-                      {s.title[0]}
-                      <br />
-                      <span className="text-brand-light">{s.title[1]}</span>
-                    </h2>
-                  )}
-                  <p className="mt-4 max-w-xl text-base text-white/90 md:text-lg lg:max-w-[34rem]">{s.sub}</p>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* "Build my checklist" never moves; only the second button changes with the slide. */}
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row md:mt-5">
-          <Link href="/start" className={cn(buttonVariants({ size: "lg" }), "h-12 px-6 text-base font-semibold")}>
-            {t.ctaChecklist} <ArrowRightIcon data-icon="inline-end" />
-          </Link>
-          <div className="grid">
-            {HERO_SLIDES.map((s, i) => (
-              <div key={s.id} inert={i !== index} className={cn("col-start-1 row-start-1", i !== index && "invisible")}>
-                <Link
-                  href={s.href}
-                  className={cn(
-                    buttonVariants({ variant: "ghost", size: "lg" }),
-                    "h-12 w-full px-6 text-base font-semibold text-white ring-1 ring-white/40 hover:bg-white/10 hover:text-white",
-                  )}
+        {/* ---------- Text and buttons, centred ---------- */}
+        <div className="col-span-2 col-start-1 row-start-1 flex flex-col items-center self-center text-center lg:col-span-1 lg:col-start-2">
+          {/* Slides: stacked in one cell, so the tallest sets the height. Only the active one can be reached. */}
+          <div className="grid w-full" aria-live={rot.moving ? "off" : "polite"}>
+            {t.slides.map((s, i) => {
+              const active = i === index;
+              return (
+                <div
+                  key={i}
+                  role="group"
+                  aria-roledescription="slide"
+                  aria-label={t.slideOf(i + 1, n, s.label)}
+                  inert={!active}
+                  className={cn("col-start-1 row-start-1", !active && "invisible")}
                 >
-                  {t.slides[i].cta}
-                </Link>
-              </div>
-            ))}
+                  {/* A new key replays the fade-and-rise each time a slide comes back. */}
+                  <div key={active ? `on-${index}` : "off"} className={cn(active ? "hero-in" : "opacity-0")}>
+                    <p className={cn(eyebrow, "mb-3 text-white/85 md:mb-4")}>{s.eyebrow}</p>
+                    {i === 0 ? (
+                      // Types itself out; a new key on language change types the new text.
+                      <h1 key={lang} id="hero-title" className={cn(display, titleSize)}>
+                        <TypeText text={title0[0]} start={150} />
+                        <br />
+                        <span className="text-brand-light"><TypeText text={title0[1]} start={150 + typeDuration(title0[0]) + 250} caret /></span>
+                      </h1>
+                    ) : (
+                      <h2 className={cn(display, titleSize)}>
+                        {s.title[0]}
+                        <br />
+                        <span className="text-brand-light">{s.title[1]}</span>
+                      </h2>
+                    )}
+                    <p className="mx-auto mt-4 max-w-xl text-base text-white/90 md:text-lg">{s.sub}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* "Build my checklist" never moves; only the second button changes with the slide. */}
+          <div className="mt-6 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row md:mt-5">
+            <Link href="/start" className={cn(buttonVariants({ size: "lg" }), "h-12 px-6 text-base font-semibold")}>
+              {t.ctaChecklist} <ArrowRightIcon data-icon="inline-end" />
+            </Link>
+            <div className="grid">
+              {HERO_SLIDES.map((s, i) => (
+                <div key={s.id} inert={i !== index} className={cn("col-start-1 row-start-1", i !== index && "invisible")}>
+                  <Link
+                    href={s.href}
+                    className={cn(
+                      buttonVariants({ variant: "ghost", size: "lg" }),
+                      "h-12 w-full bg-black/20 px-6 text-base font-semibold text-white ring-1 ring-white/50 hover:bg-white/10 hover:text-white",
+                    )}
+                  >
+                    {t.slides[i].cta}
+                  </Link>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </div>

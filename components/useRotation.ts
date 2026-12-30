@@ -10,11 +10,12 @@ export { rotate, initialRotation, isMoving, isRunning } from "./rotation";
  * progress bar, or a video) calls `next()` when it ends, and pauses itself while `running` is false,
  * so the bar and the item never drift apart.
  *
- * `running` is false while the mouse is over the region, less than half of it is on screen, the tab
+ * `running` is false while the mouse is over the region, less than `minVisible` of it (half by
+ * default) is on screen, the tab
  * is hidden, it is held down, or the person pressed Pause. Keyboard focus entering from outside
  * stops it until Play. With reduced motion or data saver it never moves by itself.
  */
-export function useRotation<T extends HTMLElement = HTMLElement>(count: number) {
+export function useRotation<T extends HTMLElement = HTMLElement>(count: number, minVisible = 0.5) {
   // Not "on screen" until the first IntersectionObserver report, so nothing starts below the fold.
   const [state, dispatch] = useReducer(rotate, count, (n) => ({ ...initialRotation(n), visible: false }));
   const [ready, setReady] = useState(false); // nothing runs before the page is interactive
@@ -32,14 +33,14 @@ export function useRotation<T extends HTMLElement = HTMLElement>(count: number) 
 
     let io: IntersectionObserver | undefined;
     if (ref.current && "IntersectionObserver" in window) {
-      io = new IntersectionObserver(([e]) => dispatch({ type: "visible", on: e.intersectionRatio >= 0.5 }), { threshold: [0, 0.5, 1] });
+      io = new IntersectionObserver(([e]) => dispatch({ type: "visible", on: e.intersectionRatio >= minVisible }), { threshold: [0, minVisible, 1] });
       io.observe(ref.current);
     } else dispatch({ type: "visible", on: true });
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       io?.disconnect();
     };
-  }, []);
+  }, [minVisible]);
 
   const next = useCallback(() => dispatch({ type: "next" }), []);
   const prev = useCallback(() => dispatch({ type: "prev" }), []);

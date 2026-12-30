@@ -3,20 +3,23 @@
 // TO ADD A PHOTO:
 // 1. Put the original in photos-in/ (git-ignored) and run `node scripts/photos.mjs`. It applies the
 //    rotation, removes GPS and other metadata, resizes to 2000 px max and writes assets/photos/<name>.jpg.
-// 2. Add an entry below. The id is a slot (hero, welcome, food, market, papers, closing) or the id
+// 2. Add an entry below. The id is a slot (hero, street, ask, welcome, food, market, papers, closing) or the id
 //    of a place in data/resources.ts (for example "wazemmes"), which then shows it on its card.
 // 3. People who can be recognised need their written consent ("written"). Stock photos ("stock")
 //    need the photographer, the page link and the licence, and must never be captioned as Lille
-//    or Roubaix. tests/photos.test.ts checks the alt text and the credits.
+//    or Roubaix, unless the photo really was taken there: then set `place` to that city.
+//    tests/photos.test.ts checks the alt text and the credits.
 //
 // Imports are relative (not "@/") so the tests can load this file with Node.
 
 import type { StaticImageData } from "next/image";
-import hero from "../assets/photos/hero.jpg";
+import lille from "../assets/photos/lille.jpg";
+import street from "../assets/photos/street.jpg";
+import ask from "../assets/photos/ask.jpg";
 import welcome from "../assets/photos/welcome.jpg";
 import market from "../assets/photos/market.jpg";
 
-export const SLOTS = ["hero", "welcome", "food", "market", "papers", "closing"] as const;
+export const SLOTS = ["hero", "street", "ask", "welcome", "food", "market", "papers", "closing"] as const;
 export type Slot = (typeof SLOTS)[number];
 
 export type Consent = "none-needed" | "written" | "stock";
@@ -36,6 +39,10 @@ export interface Photo {
   consent: Consent;
   /** CSS object-position, to keep faces and the subject in frame when the photo is cropped. */
   position?: string;
+  /** The city the photo was really taken in. Only then may its alt text name Lille or Roubaix. */
+  place?: "Lille" | "Roubaix";
+  /** Edited with AI: a small "AI-edited photo" label shows while it is on screen. */
+  aiEdited?: boolean;
 }
 
 const UNSPLASH = "Unsplash License";
@@ -43,16 +50,46 @@ const UNSPLASH = "Unsplash License";
 export const PHOTOS: Photo[] = [
   {
     id: "hero",
-    src: hero,
+    src: lille,
     alt: {
-      en: "A group of smiling students around a laptop in a lecture hall",
-      fr: "Un groupe d'étudiants souriants autour d'un ordinateur dans un amphithéâtre",
+      en: "People walking past ornate old buildings on a square in Lille at sunset",
+      fr: "Des passants devant de vieux immeubles ornés, sur une place de Lille au coucher du soleil",
     },
-    credit: "Vitaly Gariev",
-    sourceUrl: "https://unsplash.com/photos/diverse-group-of-students-gathered-around-a-laptop-8gAbl776pc0",
+    credit: "Zhu Yunxiao",
+    sourceUrl: "https://unsplash.com/photos/a-group-of-people-walking-in-a-city-ac-Kw8EbQVs",
     licence: UNSPLASH,
     consent: "stock",
-    position: "50% 30%",
+    position: "50% 62%",
+    place: "Lille",
+  },
+  {
+    id: "street",
+    src: street,
+    alt: {
+      en: "An empty cobblestone street lined with old brick buildings in Lille",
+      fr: "Une rue pavée et vide, bordée de vieux immeubles en brique, à Lille",
+    },
+    credit: "Zhu Yunxiao",
+    sourceUrl: "https://unsplash.com/photos/a-cobblestone-street-lined-with-old-buildings-a5KkNtSEK3A",
+    licence: UNSPLASH,
+    consent: "stock",
+    position: "50% 60%",
+    place: "Lille",
+  },
+  {
+    // A real student, who gave permission. Never add a place or a name to it.
+    id: "ask",
+    src: ask,
+    alt: {
+      en: "A student with long braids working on a laptop",
+      fr: "Une étudiante aux longues tresses travaille sur un ordinateur portable",
+    },
+    credit: "Student photo used with permission, edited with AI. Room by Daniel Thomas",
+    sourceUrl: "https://unsplash.com/photos/woman-using-laptop-in-workspace-HA-0i0E7sq4",
+    licence: "Unsplash License (room)",
+    consent: "written",
+    position: "50% 22%",
+    aiEdited: true,
   },
   {
     id: "welcome",
@@ -68,6 +105,7 @@ export const PHOTOS: Photo[] = [
     position: "50% 22%",
   },
   {
+    // A market in Uganda, not in France: never caption it as Lille or Roubaix.
     id: "market",
     src: market,
     alt: {

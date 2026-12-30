@@ -21,6 +21,7 @@ export function Photo({
   decorative = false,
   zoom = false,
   position,
+  quality,
   className,
 }: {
   photo: PhotoData;
@@ -31,6 +32,8 @@ export function Photo({
   zoom?: boolean;
   /** Overrides the photo's own object-position, for a crop very different from the usual one. */
   position?: string;
+  /** JPEG quality: 75 (default) or 60, for photos that are always darkened (next.config.mjs). */
+  quality?: 60 | 75;
   className?: string;
 }) {
   const [lang] = useLang();
@@ -42,6 +45,7 @@ export function Photo({
       alt={decorative ? "" : photo.alt[lang]}
       fill
       sizes={sizes}
+      quality={quality}
       placeholder="blur"
       preload={preload}
       fetchPriority={preload ? "high" : undefined}
