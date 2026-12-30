@@ -191,6 +191,18 @@
 @keyframes hero-in { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .hero-in { animation: none; } }
 
+/* Rotating hero and story card (components/useRotation.ts). The progress bar is the clock: its
+   animationend moves to the next item, and animation-play-state pauses both together. */
+.rot-fill { transform-origin: left center; animation: rot-fill var(--rot-dur, 7s) linear forwards; }
+@keyframes rot-fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+/* The same clock as a vertical bar that fills from top to bottom (the hero's slide names). */
+.rot-fill-y { transform-origin: center top; animation: rot-fill-y var(--rot-dur, 7s) linear forwards; }
+@keyframes rot-fill-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+/* The active hero photo zooms slowly. Never with reduced motion. */
+.hero-zoom { animation: hero-zoom 8s linear forwards; }
+@keyframes hero-zoom { from { transform: scale(1); } to { transform: scale(1.05); } }
+@media (prefers-reduced-motion: reduce) { .hero-zoom { animation: none; } }
+
 /* Typing headline (CSS only, so it works before JavaScript loads). Each letter appears at its
    own --d delay; a caret passes over each letter, then blinks after the last one. */
 .type-ch { position: relative; opacity: 0; animation: type-in 1ms linear forwards; animation-delay: var(--d); }

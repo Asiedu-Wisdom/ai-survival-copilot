@@ -8,6 +8,7 @@ import { isAuthCode, safeNext } from "@/lib/supabase/config";
 import { AuthShell, GoogleLogo, LangSwitch } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/button";
 import { Photo } from "@/components/Photo";
+import { StoryCard } from "@/components/StoryCard";
 import { photo } from "@/data/photos";
 import { getSupabase } from "@/lib/supabase/client";
 import { passkeyErrorKind } from "@/lib/passkeys";
@@ -218,7 +219,7 @@ export default function LoginPage() {
           {/* Phones see this welcome page first (proxy.ts), so the welcome photo is here too, small enough
               that "Continue without an account" stays on screen at 390x844. Large screens have the side panel. */}
           {mode === "welcome" && welcomePhoto && (
-            <div className="relative h-40 overflow-hidden rounded-2xl bg-muted lg:hidden">
+            <div className="relative h-32 overflow-hidden rounded-2xl bg-muted lg:hidden">
               <Photo photo={welcomePhoto} decorative position="50% 12%" sizes="(min-width: 1024px) 1px, (min-width: 448px) 416px, calc(100vw - 40px)" />
             </div>
           )}
@@ -290,6 +291,10 @@ export default function LoginPage() {
             </button>
             <p className="text-xs text-muted-foreground">{t.guestHint}</p>
           </div>
+
+          {/* Phones skip the landing page (proxy.ts) and see this first: the story card shows what the app
+              does, below "Continue without an account" so that stays on screen at 390x844. */}
+          {mode === "welcome" && <StoryCard layout="phone" />}
 
           {supabase && <p className="text-xs leading-relaxed text-muted-foreground">{t.legal[0]}{privacyLink}{t.legal[1]}</p>}
         </div>

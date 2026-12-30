@@ -76,14 +76,18 @@ The site installs to the home screen (Android: *Install app*; iPhone: Share → 
 - `public/sw.js`: the service worker (production only). App pages and build files are saved so the checklist opens offline; `/api` and `/auth` are never cached. Bump `VERSION` in it to clear old caches.
 - `app:` Tailwind variant (in `app/globals.css`) styles the public pages when shown inside the app installed on a phone (e.g. a back link to the Dashboard). In development, add `?pwa` to a URL to preview it in a normal tab.
 
-## Photos and the demo clip
+## Photos, the hero and the clips
 
-Photos live in [`data/photos.ts`](data/photos.ts), one entry per slot (`hero`, `welcome`, `food`, `market`, `papers`, `closing`) or per place in `data/resources.ts` (its id, e.g. `wazemmes`). A slot without a photo keeps its old design.
+Photos live in [`data/photos.ts`](data/photos.ts), one entry per slot (`hero`, `street`, `ask`, `welcome`, `food`, `market`, `papers`, `closing`) or per place in `data/resources.ts` (its id, e.g. `wazemmes`). A slot without a photo keeps its old design.
 
 1. Put the original in `photos-in/` (git-ignored) and run `node scripts/photos.mjs`: it applies the rotation, removes GPS and all other metadata, fits it in 2000 px and saves `assets/photos/<name>.jpg`.
-2. Add the entry with English and French alt text. A photo of someone recognisable needs their written consent. A stock photo needs the photographer, page link and licence (listed under *Photo credits* on `/privacy`), and must never be captioned as Lille or Roubaix. `tests/photos.test.ts` checks this.
+2. Add the entry with English and French alt text. A photo of someone recognisable needs their written consent. A stock photo needs the photographer, page link and licence (listed under *Photo credits* on `/privacy`), and must never be captioned as Lille or Roubaix unless it really was taken there (then set `place`). A photo edited with AI gets `aiEdited: true`, which shows an "AI-edited photo" label while it is on screen. `tests/photos.test.ts` checks this.
 
-The Scam Checker clip is `public/media/scam-demo.mp4` with `scam-demo-poster.jpg`. It plays only when on screen, never with reduced motion or data saver, and is never saved by the offline worker.
+The landing hero (`components/landing/Hero.tsx`) is a full-width picture that changes every 7 seconds (pictures only, no video), with the text centred over it; the slide names sit at the bottom left from md up, with a bar beside the active one that fills in 7 seconds. The texts and pictures are `HERO_SLIDES` in `components/landing/content.ts`: `photo` is a slot in `data/photos.ts`, `phonePosition` crops it differently on phones (to keep a face away from the text), and `extraDark` adds a dark layer for a very bright photo. Only the first slide's photo loads early; the next one loads after the page has finished loading.
+
+The status card (`components/StoryCard.tsx`, directly under the hero and on the phone welcome page `/login?welcome=1`) plays four landscape clips from `public/media/`, each an `.mp4` with a `-poster.jpg`: `questions-wide`, `steps-wide`, `scam-wide` and `food-wide` (1280x800, 16:10, no sound). Each is one entry in `STORIES` in `components/landing/content.ts`, with its text in `stories.items` (English and French): to replace a clip with a student's video, change its `src`, `poster` and `seconds` and its text. Only the visible clip loads, and the next one once it plays. They start by themselves, muted, once the card is on screen; paused, or with reduced motion or data saver, the card shows the poster with a large Play button. The offline worker never saves them.
+
+The hero and the card each run their own `useRotation` (`components/useRotation.ts`), so pausing one never pauses the other: the progress bar (or the clip) is the clock, and it pauses on hover, when less than half is on screen (a third for the card), when the tab is hidden, or on Pause. Keyboard focus stops it until Play.
 
 ## Updating the knowledge
 

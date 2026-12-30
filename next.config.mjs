@@ -6,6 +6,8 @@ const { version } = JSON.parse(readFileSync(new URL("./package.json", import.met
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   env: { NEXT_PUBLIC_APP_VERSION: version },
+  // 75 is the default; 60 is for the hero pictures, which are always under a dark layer.
+  images: { qualities: [60, 75] },
   async headers() {
     return [
       {

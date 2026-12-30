@@ -1,15 +1,14 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowRightIcon, ArrowUpRightIcon, ShieldAlertIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Reveal } from "@/components/Reveal";
-import { DemoClip } from "@/components/DemoClip";
+import { StoryCard } from "@/components/StoryCard";
+import { Hero } from "@/components/landing/Hero";
 import { Photo } from "@/components/Photo";
 import { photo } from "@/data/photos";
-import { TypeText, typeDuration } from "@/components/TypeText";
 import { LANDING, OFFICIAL_SOURCES, STAT_SOURCES, STEP_TASKS } from "@/components/landing/content";
 import { useLang } from "@/lib/useLang";
 import { cn } from "@/lib/utils";
@@ -41,65 +40,27 @@ export default function Landing() {
   const [lang] = useLang();
   const t = LANDING[lang];
   const steps = t.steps.items.map((s, i) => ({ ...s, task: STEP_TASKS[i] }));
-  const heroPhoto = photo("hero");
   const closingPhoto = photo("closing");
   const life = LIFE.flatMap((c) => {
     const p = photo(c.id);
     return p ? [{ ...c, photo: p }] : [];
   });
   const showLife = life.length >= 2; // one photo on its own looks like a mistake
-  // Section kickers count up; the photo section, when shown, is 02 and pushes the rest down.
-  const num = (n: number) => two(n - 1 + (showLife && n > 1 ? 1 : 0));
+  // Section kickers count up in page order; the photo section, when shown, pushes the rest down.
+  const order = ["steps", ...(showLife ? ["life"] : []), "numbers", "scams", "ask"];
+  const num = (id: string) => two(order.indexOf(id));
   return (
     <>
-      {/* ---------- 1. Hero ---------- */}
-      <section
-        className={cn("relative -mt-[calc(4rem+env(safe-area-inset-top))] flex min-h-svh items-end overflow-hidden bg-[#14193a] text-white", pad)}
-        aria-labelledby="hero-title"
-      >
-        {heroPhoto ? (
-          <>
-            {/* The only photo on this page that loads early. On computers and tablets the photo is lifted so
-                the faces sit above the headline; the gradient keeps white text at 4.5:1 or more. */}
-            <div className="absolute inset-x-0 top-0 bottom-0 md:-top-[22%] lg:-top-[28%]">
-              <Photo photo={heroPhoto} preload sizes="100vw" />
-            </div>
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/65 to-black/55 md:via-black/55 md:to-black/35" />
-          </>
-        ) : (
-          <>
-            <Image src="/hero.jpg" alt="" fill preload sizes="100vw" className="object-cover object-center" />
-            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/30" />
-          </>
-        )}
-        <div className="relative mx-auto w-full max-w-6xl pt-32 pb-16 md:pb-24">
-          {/* No <Reveal> here: the first screen must be visible before JavaScript loads. CSS-only fade. */}
-          <p className={cn(eyebrow, "hero-in mb-5 text-white/75")}>{t.hero.eyebrow}</p>
-          {/* Types itself out; a new key on language change types the new text. */}
-          <h1 key={lang} id="hero-title" className={cn(display, "text-6xl sm:text-7xl md:text-8xl lg:text-9xl")}>
-            <TypeText text={t.hero.title1} start={150} />
-            <br />
-            <span className="text-brand-light"><TypeText text={t.hero.title2} start={150 + typeDuration(t.hero.title1) + 250} caret /></span>
-          </h1>
-          <p className="hero-in mt-6 max-w-xl text-lg text-white/85 md:text-xl" style={{ animationDelay: "160ms" }}>
-            {t.hero.sub}
-          </p>
-          <div className="hero-in mt-8 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "240ms" }}>
-            <Link href="/start" className={cta}>
-              {t.hero.ctaChecklist} <ArrowRightIcon data-icon="inline-end" />
-            </Link>
-            <Link
-              href="/ask"
-              className={cn(buttonVariants({ variant: "ghost", size: "lg" }), "h-12 border-white/40 px-6 text-base font-semibold text-white ring-1 ring-white/40 hover:bg-white/10 hover:text-white")}
-            >
-              {t.hero.ctaAsk}
-            </Link>
-          </div>
-        </div>
-      </section>
+      {/* ---------- Hero: four slides that change by themselves ---------- */}
+      <Hero />
+
+      {/* ---------- The status card: short clips, one after the other (it has its own label) ---------- */}
+      <div id="stories" className={cn("scroll-mt-20 pt-10 pb-12 md:pb-14", pad)}>
+        <StoryCard className="mx-auto max-w-6xl" />
+      </div>
 
       {/* ---------- Trust strip ---------- */}
-      <section aria-label={t.trust.aria} className={cn("border-b border-border bg-muted/40 py-5", pad)}>
+      <section aria-label={t.trust.aria} className={cn("border-y border-border bg-muted/40 py-5 md:py-3", pad)}>
         <div className="mx-auto flex max-w-6xl flex-col gap-3 md:flex-row md:items-center md:gap-6">
           <p className={cn(eyebrow, "shrink-0 text-muted-foreground")}>{t.trust.label}</p>
           <ul className="flex flex-wrap gap-2">
@@ -120,9 +81,10 @@ export default function Landing() {
       </section>
 
       {/* ---------- 2. Steps ---------- */}
-      <section id="steps" className={cn("scroll-mt-20 py-20 md:py-28", pad)}>
+      {/* Less space above on computers, so the title shows under the hero without scrolling (1555x708). */}
+      <section id="steps" className={cn("scroll-mt-20 py-20 md:pt-12 md:pb-28", pad)}>
         <div className="mx-auto max-w-6xl">
-          <SectionHead num={num(1)} kicker={t.steps.kicker} title={<>{t.steps.title[0]}<br className="sm:hidden" /> {t.steps.title[1]}</>} />
+          <SectionHead num={num("steps")} kicker={t.steps.kicker} title={<>{t.steps.title[0]}<br className="sm:hidden" /> {t.steps.title[1]}</>} />
 
           {/* Desktop / tablet: cards */}
           <ol className="hidden gap-4 md:grid md:grid-cols-2 lg:grid-cols-6">
@@ -172,12 +134,13 @@ export default function Landing() {
         </div>
       </section>
 
+
       {/* ---------- Real life here (photo cards, only with 2+ photos) ---------- */}
       {showLife && (
         <section id="life" aria-labelledby="life-title" className={cn("scroll-mt-20 pb-20 md:pb-28", pad)}>
           <div className="mx-auto max-w-6xl">
             <Reveal className="mb-10 flex flex-col gap-3 md:mb-14">
-              <p className={cn(eyebrow, "text-brand")}>{num(2)} — {t.life.kicker}</p>
+              <p className={cn(eyebrow, "text-brand")}>{num("life")} — {t.life.kicker}</p>
               <h2 id="life-title" className={cn(display, "text-5xl sm:text-6xl lg:text-7xl")}>{t.life.title[0]}<br className="sm:hidden" /> {t.life.title[1]}</h2>
             </Reveal>
             <ul className={cn("grid gap-4", life.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2")}>
@@ -207,7 +170,7 @@ export default function Landing() {
       {/* ---------- 3. Numbers ---------- */}
       <section id="numbers" className={cn("scroll-mt-20 bg-muted/40 py-20 md:py-28", pad)}>
         <div className="mx-auto max-w-6xl">
-          <SectionHead num={num(2)} kicker={t.numbers.kicker} title={t.numbers.title} />
+          <SectionHead num={num("numbers")} kicker={t.numbers.kicker} title={t.numbers.title} />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {t.numbers.items.map((s, i) => (
               <Reveal key={s.label} index={i}>
@@ -229,13 +192,7 @@ export default function Landing() {
       {/* ---------- 4. Scams ---------- */}
       <section id="scams" className={cn("scroll-mt-20 py-20 md:py-28", pad)}>
         <div className="mx-auto max-w-6xl">
-          <SectionHead num={num(3)} kicker={t.scams.kicker} title={<>{t.scams.title[0]}<br className="sm:hidden" /> {t.scams.title[1]}</>} />
-
-          <div className="md:grid md:grid-cols-[minmax(0,1fr)_14rem] md:items-start md:gap-6 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-8">
-          {/* The clip: beside the cards on tablets and computers, above the accordion on phones. */}
-          <Reveal className="mx-auto mb-8 w-full max-w-60 md:order-last md:mb-0 md:max-w-none">
-            <DemoClip />
-          </Reveal>
+          <SectionHead num={num("scams")} kicker={t.scams.kicker} title={<>{t.scams.title[0]}<br className="sm:hidden" /> {t.scams.title[1]}</>} />
 
           <div className="hidden gap-4 md:grid lg:grid-cols-3">
             {t.scams.items.map((s, i) => (
@@ -276,7 +233,6 @@ export default function Landing() {
               ))}
             </Accordion>
           </Reveal>
-          </div>
         </div>
       </section>
 
@@ -284,7 +240,7 @@ export default function Landing() {
       <section id="ask" className={cn("scroll-mt-20 border-t border-border bg-muted/40 py-20 md:py-28", pad)}>
         <div className="mx-auto grid max-w-6xl gap-10 lg:grid-cols-2 lg:items-end">
           <div>
-            <SectionHead num={num(4)} kicker={t.ask.kicker} title={<>{t.ask.title[0]}<br />{t.ask.title[1]}</>} />
+            <SectionHead num={num("ask")} kicker={t.ask.kicker} title={<>{t.ask.title[0]}<br />{t.ask.title[1]}</>} />
             <Reveal className="-mt-4 flex flex-col gap-6">
               <p className="max-w-lg text-lg text-muted-foreground">
                 {t.ask.text}
