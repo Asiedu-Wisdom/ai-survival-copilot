@@ -10,10 +10,11 @@ export { rotate, initialRotation, isMoving, isRunning } from "./rotation";
  * progress bar, or a video) calls `next()` when it ends, and pauses itself while `running` is false,
  * so the bar and the item never drift apart.
  *
- * `running` is false while the mouse is over the region, less than `minVisible` of it (half by
- * default) is on screen, the tab
- * is hidden, it is held down, or the person pressed Pause. Keyboard focus entering from outside
- * stops it until Play. With reduced motion or data saver it never moves by itself.
+ * `running` is false while less than `minVisible` of it (half by default) is on screen, the tab is
+ * hidden, it is held down (phones), or the person pressed Pause. The mouse resting on it never pauses
+ * it, and a mouse click on a name or a dot shows that item and carries on. Keyboard focus entering
+ * from outside (:focus-visible, so a mouse click doesn't count) stops it until Play. With reduced
+ * motion or data saver it never moves by itself.
  */
 export function useRotation<T extends HTMLElement = HTMLElement>(count: number, minVisible = 0.5) {
   // Not "on screen" until the first IntersectionObserver report, so nothing starts below the fold.
@@ -51,8 +52,6 @@ export function useRotation<T extends HTMLElement = HTMLElement>(count: number, 
 
   /** Spread on the carousel region. */
   const regionProps = {
-    onPointerEnter: (e: React.PointerEvent) => { if (e.pointerType === "mouse") dispatch({ type: "hover", on: true }); },
-    onPointerLeave: (e: React.PointerEvent) => { if (e.pointerType === "mouse") dispatch({ type: "hover", on: false }); },
     onFocus: (e: React.FocusEvent<HTMLElement>) => {
       const fromOutside = !(e.relatedTarget instanceof Node && e.currentTarget.contains(e.relatedTarget));
       let keyboard = true;

@@ -25,6 +25,9 @@ const BLUE = "#14193a";
  * next/image laid over the video until it plays (a <video poster> would download at once). Paused,
  * or with reduced motion or data saver: the poster with a large round Play button.
  *
+ * The mouse resting on the card never pauses it. On a touch screen, pressing and holding the video
+ * pauses it until the finger lifts, like a phone status.
+ *
  * layout "auto": text on the left and the clip on the right from md up, the phone layout below.
  * "phone": always the phone layout (clip on top, text and dots under it).
  */
@@ -115,6 +118,32 @@ export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "p
     };
   }, [index, failed]);
 
+  // Touch screens: press and hold the video to pause it; it carries on when the finger lifts.
+  const holdTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holding = useRef(false);
+  const endHold = () => {
+    if (holdTimer.current) clearTimeout(holdTimer.current);
+    holdTimer.current = null;
+    if (holding.current) {
+      holding.current = false;
+      rot.hold(false);
+    }
+  };
+  const holdProps = {
+    onPointerDown: (e: React.PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      endHold();
+      holdTimer.current = setTimeout(() => {
+        holding.current = true;
+        rot.hold(true);
+      }, 250);
+    },
+    onPointerUp: endHold,
+    onPointerCancel: endHold,
+    onPointerLeave: endHold,
+    onContextMenu: (e: React.MouseEvent) => { if (holding.current) e.preventDefault(); },
+  };
+
   const paused = !rot.moving; // Pause pressed, keyboard focus, reduced motion or data saver
   const showPoster = paused || !started[index] || failed[index] || !rot.ready;
   const playState = { animationPlayState: running ? "running" : "paused" } as const;
@@ -149,7 +178,7 @@ export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "p
     >
       {/* ---------- The clip: first in the DOM (on top on phones), on the right of wide cards ---------- */}
       <figure className={cn("flex flex-col gap-2", wide && "md:order-last md:self-center")}>
-        <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl bg-black/30 ring-1 ring-white/10">
+        <div className="relative aspect-[16/10] w-full touch-manipulation overflow-hidden rounded-2xl bg-black/30 ring-1 ring-white/10 select-none [-webkit-touch-callout:none]" {...holdProps}>
           {STORIES.map((s, i) => {
             const active = i === index;
             const load = seen && (active || (warmNext && i === (index + 1) % n));

@@ -12,9 +12,7 @@ export interface RotationState {
   stopped: boolean;
   /** Allowed to move by itself. False with reduced motion or data saver, until Play is pressed. */
   auto: boolean;
-  /** Short pauses that end by themselves. */
-  hover: boolean;
-  /** Pressed and held (phones). */
+  /** Pressed and held (phones). A mouse resting on it never pauses it: most visitors would never see it change. */
   held: boolean;
   /** At least half of it is on screen. */
   visible: boolean;
@@ -29,14 +27,13 @@ export type RotationAction =
   | { type: "pause" }
   | { type: "play" }
   | { type: "keyboardFocus" }
-  | { type: "hover"; on: boolean }
   | { type: "hold"; on: boolean }
   | { type: "visible"; on: boolean }
   | { type: "tabHidden"; on: boolean }
   | { type: "auto"; on: boolean };
 
 export function initialRotation(count: number, auto = true): RotationState {
-  return { index: 0, count, stopped: false, auto, hover: false, held: false, visible: true, tabHidden: false };
+  return { index: 0, count, stopped: false, auto, held: false, visible: true, tabHidden: false };
 }
 
 const wrap = (i: number, n: number) => ((i % n) + n) % n;
@@ -48,6 +45,7 @@ export function rotate(s: RotationState, a: RotationAction): RotationState {
     case "prev":
       return { ...s, index: wrap(s.index - 1, s.count) };
     case "go":
+      // A click on a name or a dot shows that item, and the rotation carries on from it.
       return { ...s, index: wrap(a.index, s.count) };
     case "pause":
     case "keyboardFocus":
@@ -55,8 +53,6 @@ export function rotate(s: RotationState, a: RotationAction): RotationState {
     case "play":
       // Pressing Play is consent to move, even with reduced motion or data saver.
       return { ...s, stopped: false, auto: true };
-    case "hover":
-      return { ...s, hover: a.on };
     case "hold":
       return { ...s, held: a.on };
     case "visible":
@@ -72,4 +68,4 @@ export function rotate(s: RotationState, a: RotationAction): RotationState {
 export const isMoving = (s: RotationState) => s.auto && !s.stopped;
 
 /** The clock runs right now: moving, and nothing pauses it for a moment. */
-export const isRunning = (s: RotationState) => isMoving(s) && !s.hover && !s.held && s.visible && !s.tabHidden;
+export const isRunning = (s: RotationState) => isMoving(s) && !s.held && s.visible && !s.tabHidden;
