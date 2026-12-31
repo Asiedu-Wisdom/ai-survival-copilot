@@ -14,7 +14,7 @@ const PANEL = {
     points: [
       { icon: CalendarCheckIcon, title: "A personal checklist", text: "Visa, housing, bank, CAF, in the right order, with your real deadlines." },
       { icon: MessageCircleQuestionIcon, title: "Answers with sources", text: "Ask in English or French. Every answer links to the official page." },
-      { icon: ShieldCheckIcon, title: "Scam checker", text: "Paste or screenshot a landlord's message and see the red flags before you pay." },
+      { icon: ShieldCheckIcon, title: "Scam checker", text: "Add a screenshot or paste a landlord's message and see the red flags before you pay." },
     ],
     note: "Free · No ads · Your data stays yours",
   },
