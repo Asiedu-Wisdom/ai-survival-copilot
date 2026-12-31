@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PHOTOS } from "@/data/photos";
+import { SAVED_DAYS } from "@/lib/saved";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // FILL THIS IN before publishing the Google sign-in app or sharing the site.
@@ -11,7 +12,7 @@ const OWNER = {
   email: "", // a contact address you check, e.g. "privacy@yourdomain.com"
   dataRegion: { en: "the European Union", fr: "l'Union européenne" }, // where your Supabase project is hosted
 };
-const LAST_UPDATED = { en: "11 December 2026", fr: "11 décembre 2026" };
+const LAST_UPDATED = { en: "31 December 2026", fr: "31 décembre 2026" };
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const metadata: Metadata = {
@@ -49,7 +50,7 @@ export default function PrivacyPage() {
           <ul>
             <li>You can use everything without an account. Your checklist is then stored only on your device.</li>
             <li>If you sign in, we store your email and your checklist so you can open it on any device. Nothing else.</li>
-            <li>Questions you type in Ask and messages you paste in the Scam Checker are sent to an AI service to get an answer. We don&apos;t keep them.</li>
+            <li>Questions you type in Ask, and messages or screenshots you add in the Scam Checker, are sent to an AI service to get an answer. We don&apos;t keep them.</li>
             <li>No advertising, no tracking cookies, no analytics, and we never sell your data.</li>
             <li>You can delete your account yourself at any time, from Settings.</li>
           </ul>
@@ -95,8 +96,14 @@ export default function PrivacyPage() {
         <p>
           When you ask a question, the question, the earlier messages of the conversation and the city you chose are sent to{" "}
           <a href="https://www.anthropic.com/legal/privacy" {...ext}>Anthropic</a>, the company that makes the Claude AI model, which writes the
-          answer. When you use the Scam Checker, the message you paste is sent to Anthropic in the same way. We don&apos;t store your
-          questions, the pasted messages or the answers on our side. Anthropic processes them under its own policy, linked above.
+          answer. When you use the Scam Checker, the message you paste and the screenshots you add are sent to Anthropic in the same way.
+          We don&apos;t store your questions, the pasted messages, the screenshots or the answers on our side. Anthropic processes them under
+          its own policy, linked above.
+        </p>
+        <p>
+          A screenshot can show other people&apos;s details, such as a landlord&apos;s name or phone number, and your own. Crop them out before
+          you add it. Before sending, your device redraws the screenshot, which removes hidden data such as its location. Your device keeps
+          the last result and the text we read from the screenshot for {SAVED_DAYS} days, never the screenshot itself.
         </p>
         <p>
           <strong>Please don&apos;t type passport numbers, bank details or other identity numbers</strong> in questions or pasted messages,
@@ -185,8 +192,8 @@ export default function PrivacyPage() {
                 appareils. Rien d&apos;autre.
               </li>
               <li>
-                Les questions posées dans « Ask » et les messages collés dans le vérificateur d&apos;arnaque sont envoyés à un service
-                d&apos;IA pour obtenir une réponse. Nous ne les conservons pas.
+                Les questions posées dans « Ask », et les messages ou captures d&apos;écran ajoutés dans le vérificateur d&apos;arnaque, sont
+                envoyés à un service d&apos;IA pour obtenir une réponse. Nous ne les conservons pas.
               </li>
               <li>Pas de publicité, pas de cookies de suivi, pas de mesure d&apos;audience, et nous ne vendons jamais vos données.</li>
               <li>Vous pouvez supprimer votre compte vous-même à tout moment, depuis les Paramètres.</li>
@@ -235,9 +242,15 @@ export default function PrivacyPage() {
           <p>
             Quand vous posez une question, la question, les messages précédents de la conversation et la ville choisie sont envoyés à{" "}
             <a href="https://www.anthropic.com/legal/privacy" {...ext}>Anthropic</a>, l&apos;entreprise qui développe le modèle d&apos;IA
-            Claude, qui rédige la réponse. Avec le vérificateur d&apos;arnaque, le message collé est envoyé à Anthropic de la même façon. Nous
-            ne conservons ni vos questions, ni les messages collés, ni les réponses. Anthropic les traite selon sa propre politique (lien
-            ci-dessus).
+            Claude, qui rédige la réponse. Avec le vérificateur d&apos;arnaque, le message collé et les captures d&apos;écran ajoutées sont envoyés
+            à Anthropic de la même façon. Nous ne conservons ni vos questions, ni les messages collés, ni les captures, ni les réponses.
+            Anthropic les traite selon sa propre politique (lien ci-dessus).
+          </p>
+          <p>
+            Une capture peut montrer les informations d&apos;autres personnes, comme le nom ou le numéro d&apos;un propriétaire, et les vôtres.
+            Recadrez-la avant de l&apos;ajouter. Avant l&apos;envoi, votre appareil redessine la capture, ce qui retire les données cachées comme
+            sa localisation. Votre appareil garde le dernier résultat et le texte lu dans la capture {SAVED_DAYS} jours, jamais
+            la capture elle-même.
           </p>
           <p>
             <strong>N&apos;écrivez pas de numéro de passeport, de coordonnées bancaires ou d&apos;autres numéros d&apos;identité</strong> dans

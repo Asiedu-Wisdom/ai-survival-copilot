@@ -119,7 +119,7 @@ How the app keeps answers trustworthy:
 
 ### 4.3 Scam Checker: is this landlord real?
 
-The student pastes a landlord's message or a housing advert. The app checks it in two layers:
+The student adds up to three screenshots of a listing or a chat with the landlord (WhatsApp, Facebook, Leboncoin…), or pastes the text. Many students take a screenshot because they can't read the French, so the verdict is always written in the app language, with quotes left in the original. The app checks it in two layers:
 
 1. **Instant pattern check** for the classic signs of rental fraud, in English and French:
    - asks for an untraceable payment (Western Union, MoneyGram, gift cards, crypto);
@@ -130,9 +130,11 @@ The student pastes a landlord's message or a housing advert. The app checks it i
    - pressure or urgency ("many other students are interested");
    - asks for a passport copy very early (identity theft risk);
    - payment to a foreign bank account.
-2. **AI analysis:** the AI reads the whole message and returns a structured verdict: a **risk level** (low, medium or high), a short **summary**, the **red flags** it found, and **next steps** (for example, never pay before visiting, how to report the advert).
+2. **AI analysis:** the AI reads the whole message, or the screenshots and any added text in one request, and returns a structured verdict: a **risk level** (low, medium or high), a short **summary**, the **red flags** it found, and **next steps** (for example, never pay before visiting, how to report the advert). For screenshots it also returns **what it read**: the landlord's or the listing's words only (not the student's replies or the site's own buttons and badges), with names, phone numbers, emails and IBANs masked. The student can open it to spot a misreading, and the pattern check runs on it too.
 
-If the AI is unavailable or the daily limit is reached, the student still gets the instant pattern check, so the tool never just fails. Students are reminded to remove their personal details before pasting.
+If the AI is unavailable or the daily limit is reached, the student still gets the instant pattern check, so the tool never just fails. A screenshot nobody has read never gets a "no warning signs" answer: the student is asked to paste the text or try later. The same goes for a blurred screenshot, an image that isn't about housing, or a link on its own (the app can't open links).
+
+Screenshots are redrawn on the phone before sending, which strips hidden data such as the location, and are never stored: only the result and the masked text stay on the device, for 7 days. Students are asked to crop out names and phone numbers first.
 
 ### 4.4 Resources: food, shops and help nearby (per city)
 

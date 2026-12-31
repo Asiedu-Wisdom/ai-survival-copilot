@@ -14,7 +14,7 @@ const PANEL = {
     points: [
       { icon: CalendarCheckIcon, title: "A personal checklist", text: "Visa, housing, bank, CAF, in the right order, with your real deadlines." },
       { icon: MessageCircleQuestionIcon, title: "Answers with sources", text: "Ask in English or French. Every answer links to the official page." },
-      { icon: ShieldCheckIcon, title: "Scam checker", text: "Paste a landlord's message and see the red flags before you pay." },
+      { icon: ShieldCheckIcon, title: "Scam checker", text: "Paste or screenshot a landlord's message and see the red flags before you pay." },
     ],
     note: "Free · No ads · Your data stays yours",
   },
@@ -24,7 +24,7 @@ const PANEL = {
     points: [
       { icon: CalendarCheckIcon, title: "Une checklist personnelle", text: "Visa, logement, banque, CAF, dans le bon ordre, avec vos vraies échéances." },
       { icon: MessageCircleQuestionIcon, title: "Des réponses sourcées", text: "En français ou en anglais. Chaque réponse renvoie au site officiel." },
-      { icon: ShieldCheckIcon, title: "Vérificateur d'arnaque", text: "Collez le message d'un propriétaire et voyez les signaux d'alerte avant de payer." },
+      { icon: ShieldCheckIcon, title: "Vérificateur d'arnaque", text: "Collez ou faites une capture du message d'un propriétaire et voyez les signaux d'alerte avant de payer." },
     ],
     note: "Gratuit · Sans publicité · Vos données restent les vôtres",
   },
