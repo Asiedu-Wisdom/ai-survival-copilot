@@ -61,7 +61,7 @@ export const SLIDE_SECONDS = 7;
 export const STORIES = [
   { id: "questions", src: "/media/questions-wide.mp4", poster: "/media/questions-wide-poster.jpg", seconds: 6.6, href: "/start" },
   { id: "steps", src: "/media/steps-wide.mp4", poster: "/media/steps-wide-poster.jpg", seconds: 8.2, href: "/start" },
-  { id: "scam", src: "/media/scam-wide.mp4", poster: "/media/scam-wide-poster.jpg", seconds: 6.4, href: "/scam" },
+  { id: "scam", src: "/media/scam-wide.mp4", poster: "/media/scam-wide-poster.jpg", seconds: 8.6, href: "/scam" },
   { id: "food", src: "/media/food-wide.mp4", poster: "/media/food-wide-poster.jpg", seconds: 4.4, href: "/resources?c=food" },
 ] as const;
 /** A clip that can't load or play shows its poster for this long instead. */
@@ -119,7 +119,7 @@ const COPY = {
       items: [
         { title: "Tell us your situation", text: "Answer a few short questions about your visa, your city and your housing.", cta: "Build my checklist" },
         { title: "Get your steps, with the real deadlines", text: "Visa, CVEC, bank, CAF and health cover, in the right order. Each step has its deadline and the official link.", cta: "Build my checklist" },
-        { title: "Check a flat before you pay", text: "Paste or screenshot a landlord's message and see the red flags. Never pay before you sign the lease and see the place.", cta: "Check a listing" },
+        { title: "Check a flat before you pay", text: "Add a screenshot or paste a landlord's message and see the red flags. Never pay before you sign the lease and see the place.", cta: "Check a listing" },
         { title: "Find cheap food and African shops", text: "€1 meals in every Crous restaurant, free food parcels and student groceries. African groceries and markets, on a map.", cta: "See food and shops" },
       ] as Story[],
     },
