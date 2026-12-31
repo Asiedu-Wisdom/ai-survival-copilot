@@ -134,3 +134,22 @@ test("the status card comes directly under the hero, before the sources strip an
   assert.match(page, /const order = \["steps",/);
   for (const lang of ["en", "fr"] as const) assert.ok(!("title" in LANDING[lang].stories) && LANDING[lang].stories.region.trim(), lang);
 });
+
+// ---------- Wording ----------
+
+test("the headline stays, with one line saying the app goes on after the first 90 days", () => {
+  assert.deepEqual(LANDING.en.hero.slides[0].title, ["Survive France.", "Your first 90 days."]);
+  assert.deepEqual(LANDING.fr.hero.slides[0].title, ["Réussir en France.", "Vos 90 premiers jours."]);
+  assert.match(LANDING.en.hero.slides[0].after ?? "", /90 days.*after/);
+  assert.match(LANDING.fr.hero.slides[0].after ?? "", /90 premiers jours.*après/);
+  // Only the first slide carries it.
+  for (const lang of ["en", "fr"] as const) assert.ok(LANDING[lang].hero.slides.slice(1).every((s) => !s.after), lang);
+});
+
+test("the homepage makes no 'no account needed' claim; the guest button stays on the sign-in screen", () => {
+  const all = JSON.stringify(LANDING);
+  assert.doesNotMatch(all, /no account|without an account|sans compte/i);
+  const login = readFileSync(fileURLToPath(new URL("../app/login/login.copy.ts", import.meta.url)), "utf8");
+  assert.match(login, /guestCta: "Continue without an account"/);
+  assert.match(login, /guestCta: "Continuer sans compte"/);
+});
