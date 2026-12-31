@@ -367,8 +367,8 @@ export function buildTimeline(p: Profile, today: string = p.arrivalDate): Task[]
         ? { en: "Get your CVEC exemption certificate (scholarship holder)", fr: "Obtenir votre attestation d'exonération CVEC (boursier)" }
         : { en: "Pay this year's CVEC (105 € for 2026-2027) and download the certificate", fr: "Payer la CVEC de l'année (105 € pour 2026-2027) et télécharger l'attestation" },
       detail: {
-        en: "Paid once per academic year, before you enrol or re-enrol, at every level (bachelor's, master's and so on) in initial training. Not concerned: BTS in a lycée, continuing education, and exchange students who pay no tuition fees in France. Only on messervices.etudiant.gouv.fr.",
-        fr: "Une fois par année universitaire, avant l'inscription ou la réinscription, à tous les niveaux (licence, master, etc.) en formation initiale. Non concernés : BTS en lycée, formation continue, et étudiants en échange qui ne paient pas de frais d'inscription en France. Uniquement sur messervices.etudiant.gouv.fr.",
+        en: "Paid once per academic year, before you enrol or re-enrol, at every level (bachelor's, master's and so on) in initial training. Not concerned: BTS in a lycée, continuing education, and exchange students who pay no tuition fees in France. Pay on cvec.etudiant.gouv.fr (you sign in with a messervices.etudiant.gouv.fr account), or in cash at a post office.",
+        fr: "Une fois par année universitaire, avant l'inscription ou la réinscription, à tous les niveaux (licence, master, etc.) en formation initiale. Non concernés : BTS en lycée, formation continue, et étudiants en échange qui ne paient pas de frais d'inscription en France. Paiement sur cvec.etudiant.gouv.fr (connexion avec un compte messervices.etudiant.gouv.fr), ou en espèces dans un bureau de poste.",
       },
       link: "https://www.messervices.etudiant.gouv.fr",
       documents: p.crousScholarship ? [DOCS.emailPhone, DOCS.scholarship] : [DOCS.emailPhone, DOCS.card100],

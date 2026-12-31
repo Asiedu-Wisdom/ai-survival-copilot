@@ -131,7 +131,7 @@ const COPY = {
       open: "Open in my checklist",
       items: [
         { title: "Validate your VLS-TS", slogan: "Paperwork decides your first month.", text: "Validate online on ANEF within 3 months of arrival. The 100 € tax is paid online, and your right to work starts here." },
-        { title: "Pay the CVEC", slogan: "No CVEC, no enrolment.", text: "About 105 € a year, paid only on messervices.etudiant.gouv.fr. Crous scholarship holders request a free exemption." },
+        { title: "Pay the CVEC", slogan: "Get your CVEC certificate before you enrol.", text: "€105 for 2026-2027. Pay on cvec.etudiant.gouv.fr, or in cash at a post office. Crous scholarship holders pay nothing but still need the certificate. BTS and exchange students usually don't need it." },
         { title: "Open a bank account", slogan: "Your RIB unlocks everything.", text: "CAF, rent, salary and health refunds all need an IBAN. Refused by a bank? The droit au compte is free." },
         { title: "Apply to CAF", slogan: "Apply the week you move in.", text: "Months before you apply are never paid. Have your lease, validated visa and RIB ready." },
         { title: "Get health cover", slogan: "Free, mandatory, do it now.", text: "Non-EU students register on etudiant-etranger.ameli.fr as soon as they're enrolled. Processing can take weeks." },
@@ -251,7 +251,7 @@ const COPY = {
       open: "Ouvrir dans ma checklist",
       items: [
         { title: "Valider votre VLS-TS", slogan: "Les papiers décident de votre premier mois.", text: "Validation en ligne sur l'ANEF dans les 3 mois après votre arrivée. La taxe de 100 € se paie en ligne, et votre droit de travailler commence ici." },
-        { title: "Payer la CVEC", slogan: "Pas de CVEC, pas d'inscription.", text: "Environ 105 € par an, à payer uniquement sur messervices.etudiant.gouv.fr. Les boursiers du Crous demandent une exonération gratuite." },
+        { title: "Payer la CVEC", slogan: "Obtenez votre attestation CVEC avant de vous inscrire.", text: "105 € pour 2026-2027. Payez sur cvec.etudiant.gouv.fr, ou en espèces dans un bureau de poste. Les boursiers du Crous ne paient rien, mais il leur faut quand même l'attestation. Les étudiants en BTS ou en échange n'en ont en général pas besoin." },
         { title: "Ouvrir un compte bancaire", slogan: "Votre RIB débloque tout.", text: "CAF, loyer, salaire et remboursements santé demandent un IBAN. Refus d'une banque ? Le droit au compte est gratuit." },
         { title: "Demander la CAF", slogan: "Faites la demande dès votre emménagement.", text: "Les mois avant votre demande ne sont jamais payés. Préparez votre bail, votre visa validé et votre RIB." },
         { title: "Avoir une couverture santé", slogan: "Gratuit, obligatoire, faites-le maintenant.", text: "Les étudiants hors UE s'inscrivent sur etudiant-etranger.ameli.fr dès leur inscription à l'université. Le traitement peut prendre des semaines." },
