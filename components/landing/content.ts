@@ -96,7 +96,7 @@ const COPY = {
           label: "Scam Checker",
           eyebrow: "Before you pay a deposit",
           title: ["Fake landlord?", "Check first."],
-          sub: "Paste the landlord's message and see the red flags. No visit, no money.",
+          sub: "Add a screenshot or paste the landlord's message to see the red flags. No visit, no money.",
           cta: "Check a listing",
         },
         {
@@ -215,7 +215,7 @@ const COPY = {
           label: "Détecteur d'arnaques",
           eyebrow: "Avant de verser un dépôt",
           title: ["Faux propriétaire ?", "Vérifiez d'abord."],
-          sub: "Collez le message du propriétaire et voyez les signaux d'alerte. Pas de visite, pas d'argent.",
+          sub: "Ajoutez une capture ou collez le message du propriétaire pour voir les signaux d'alerte. Pas de visite, pas d'argent.",
           cta: "Vérifier une annonce",
         },
         {
