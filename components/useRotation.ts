@@ -1,24 +1,26 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { initialRotation, isMoving, isRunning, rotate } from "./rotation";
+import { initialRotation, isMoving, isRunning, onScreen, rotate } from "./rotation";
 
-export { rotate, initialRotation, isMoving, isRunning } from "./rotation";
+export { rotate, initialRotation, isMoving, isRunning, onScreen } from "./rotation";
 
 /**
  * Shared by the landing hero and the story card. There is no setInterval: the caller's clock (a CSS
  * progress bar, or a video) calls `next()` when it ends, and pauses itself while `running` is false,
  * so the bar and the item never drift apart.
  *
- * `running` is false while less than `minVisible` of it (half by default) is on screen, the tab is
- * hidden, it is held down (phones), or the person pressed Pause. The mouse resting on it never pauses
+ * `running` is false while the tab is hidden, it is held down (phones), or the person pressed Pause.
+ * With `pauseOffScreen` (the story card) it is also false while no part of it is on screen; without
+ * it (the hero) scrolling never pauses it. The mouse resting on it never pauses
  * it, and a mouse click on a name or a dot shows that item and carries on. Keyboard focus entering
  * from outside (:focus-visible, so a mouse click doesn't count) stops it until Play. With reduced
  * motion or data saver it never moves by itself.
  */
-export function useRotation<T extends HTMLElement = HTMLElement>(count: number, minVisible = 0.5) {
-  // Not "on screen" until the first IntersectionObserver report, so nothing starts below the fold.
-  const [state, dispatch] = useReducer(rotate, count, (n) => ({ ...initialRotation(n), visible: false }));
+export function useRotation<T extends HTMLElement = HTMLElement>(count: number, { pauseOffScreen }: { pauseOffScreen: boolean }) {
+  // An item that pauses off screen isn't "on screen" until the first IntersectionObserver report,
+  // so nothing starts below the fold.
+  const [state, dispatch] = useReducer(rotate, count, (n) => ({ ...initialRotation(n), visible: onScreen(pauseOffScreen) }));
   const [ready, setReady] = useState(false); // nothing runs before the page is interactive
   const ref = useRef<T>(null);
 
@@ -33,15 +35,15 @@ export function useRotation<T extends HTMLElement = HTMLElement>(count: number, 
     document.addEventListener("visibilitychange", onVisibility);
 
     let io: IntersectionObserver | undefined;
-    if (ref.current && "IntersectionObserver" in window) {
-      io = new IntersectionObserver(([e]) => dispatch({ type: "visible", on: e.intersectionRatio >= minVisible }), { threshold: [0, minVisible, 1] });
+    if (pauseOffScreen && ref.current && "IntersectionObserver" in window) {
+      io = new IntersectionObserver(([e]) => dispatch({ type: "visible", on: onScreen(true, e) }), { threshold: 0 });
       io.observe(ref.current);
     } else dispatch({ type: "visible", on: true });
     return () => {
       document.removeEventListener("visibilitychange", onVisibility);
       io?.disconnect();
     };
-  }, [minVisible]);
+  }, [pauseOffScreen]);
 
   const next = useCallback(() => dispatch({ type: "next" }), []);
   const prev = useCallback(() => dispatch({ type: "prev" }), []);

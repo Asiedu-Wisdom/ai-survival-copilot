@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { fileURLToPath } from "node:url";
-import { initialRotation, isMoving, isRunning, rotate, type RotationAction, type RotationState } from "../components/rotation.ts";
+import { initialRotation, isMoving, isRunning, onScreen, rotate, type RotationAction, type RotationState } from "../components/rotation.ts";
 import { HERO_SLIDES, LANDING, SLIDE_SECONDS, STORIES, STORY_FALLBACK_SECONDS } from "../components/landing/content.ts";
 
 // Node can't import .jpg files: stand in for them the way Next.js does, and remember whether the file exists.
@@ -42,13 +42,40 @@ test("rotation: keyboard focus stops it until Play, and short pauses don't", () 
   assert.ok(!isRunning(later), "stays stopped after focus");
   assert.equal(later.index, 1, "clicking a label still changes the item");
   assert.ok(isRunning(run(later, { type: "play" })), "Play restarts it");
-  // The tab hidden, less than half on screen, a long press: paused for a moment, not stopped.
+  // The tab hidden, the story card completely off screen, a long press: paused for a moment, not stopped.
   for (const a of [{ type: "tabHidden", on: true }, { type: "visible", on: false }, { type: "hold", on: true }] as RotationAction[]) {
     const p = run(s, a);
     assert.ok(isMoving(p) && !isRunning(p), a.type);
   }
   assert.ok(!isRunning(run(s, { type: "pause" })));
   assert.ok(isRunning(run(s, { type: "pause" }, { type: "play" })));
+});
+
+test("rotation: the hero keeps running off screen; the card pauses only when completely off screen", () => {
+  // The hero doesn't watch the screen: it counts as on screen whatever the observer says.
+  assert.equal(onScreen(false), true);
+  assert.equal(onScreen(false, { isIntersecting: false }), true);
+  // The card: any part showing is enough; none showing pauses it.
+  assert.equal(onScreen(true, { isIntersecting: true }), true);
+  assert.equal(onScreen(true, { isIntersecting: false }), false);
+  assert.equal(onScreen(true), false, "nothing starts below the fold before the first report");
+  const hero = { ...initialRotation(4), visible: onScreen(false) };
+  assert.ok(isRunning(hero), "the hero runs from the start, wherever the page is scrolled");
+});
+
+test("rotation: the hero never pauses because of scrolling, and the card plays while any part shows", () => {
+  const src = (p: string) => readFileSync(fileURLToPath(new URL(`../${p}`, import.meta.url)), "utf8");
+  assert.match(src("components/landing/Hero.tsx"), /useRotation<HTMLElement>\(HERO_SLIDES\.length, \{ pauseOffScreen: false \}\)/);
+  assert.match(src("components/StoryCard.tsx"), /useRotation<HTMLElement>\(STORIES\.length, \{ pauseOffScreen: true \}\)/);
+  const hook = src("components/useRotation.ts");
+  assert.match(hook, /if \(pauseOffScreen && ref\.current/, "only an item that pauses off screen is observed");
+  assert.match(hook, /\{ threshold: 0 \}/, "the card pauses only when no part of it shows");
+  assert.doesNotMatch(hook, /intersectionRatio/, "no share-of-the-item rule any more");
+  // Still there: the tab hidden pauses, keyboard focus stops, reduced motion and data saver stay still.
+  assert.match(hook, /visibilitychange/);
+  assert.match(hook, /:focus-visible/);
+  assert.match(hook, /prefers-reduced-motion: reduce/);
+  assert.match(hook, /saveData/);
 });
 
 test("rotation: the mouse never pauses it, and a click on a name or a dot carries on from there", () => {

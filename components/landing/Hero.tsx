@@ -47,7 +47,8 @@ const EXTRA_DARK = "linear-gradient(to right, rgba(11,15,38,0.55) 0%, rgba(11,15
 export function Hero() {
   const [lang] = useLang();
   const t = LANDING[lang].hero;
-  const rot = useRotation<HTMLElement>(HERO_SLIDES.length);
+  // Keeps changing wherever the page is scrolled: only Pause, a hidden tab or keyboard focus stop it.
+  const rot = useRotation<HTMLElement>(HERO_SLIDES.length, { pauseOffScreen: false });
   const { index } = rot;
   const n = HERO_SLIDES.length;
 
