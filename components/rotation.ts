@@ -14,7 +14,7 @@ export interface RotationState {
   auto: boolean;
   /** Pressed and held (phones). A mouse resting on it never pauses it: most visitors would never see it change. */
   held: boolean;
-  /** At least half of it is on screen. */
+  /** On screen. Only an item that pauses off screen (the story card) ever sets it to false. */
   visible: boolean;
   /** The browser tab is hidden. */
   tabHidden: boolean;
@@ -63,6 +63,13 @@ export function rotate(s: RotationState, a: RotationAction): RotationState {
       return { ...s, auto: a.on };
   }
 }
+
+/**
+ * Whether an item counts as on screen. The hero never pauses off screen: it keeps changing wherever
+ * the page is scrolled. The story card plays while any part of it shows, and pauses only once it is
+ * completely off screen.
+ */
+export const onScreen = (pauseOffScreen: boolean, entry?: { isIntersecting: boolean }) => !pauseOffScreen || !!entry?.isIntersecting;
 
 /** The person hasn't stopped it and it may move by itself: the button shows Pause. */
 export const isMoving = (s: RotationState) => s.auto && !s.stopped;

@@ -20,7 +20,7 @@ const BLUE = "#14193a";
  * duration, and "ended" moves on. A clip that can't load or play shows its poster with a 6-second
  * pill instead.
  *
- * Clips are muted, inline and preload="none", and start by themselves once a third of the card is on screen:
+ * Clips are muted, inline and preload="none", and play by themselves while any part of the card is on screen:
  * only the active clip loads, and the next one once the active one plays. The poster is a lazy
  * next/image laid over the video until it plays (a <video poster> would download at once). Paused,
  * or with reduced motion or data saver: the poster with a large round Play button.
@@ -34,8 +34,8 @@ const BLUE = "#14193a";
 export function StoryCard({ layout = "auto", className }: { layout?: "auto" | "phone"; className?: string }) {
   const [lang] = useLang();
   const t = LANDING[lang].stories;
-  // Starts once a third of the card shows: right under the hero, only its top half fits on a short screen.
-  const rot = useRotation<HTMLElement>(STORIES.length, 1 / 3);
+  // Plays while any part of the card shows, and pauses only once it is completely off screen.
+  const rot = useRotation<HTMLElement>(STORIES.length, { pauseOffScreen: true });
   const { index, running } = rot;
   const n = STORIES.length;
   const wide = layout === "auto"; // md and up get the side-by-side layout
