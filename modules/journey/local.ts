@@ -113,7 +113,8 @@ export function readLocal(storage: Store, fromLink?: SavedState | null): LocalJo
     profile: saved?.profile ?? null,
     progress,
     docs,
-    about: cleanAbout(extra?.about),
+    // A link also replaces where the student is in their move (it picks the journey).
+    about: fromLink?.about ? { ...cleanAbout(extra?.about), ...fromLink.about } : cleanAbout(extra?.about),
     lang: saved?.lang ?? null,
     updated: Number(get(storage, UPDATED_KEY)) || 0,
   };
@@ -122,15 +123,21 @@ export function readLocal(storage: Store, fromLink?: SavedState | null): LocalJo
 const ids = (p: ProgressMap, status: TaskProgress["status"]) => Object.keys(p).filter((id) => p[id].status === status).slice(0, 50);
 
 /** The share-link form of the journey (profile and statuses; no notes). */
-export function toSaved(profile: Profile, progress: ProgressMap, lang: "en" | "fr"): SavedState {
-  return { profile, done: ids(progress, "done"), inProgress: ids(progress, "in_progress"), notApplicable: ids(progress, "not_applicable"), lang };
+export function toSaved(profile: Profile, progress: ProgressMap, lang: "en" | "fr", about: About = {}): SavedState {
+  const route: SavedState["about"] = {};
+  if (about.pathway) route.pathway = about.pathway;
+  if (about.residenceCountry === "GH") route.residenceCountry = "GH";
+  return {
+    profile, done: ids(progress, "done"), inProgress: ids(progress, "in_progress"), notApplicable: ids(progress, "not_applicable"), lang,
+    ...(route.pathway || route.residenceCountry ? { about: route } : {}),
+  };
 }
 
 /** Writes the journey to this device. Does nothing without a profile (the student hasn't set up yet). */
 export function writeLocal(storage: Store, data: JourneyData, lang: "en" | "fr", updated: number): void {
   if (!data.profile) return;
   try {
-    storage.setItem(STATE_KEY, encodeState(toSaved(data.profile, data.progress, lang)));
+    storage.setItem(STATE_KEY, encodeState(toSaved(data.profile, data.progress, lang, data.about)));
     storage.setItem(JOURNEY_KEY, JSON.stringify({ v: 1, progress: data.progress, docs: data.docs, about: data.about ?? {} }));
     storage.setItem(UPDATED_KEY, String(updated));
   } catch {

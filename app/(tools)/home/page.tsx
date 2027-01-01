@@ -118,7 +118,7 @@ export default function HomePage() {
 
             <CheckIn journey={journey} skip={next?.id} />
 
-            {about && comingSoon(about) && <BeforeLeaving />}
+            {about && comingSoon(about) && journey.templateId === "in-france" && <BeforeLeaving />}
 
             <SignInCard next="/home" />
 

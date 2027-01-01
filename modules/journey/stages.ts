@@ -1,6 +1,8 @@
 // The stages of a student's journey and the template that places each task in one.
 // Rules for *what* a task says and *when* it is due stay in timeline.ts; this file only orders them.
 
+import { PRE_DEPARTURE_STAGES } from "./predeparture.ts";
+
 type L = { en: string; fr: string };
 
 /** Every stage V2 will use, in journey order. Ids are stable: progress and links refer to them. */
@@ -76,6 +78,18 @@ export const IN_FRANCE: JourneyTemplate = {
 };
 
 /**
+ * Students in Ghana coming to France: Études en France, admission and visa first (predeparture.ts),
+ * then the same in-France steps, with the same ids so progress carries over after arrival.
+ */
+export const FROM_GHANA: JourneyTemplate = {
+  id: "from-ghana",
+  version: 1,
+  stages: ["apply", "admission", "visa", ...IN_FRANCE.stages],
+  taskStage: { ...PRE_DEPARTURE_STAGES, ...IN_FRANCE.taskStage },
+  retiredTaskIds: [],
+};
+
+/**
  * Every version a template has had, oldest first. Add the new one here when a version is raised.
  * Earlier lists are written out by hand: they must not change when the live template does.
  */
@@ -87,6 +101,7 @@ export const TEMPLATE_HISTORY: Record<string, { version: number; taskIds: string
     },
     { version: 2, taskIds: Object.keys(IN_FRANCE.taskStage) },
   ],
+  "from-ghana": [{ version: 1, taskIds: Object.keys(FROM_GHANA.taskStage) }],
 };
 
-export const TEMPLATES: Record<string, JourneyTemplate> = { [IN_FRANCE.id]: IN_FRANCE };
+export const TEMPLATES: Record<string, JourneyTemplate> = { [IN_FRANCE.id]: IN_FRANCE, [FROM_GHANA.id]: FROM_GHANA };

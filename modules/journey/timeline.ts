@@ -39,6 +39,10 @@ export interface Task {
   opensOn?: string;
   /** Stays "overdue" after its date instead of becoming "when you can" (lateness.ts). */
   strictDue?: boolean;
+  /** YYYY-MM-DD the official source was last checked (shown on the task). */
+  checked?: string;
+  /** What still has to be confirmed with the official source. Shown as "To be confirmed". */
+  confirm?: L;
 }
 
 /** In the order the permit question lists them. */
@@ -549,6 +553,7 @@ export function toICS(tasks: Task[], lang: "en" | "fr"): string {
     const extra = t.hardDeadline
       ? (lang === "fr" ? `\nDélai légal : ${t.hardDeadline}.` : `\nLegal deadline: ${t.hardDeadline}.`)
       : "";
+    const confirm = t.confirm ? (lang === "fr" ? `\nÀ confirmer : ${t.confirm.fr}` : `\nTo be confirmed: ${t.confirm.en}`) : "";
     return [
       "BEGIN:VEVENT",
       `UID:${t.id}-${date.replace(/-/g, "")}@survival-copilot`,
@@ -556,7 +561,7 @@ export function toICS(tasks: Task[], lang: "en" | "fr"): string {
       `DTSTART;VALUE=DATE:${date.replace(/-/g, "")}`,
       `DTEND;VALUE=DATE:${nextDay(date).replace(/-/g, "")}`,
       `SUMMARY:${esc("🧭 " + t.title[lang])}`,
-      `DESCRIPTION:${esc(t.detail[lang] + extra + "\n" + t.link)}`,
+      `DESCRIPTION:${esc(t.detail[lang] + extra + confirm + "\n" + t.link)}`,
       `URL:${t.link}`,
       "TRANSP:TRANSPARENT",
       "BEGIN:VALARM",

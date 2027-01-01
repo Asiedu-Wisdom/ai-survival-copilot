@@ -5,7 +5,7 @@ import { MessageCircleQuestionIcon, PlaneIcon } from "lucide-react";
 import { useLang } from "@/lib/useLang";
 import { COPY } from "@/app/(tools)/start/start.copy";
 
-/** For students not in France yet: before-you-leave steps aren't written yet (they need official sources). */
+/** For students not in France yet whose country has no before-departure steps yet (Ghana has them: predeparture.ts). */
 export function BeforeLeaving() {
   const [lang] = useLang();
   const t = COPY[lang].beforeLeaving;
