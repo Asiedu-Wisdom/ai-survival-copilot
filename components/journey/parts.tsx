@@ -158,6 +158,7 @@ function TaskPanel({ task }: { task: JourneyTask }) {
   return (
     <div className="flex flex-col gap-3 pr-4 pb-4 pl-[3.25rem]">
       <p className="text-sm leading-relaxed">{task.detail[lang]}</p>
+      {task.confirm && <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-[13px] leading-snug"><span className="font-semibold">{t.task.toConfirm}</span> {task.confirm[lang]}</p>}
       {why && <p className="text-[13px] leading-snug text-muted-foreground"><span className="font-medium text-foreground">{t.task.whyShown}</span> · {why[lang]}</p>}
       {task.documents.length > 0 && (
         <Link href="/documents" className="self-start text-[13px] font-medium text-brand hover:underline">{t.feedback.docsReady(ready, task.documents.length)}</Link>

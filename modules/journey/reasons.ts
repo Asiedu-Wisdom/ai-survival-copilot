@@ -49,6 +49,19 @@ export function whyShown(taskId: string, p: Profile): L | null {
       return { en: "You're a student in France: internships and schools often ask for this certificate.", fr: "Vous êtes étudiant(e) en France : les stages et les écoles demandent souvent cette attestation." };
     case "tax-return":
       return { en: "You live in France: people who live here usually declare their income each spring, students included.", fr: "Vous vivez en France : les personnes qui y vivent déclarent en général leurs revenus chaque printemps, étudiants compris." };
+    case "gh-eef-file":
+    case "gh-accept-offer":
+      return { en: "You said you're applying to a French school yourself, from Ghana.", fr: "Vous avez indiqué candidater vous-même depuis le Ghana." };
+    case "gh-eef-exchange":
+      return { en: "You said you're coming on an exchange programme, from Ghana.", fr: "Vous avez indiqué venir en échange depuis le Ghana." };
+    case "gh-eef-fee":
+    case "gh-eef-interview":
+      return { en: "Ghana residents admitted to a French school go through Études en France.", fr: "Les résidents du Ghana admis dans une école française passent par Études en France." };
+    case "gh-blocked-account":
+    case "gh-first-housing":
+    case "gh-visa-apply":
+    case "gh-visa-appointment":
+      return { en: "You need a long-stay student visa, applied for in Ghana.", fr: "Il vous faut un visa long séjour étudiant, demandé au Ghana." };
     default:
       return null;
   }

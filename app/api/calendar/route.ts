@@ -1,4 +1,5 @@
-import { buildTimeline, toICS } from "@/modules/journey/timeline";
+import { timelineFor } from "@/modules/journey/engine";
+import { toICS } from "@/modules/journey/timeline";
 import { decodeState } from "@/lib/share";
 
 // Serves the checklist as a real .ics file with the right Content-Type.
@@ -12,7 +13,7 @@ export function GET(req: Request) {
   const only = url.searchParams.get("id");
   // Today's date sets the yearly steps (the next tax declaration).
   const today = new Date().toISOString().slice(0, 10);
-  const tasks = buildTimeline(state.profile, today).filter((t) => (only ? t.id === only : !state.done.includes(t.id)));
+  const tasks = timelineFor(state.profile, state.about, today).filter((t) => (only ? t.id === only : !state.done.includes(t.id)));
   if (!tasks.length) return new Response("Nothing to add.", { status: 404 });
 
   return new Response(toICS(tasks, state.lang), {

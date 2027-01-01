@@ -1,7 +1,7 @@
 // What onboarding (/start) learns beyond the checklist profile: where the student is in their
 // move, where they live now, their school and start date, and which answers were guessed
 // ("not sure yet" or skipped). Kept on the device (sc-journey) and in student_profiles.
-// Not put in share links: those carry only what the checklist needs.
+// Share links carry only the pathway and whether they live in Ghana, which pick the journey (lib/share.ts v5).
 import { isSettledProfile, type Profile } from "./timeline.ts";
 
 export const PATHWAYS = ["in_france", "exchange", "independent", "unsure"] as const;

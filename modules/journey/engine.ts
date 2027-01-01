@@ -1,7 +1,9 @@
 // Builds a student's journey: their tasks grouped into stages, each with a status, plus progress.
 // Pure functions, no storage, no dates read from the clock: the caller passes "today" where it matters.
 import { academicYear, buildTimeline, isSettledProfile, type Profile, type Task } from "./timeline.ts";
-import { IN_FRANCE, type JourneyTemplate, type StageId } from "./stages.ts";
+import { FROM_GHANA, IN_FRANCE, type JourneyTemplate, type StageId } from "./stages.ts";
+import { buildPreDeparture, hasPreDeparture } from "./predeparture.ts";
+import type { About } from "./about.ts";
 
 /** What a student can set on a task. "blocked" is never saved: it is worked out from dependencies. */
 export const SAVED_STATUSES = ["not_started", "in_progress", "done", "not_applicable"] as const;
@@ -70,12 +72,28 @@ export function tickCounts(task: Pick<Task, "id" | "opensOn">, p: TaskProgress |
   return true;
 }
 
+/** The template for this student: Ghana residents coming to France get the before-departure stages. */
+export function templateFor(profile: Profile, about: About = {}): JourneyTemplate {
+  return hasPreDeparture(profile, about) ? FROM_GHANA : IN_FRANCE;
+}
+
+/** Every dated step for this student, before departure first (the calendar uses this too). */
+export function timelineFor(profile: Profile, about: About = {}, today: string = profile.arrivalDate, template = templateFor(profile, about)): Task[] {
+  return [...(template.id === FROM_GHANA.id ? buildPreDeparture(profile, about) : []), ...buildTimeline(profile, today)];
+}
+
 /**
  * @param today YYYY-MM-DD. Yearly steps (CVEC, tax declaration) depend on it. Defaults to the
  * arrival date so the function stays pure; screens and the calendar pass the real date.
  */
-export function buildJourney(profile: Profile, progress: ProgressMap = {}, today: string = profile.arrivalDate, template: JourneyTemplate = IN_FRANCE): Journey {
-  const timeline = buildTimeline(profile, today);
+export function buildJourney(
+  profile: Profile,
+  progress: ProgressMap = {},
+  today: string = profile.arrivalDate,
+  about: About = {},
+  template: JourneyTemplate = templateFor(profile, about),
+): Journey {
+  const timeline = timelineFor(profile, about, today, template);
   // Settled students have no "first weeks": those steps are for this year.
   const settled = isSettledProfile(profile);
 

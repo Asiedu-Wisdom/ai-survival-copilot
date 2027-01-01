@@ -190,7 +190,7 @@ export default function StartPage() {
     const f = finalise();
     // The preview counts the ticks of "What have you already done?" before they are saved.
     const progress = comingSoon(f.about) ? data.progress : withTicks(data.progress, alreadyList(f.profile, data.progress), ticks, new Date().toISOString());
-    return { ...f, journey: buildJourney(f.profile, progress, today()) };
+    return { ...f, journey: buildJourney(f.profile, progress, today(), f.about) };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, profile, about, answered, data.progress, ticks]);
 
@@ -212,7 +212,7 @@ export default function StartPage() {
             </li>
           ))}
         </ol>
-        {comingSoon(a) && <BeforeLeaving />}
+        {comingSoon(a) && journey.templateId === "in-france" && <BeforeLeaving />}
         {first.length === 0 && <p className="rounded-2xl bg-brand/10 px-4 py-3 text-sm font-medium">{t.preview.nothingLeft}</p>}
         {first.length > 0 && (
           <section className="flex flex-col gap-2">

@@ -1,6 +1,6 @@
 # Survival Copilot: V2 implementation plan
 
-**Status:** approved. M0–M4 done (see each milestone).
+**Status:** approved. M0–M4 done; M5 in progress, Ghana before-departure steps built (see each milestone).
 **Inputs:** `docs/V1_AUDIT.md` (evidence base), the V2 brief.
 **Approach:** incremental, modular monolith, on the existing Next.js + Supabase stack. No rewrite. Each milestone ships on its own and leaves the app working.
 
@@ -340,6 +340,19 @@ Each procedure file must have sources, `last_checked`, `review_due`, `applies_to
 
 - **Acceptance:** criterion 9. The CI content check passes (every procedure has sources and an unexpired `review_due`).
 - **Risk:** wrong legal information. Mitigation: no task is mandatory unless it has an official source; otherwise it is shown as "guidance".
+
+**Status (21 Dec 2026):** first part done on branch `v2-m5`: Apply, Admission and Visa for students coming from Ghana. Research and sources: `docs/research/M5_GHANA_PRE_DEPARTURE.md`.
+
+- **Who gets it:** students who aren't in France yet (exchange, applying themselves, or not sure) and who live in Ghana, or are Ghanaian and gave no country. They get the `from-ghana` template: Apply → Admission → Student visa → the in-France stages. Everyone else keeps `in-france`, unchanged. Once a student says they're in France, the before-departure steps are archived with their progress kept.
+- **Steps** (`modules/journey/predeparture.ts`): 9 steps. Each has an official link, the date the source was checked and a reason.
+  - Applying themselves: Études en France file, the 700 GHS fee, interview, accept one offer.
+  - Exchange: record the admission in Études en France instead (there's no accept-offer step).
+  - Everyone: blocked account, first housing, France-Visas form, VFS appointment.
+  - The 2027/28 intake uses the published calendar (file by 15 Jan 2027, deadline 31 Jan). Other intakes are estimates from the arrival date and are marked as such.
+- **"To be confirmed":** an amber note on a step for open points: the amount to block (€615 vs €891.80), the date to accept an offer (31 May vs 7 June), the exchange route, the visa fee and address, and Crous/Visale from abroad. The fee rule (everyone pays except Erasmus+, French government or EU scholars and French bac holders) was confirmed by the owner on 21 Dec 2026.
+- **Calendar:** share links (v5) now carry the pathway and whether the student lives in Ghana, so `/api/calendar` builds the same steps as the app (`timelineFor`) and puts the "To be confirmed" note in the event. Older links still open; v3/v4 are still written when neither answer is set.
+- **Fixed:** the step and stage pages were built for the in-France template only. They now cover every template; otherwise the new pages were 404s.
+- **Not yet:** the procedure-file format (front-matter, `review_due`, the CI content check), Explore, Pre-departure (insurance, money, packing) and Travel. Students from other countries still see the "Steps before you leave" card.
 
 ### M6: AI with context (P1/P2)
 

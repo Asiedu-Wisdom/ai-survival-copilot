@@ -156,8 +156,8 @@ export function JourneyProvider({ children }: { children: React.ReactNode }) {
 
   // Today's date matters for yearly steps (CVEC, tax declaration). Read once per change; a tab left
   // open past midnight catches up at the next change.
-  const journey = useMemo(() => (data.profile ? buildJourney(data.profile, data.progress, new Date().toISOString().slice(0, 10)) : null), [data.profile, data.progress]);
-  const code = useMemo(() => (data.profile ? encodeState(toSaved(data.profile, data.progress, lang)) : null), [data.profile, data.progress, lang]);
+  const journey = useMemo(() => (data.profile ? buildJourney(data.profile, data.progress, new Date().toISOString().slice(0, 10), data.about) : null), [data.profile, data.progress, data.about]);
+  const code = useMemo(() => (data.profile ? encodeState(toSaved(data.profile, data.progress, lang, data.about)) : null), [data.profile, data.progress, lang, data.about]);
 
   // Stable actions: pages can list them as effect dependencies without re-running.
   const setProfile = useCallback((profile: Profile, about?: About) => {

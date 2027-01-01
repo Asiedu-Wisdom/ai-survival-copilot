@@ -1,10 +1,11 @@
-import { IN_FRANCE } from "@/modules/journey/stages";
+import { TEMPLATES } from "@/modules/journey/stages";
 import { TaskView } from "./TaskView";
 
-// One page per task the template knows; unknown ids are a 404.
+// One page per task any template knows (in France, from Ghana); unknown ids are a 404.
 export const dynamicParams = false;
 export function generateStaticParams() {
-  return Object.keys(IN_FRANCE.taskStage).map((id) => ({ id }));
+  const ids = new Set(Object.values(TEMPLATES).flatMap((t) => Object.keys(t.taskStage)));
+  return [...ids].map((id) => ({ id }));
 }
 
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {

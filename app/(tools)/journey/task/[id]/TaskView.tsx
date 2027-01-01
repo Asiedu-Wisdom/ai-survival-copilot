@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRightIcon, CalendarIcon, CalendarPlusIcon, ExternalLinkIcon, FileTextIcon, InfoIcon, LinkIcon, ListChecksIcon, MessageCircleQuestionIcon, PencilIcon } from "lucide-react";
+import { ArrowRightIcon, CalendarIcon, CircleHelpIcon, CalendarPlusIcon, ExternalLinkIcon, FileTextIcon, InfoIcon, LinkIcon, ListChecksIcon, MessageCircleQuestionIcon, PencilIcon } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,6 +68,12 @@ export function TaskView({ id }: { id: string }) {
               {(late === "deadline" || late === "late") && <LatePill kind={late} />}
             </div>
             <p className="text-[15px] leading-relaxed">{task.detail[lang]}</p>
+            {task.confirm && (
+              <div role="note" className="flex gap-2.5 rounded-2xl bg-amber-500/10 px-4 py-3 text-sm leading-snug">
+                <CircleHelpIcon aria-hidden className="mt-0.5 size-4 shrink-0 text-amber-700 dark:text-amber-300" />
+                <p><span className="font-semibold">{t.task.toConfirm}</span> {task.confirm[lang]}</p>
+              </div>
+            )}
 
             {/* Status */}
             <fieldset className="no-print flex flex-col gap-2">
@@ -170,7 +176,7 @@ export function TaskView({ id }: { id: string }) {
                 <a className="src -my-2 inline-flex min-h-11 items-center gap-1 self-start text-[15px] font-medium text-brand" href={task.link} target="_blank" rel="noopener noreferrer">
                   {domain(task.link)}<ExternalLinkIcon aria-hidden className="size-3.5" />
                 </a>
-                <p className="text-[13px] text-muted-foreground">{t.task.sourceNote}</p>
+                <p className="text-[13px] text-muted-foreground">{task.checked && <>{t.task.checked(niceDate(task.checked, lang))}. </>}{t.task.sourceNote}</p>
               </Detail>
             </div>
 
