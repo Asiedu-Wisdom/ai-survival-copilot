@@ -156,6 +156,12 @@ export default function StartPage() {
     return f;
   }
 
+  /** "Your journey is ready": saved here, not at "Start my journey", so leaving by any link keeps the answers. */
+  function showPreview(p = profile, a = about, ans = answered) {
+    save(p, a, ans);
+    setStep("preview");
+  }
+
   /** After an answer: in edit mode save and go back to Profile; otherwise go to the next question. */
   function advance(p = profile, a = about, ans = answered) {
     if (editOnly) {
@@ -169,7 +175,8 @@ export default function StartPage() {
     const ids = new Set(alreadyList(finalProfile(p, a, data.profile), data.progress).map((x) => x.id));
     setTicks((cur) => (cur ? new Set([...cur].filter((id) => ids.has(id))) : cur));
     const i = list.indexOf(step as SetupStep);
-    setStep(i >= 0 && i < list.length - 1 ? list[i + 1] : "preview");
+    if (i >= 0 && i < list.length - 1) setStep(list[i + 1]);
+    else showPreview(p, a, ans);
     window.scrollTo({ top: 0 });
   }
   // Answers that move on by themselves: give the tick a moment to show.
@@ -433,7 +440,7 @@ export default function StartPage() {
         </button>
       )}
       {current !== "where" && !editOnly && (
-        <button type="button" onClick={() => setStep("preview")} className="self-center px-3 py-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
+        <button type="button" onClick={() => showPreview()} className="self-center px-3 py-2 text-sm font-medium text-muted-foreground underline-offset-4 hover:text-foreground hover:underline">
           {t.skipRest}
         </button>
       )}

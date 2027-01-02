@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { ArrowRightIcon, FingerprintIcon, Loader2Icon, MailCheckIcon } from "lucide-react";
 import { isAuthCode, safeNext } from "@/lib/supabase/config";
 import { AuthShell, GoogleLogo, LangSwitch } from "@/components/auth/AuthShell";
@@ -21,8 +20,19 @@ import { COPY } from "./login.copy";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const COOLDOWN = 60; // Supabase allows one sign-in email per address per minute
 
+/**
+ * Leaves the sign-in page with a full page load, on purpose. Links prefetched before the visitor chose
+ * were answered with a redirect back to this page (proxy.ts), and the Next.js router remembers that:
+ * router.push() would follow the remembered redirect and stay here until a refresh.
+ */
+function leaveLogin(next: string, replace = false) {
+  const url = new URL(next === "/login" ? "/settings" : next, window.location.origin);
+  const to = url.origin === window.location.origin ? url.href : "/start";
+  if (replace) window.location.replace(to);
+  else window.location.assign(to);
+}
+
 export default function LoginPage() {
-  const router = useRouter();
   const supabase = getSupabase();
   const { user, ready } = useUser();
   const [lang, setLang] = useLang();
@@ -52,8 +62,8 @@ export default function LoginPage() {
 
   // Already signed in: nothing to do here.
   useEffect(() => {
-    if (ready && user) router.replace(next === "/login" ? "/settings" : next);
-  }, [ready, user, next, router]);
+    if (ready && user) leaveLogin(next, true);
+  }, [ready, user, next]);
 
   useEffect(() => {
     if (cooldown <= 0) return;
@@ -94,7 +104,7 @@ export default function LoginPage() {
       return;
     }
     rememberAuthChoice("account");
-    router.replace(next === "/login" ? "/settings" : next); // keep the spinner until the page changes
+    leaveLogin(next, true); // keep the spinner until the page changes
   }
 
   async function sendLink(to: string) {
@@ -133,7 +143,7 @@ export default function LoginPage() {
       setBusy("");
       return;
     }
-    router.replace(next); // the session is stored; keep the spinner until the page changes
+    leaveLogin(next, true); // the session is stored; keep the spinner until the page changes
   }
 
   async function onEmailSubmit(e: React.FormEvent) {
@@ -148,7 +158,7 @@ export default function LoginPage() {
 
   function continueAsGuest() {
     rememberAuthChoice("guest");
-    router.push(next);
+    leaveLogin(next);
   }
 
   const heading = t[mode];
