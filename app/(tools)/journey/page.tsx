@@ -10,13 +10,14 @@ import { overallProgress } from "@/modules/journey/engine";
 import { STAGE_LABELS } from "@/modules/journey/stages";
 import { COPY } from "@/modules/journey/journey.copy";
 import { useJourney } from "@/modules/journey/useJourney";
+import { RouteNote } from "@/components/journey/RouteNote";
 
 const chip = "inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-border bg-card px-3.5 text-sm font-medium transition-colors hover:bg-muted/60 active:bg-muted";
 
 export default function JourneyPage() {
   const [lang] = useLang();
   const t = COPY[lang];
-  const { code } = useJourney();
+  const { code, data } = useJourney();
   const [notice, setNotice] = useState("");
 
   async function share() {
@@ -78,6 +79,8 @@ export default function JourneyPage() {
                       </div>
                       {stage.total > 0 && <ProgressBar percent={stage.percent} label={`${label}: ${t.journey.stageProgress(stage.done, stage.total)}`} />}
                     </div>
+                    {/* The first stage says why the steps before departure look this way (the route). */}
+                    {i === 0 && data.profile && <RouteNote profile={data.profile} about={data.about ?? {}} />}
                     {stage.tasks.length ? <List>{stage.tasks.map((task) => <TaskRow key={task.id} task={task} />)}</List> : <p className="text-sm text-muted-foreground">{t.journey.emptyStage}</p>}
                   </li>
                 );

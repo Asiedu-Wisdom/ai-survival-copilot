@@ -8,7 +8,7 @@ export const COPY = {
     local: "Local details for",
     anyLang: "You can ask in English or French.",
     examples: [
-      "I just arrived with a Ghanaian passport. No French bank account yet, and I want CAF. What do I do first?",
+      "I just arrived with a student visa. No French bank account yet, and I want CAF. What do I do first?",
       "My titre de séjour expires in 6 weeks and I haven't applied. What should I do?",
       "A landlord wants a deposit by Western Union before I visit. Is this a scam?",
       "I just arrived. How do I validate my VLS-TS visa?",
@@ -31,7 +31,7 @@ export const COPY = {
     local: "Infos locales pour",
     anyLang: "Vous pouvez écrire en français ou en anglais.",
     examples: [
-      "Je viens d'arriver avec un passeport ghanéen. Pas encore de compte bancaire français, et je veux la CAF. Par quoi commencer ?",
+      "Je viens d'arriver avec un visa étudiant. Pas encore de compte bancaire français, et je veux la CAF. Par quoi commencer ?",
       "Mon titre de séjour expire dans 6 semaines et je n'ai pas fait la demande. Que faire ?",
       "Un propriétaire veut un dépôt par Western Union avant la visite. Est-ce une arnaque ?",
       "Je viens d'arriver, comment valider mon visa VLS-TS ?",

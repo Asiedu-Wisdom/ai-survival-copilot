@@ -22,6 +22,7 @@ test("who gets the Ghana before-departure steps", () => {
   assert.equal(hasPreDeparture(ghanaian, { pathway: "in_france" }), false); // already here
   assert.equal(hasPreDeparture(ghanaian, {}), false); // V1 students
   assert.equal(hasPreDeparture({ ...ghanaian, nationality: "other" }, { pathway: "exchange" }), false); // another country
+  assert.equal(hasPreDeparture({ ...ghanaian, nationality: "eu" }, { pathway: "independent", residenceCountry: "GH" }), false); // EU citizen in Ghana: no visa
   assert.equal(templateFor(ghanaian, { pathway: "exchange" }).id, FROM_GHANA.id);
   assert.equal(templateFor(ghanaian, { pathway: "in_france" }).id, IN_FRANCE.id);
 });
@@ -58,6 +59,7 @@ test("2027/2028 intake uses the published calendar; other intakes are estimates 
 test("the amount to block is never stated as one certain figure", () => {
   const t = buildPreDeparture(ghanaian, { pathway: "independent" }).find((x) => x.id === "gh-blocked-account")!;
   assert.match(t.confirm!.en, /€615/);
+  assert.match(t.confirm!.en, /old amount/); // 615 € is the amount before 1 December 2026
   assert.match(t.confirm!.en, /€891\.80/);
   assert.doesNotMatch(t.detail.en, /€\d/);
 });

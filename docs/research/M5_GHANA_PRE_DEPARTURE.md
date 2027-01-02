@@ -59,11 +59,11 @@
   13. CVEC certificate, only if the admission letter says so.
 - "If any of these documents are missing, this may lead to the non-issuance of the visa." (S4)
 
-### ⚠ Amount of money to show: sources disagree
-- S4 (June 2024): "a monthly minimum of **615 euros**".
-- S5 (verified 18 Dec 2026): "ressources au moins égales à **891,8 €** par mois". Same figure for renewals. Not required for students admitted by a competitive entrance exam at a school with a state agreement.
-- A France-Visas notice seen only in a search snippet mentions **877.50 €** for files from 1 Aug 2026; the page couldn't be read to confirm.
-- **App wording until confirmed:** "At least €891.80 a month (service-public.fr, December 2026). Campus France Ghana's 2024 checklist still says €615. Ask Campus France Ghana which amount to put in the blocked account." No single figure should be presented as certain.
+### Amount of money to show (updated 2 January 2027)
+- **Since 1 December 2026 the minimum for a long-stay student visa is €891.80 a month.** Campus France Mali: https://www.mali.campusfrance.org/modification-du-seuil-minimal-de-ressources-pour-un-visa-long-sejour-etudes. Same figure on S5 (verified 18 Dec 2026): "ressources au moins égales à **891,8 €** par mois". Same figure for renewals. Not required for students admitted by a competitive entrance exam at a school with a state agreement.
+- It was €877.50 from 1 August 2026 and €615 before (see docs/research/PRE_DEPARTURE_ALL_COUNTRIES.md, section 5).
+- S4 (June 2024) still says "a monthly minimum of **615 euros**": that is the old amount.
+- **App wording:** "Since 1 December 2026 the minimum for a student visa is €891.80 a month. Campus France Ghana's 2024 checklist still says €615, which is the old amount. Confirm the total with Campus France Ghana before you open the account." The euro amounts stay in the "To be confirmed" note, not in the step text.
 
 ### After arrival (already in the app)
 - Validate the VLS-TS online within 3 months of arrival; tax €100 (S5). Visa valid 4 months to 1 year (S5). Matches the app's "visa-validation" task.
@@ -97,7 +97,7 @@ Documents (shown on the Documents page, status only, no uploads): passport, ID p
 
 ## 4. Open questions (need an answer before publishing)
 
-1. **Money per month:** €615 (Campus France Ghana 2024), €877.50 (France-Visas, unconfirmed) or €891.80 (service-public, Dec 2026)? Ask Campus France Ghana or the French Embassy.
+1. **Money per month:** answered 2 January 2027: €891.80 since 1 December 2026 (€877.50 from 1 August 2026, €615 before). Campus France Ghana's 2024 checklist hasn't been updated. Still to confirm with Campus France Ghana: the total to put in the blocked account.
 2. **Accept-offer deadline:** S1 says 7 June 2027, S2 says "until the 31st of May". Which applies for 2027?
 3. **Exchange students** (for example KNUST to JUNIA): do they create an EEF file and use "I already have an admission"? *(Still open.)*
    **Fee, answered 21 Dec 2026 by the project owner:** everyone pays the 700 GHS fee except Erasmus+ scholars. This matches S3, which also exempts French government or EU scholarship holders and French Baccalaureate holders; the app lists all of these.

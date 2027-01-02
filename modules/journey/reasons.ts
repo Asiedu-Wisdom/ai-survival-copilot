@@ -1,12 +1,17 @@
 // "Why you see this task": the profile answer that made timeline.ts include it.
 // Each reason mirrors the condition in buildTimeline; tests check every task has one.
 import { STATUS_LABELS, type Profile } from "./timeline.ts";
+import type { About } from "./about.ts";
+import { countryNames } from "./countryNames.ts";
 
 type L = { en: string; fr: string };
 
-export function whyShown(taskId: string, p: Profile): L | null {
+/** `a` names the country for the before-departure steps (abroad.ts); without it they still get a reason. */
+export function whyShown(taskId: string, p: Profile, a: About = {}): L | null {
   const eu = p.nationality === "eu";
   const status = STATUS_LABELS[p.status];
+  const c = a.residenceCountry ? countryNames(a.residenceCountry) : { en: "the country where you live", fr: "votre pays de résidence" };
+  const lives = (en: string, fr: string): L => ({ en: en.replaceAll("{c}", c.en), fr: fr.replaceAll("{c}", c.fr) });
   switch (taskId) {
     case "housing":
       return { en: "You said you don't have a place to live yet.", fr: "Vous avez indiqué ne pas encore avoir de logement." };
@@ -62,6 +67,28 @@ export function whyShown(taskId: string, p: Profile): L | null {
     case "gh-visa-apply":
     case "gh-visa-appointment":
       return { en: "You need a long-stay student visa, applied for in Ghana.", fr: "Il vous faut un visa long séjour étudiant, demandé au Ghana." };
+    case "ab-eef-file":
+    case "ab-eef-exchange":
+    case "ab-eef-fee":
+    case "ab-eef-interview":
+    case "ab-accept-offer":
+      return lives("You live in {c}, where students go through Études en France.", "Vous habitez dans un pays où les étudiants passent par Études en France ({c}).");
+    case "ab-exchange-place":
+      return { en: "You said you're coming on an exchange programme: your home university nominates you.", fr: "Vous avez indiqué venir en échange : votre université d'origine vous propose." };
+    case "ab-direct-apply":
+    case "ab-direct-admission":
+      return lives("You live in {c}, where students apply to French schools directly, without Études en France.", "Vous habitez dans un pays où l'on candidate directement auprès des écoles, sans Études en France ({c}).");
+    case "ab-unclear-ask":
+      return lives("You live in {c}, where official lists disagree about Études en France.", "Vous habitez dans un pays pour lequel les listes officielles ne sont pas d'accord sur Études en France ({c}).");
+    case "ab-funds":
+    case "ab-first-housing":
+    case "ab-visa-apply":
+    case "ab-visa-appointment":
+      return lives("You live in {c} and aren't an EU, EEA or Swiss citizen, so you need a long-stay student visa.", "Vous n'êtes pas citoyen·ne de l'UE, de l'EEE ou de Suisse : il vous faut un visa long séjour étudiant, demandé depuis votre pays de résidence ({c}).");
+    case "ab-eu-apply":
+      return { en: "You're an EU, EEA or Swiss citizen: no visa and no Études en France file.", fr: "Vous êtes citoyen·ne de l'UE, de l'EEE ou de Suisse : ni visa, ni dossier Études en France." };
+    case "ab-eu-health-card":
+      return { en: "You're an EU, EEA or Swiss citizen coming to France: your European card covers your health care.", fr: "Vous êtes citoyen·ne de l'UE, de l'EEE ou de Suisse et venez en France : votre carte européenne couvre vos soins." };
     default:
       return null;
   }

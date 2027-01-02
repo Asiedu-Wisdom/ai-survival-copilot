@@ -1,8 +1,9 @@
 // Builds a student's journey: their tasks grouped into stages, each with a status, plus progress.
 // Pure functions, no storage, no dates read from the clock: the caller passes "today" where it matters.
 import { academicYear, buildTimeline, isSettledProfile, type Profile, type Task } from "./timeline.ts";
-import { FROM_GHANA, IN_FRANCE, type JourneyTemplate, type StageId } from "./stages.ts";
-import { buildPreDeparture, hasPreDeparture } from "./predeparture.ts";
+import { FROM_ABROAD, FROM_GHANA, IN_FRANCE, type JourneyTemplate, type StageId } from "./stages.ts";
+import { buildPreDeparture } from "./predeparture.ts";
+import { abroadRoute, buildAbroad } from "./abroad.ts";
 import type { About } from "./about.ts";
 
 /** What a student can set on a task. "blocked" is never saved: it is worked out from dependencies. */
@@ -72,14 +73,19 @@ export function tickCounts(task: Pick<Task, "id" | "opensOn">, p: TaskProgress |
   return true;
 }
 
-/** The template for this student: Ghana residents coming to France get the before-departure stages. */
+/**
+ * The template for this student. Students coming to France get the before-departure stages: Ghana has
+ * its own, every other country and EU citizens share one. No country given: the in-France steps only.
+ */
 export function templateFor(profile: Profile, about: About = {}): JourneyTemplate {
-  return hasPreDeparture(profile, about) ? FROM_GHANA : IN_FRANCE;
+  const route = abroadRoute(profile, about);
+  return route === "ghana" ? FROM_GHANA : route ? FROM_ABROAD : IN_FRANCE;
 }
 
 /** Every dated step for this student, before departure first (the calendar uses this too). */
 export function timelineFor(profile: Profile, about: About = {}, today: string = profile.arrivalDate, template = templateFor(profile, about)): Task[] {
-  return [...(template.id === FROM_GHANA.id ? buildPreDeparture(profile, about) : []), ...buildTimeline(profile, today)];
+  const before = template.id === FROM_GHANA.id ? buildPreDeparture(profile, about) : template.id === FROM_ABROAD.id ? buildAbroad(profile, about) : [];
+  return [...before, ...buildTimeline(profile, today)];
 }
 
 /**

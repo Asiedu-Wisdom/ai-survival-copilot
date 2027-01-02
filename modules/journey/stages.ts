@@ -2,6 +2,7 @@
 // Rules for *what* a task says and *when* it is due stay in timeline.ts; this file only orders them.
 
 import { PRE_DEPARTURE_STAGES } from "./predeparture.ts";
+import { ABROAD_STAGES } from "./abroad.ts";
 
 type L = { en: string; fr: string };
 
@@ -90,6 +91,18 @@ export const FROM_GHANA: JourneyTemplate = {
 };
 
 /**
+ * Students coming to France from any other country, and EU, EEA and Swiss citizens (abroad.ts): their
+ * route decides the steps before departure, then the same in-France steps, with the same ids.
+ */
+export const FROM_ABROAD: JourneyTemplate = {
+  id: "from-abroad",
+  version: 1,
+  stages: ["apply", "admission", "visa", "pre-departure", ...IN_FRANCE.stages],
+  taskStage: { ...ABROAD_STAGES, ...IN_FRANCE.taskStage },
+  retiredTaskIds: [],
+};
+
+/**
  * Every version a template has had, oldest first. Add the new one here when a version is raised.
  * Earlier lists are written out by hand: they must not change when the live template does.
  */
@@ -102,6 +115,7 @@ export const TEMPLATE_HISTORY: Record<string, { version: number; taskIds: string
     { version: 2, taskIds: Object.keys(IN_FRANCE.taskStage) },
   ],
   "from-ghana": [{ version: 1, taskIds: Object.keys(FROM_GHANA.taskStage) }],
+  "from-abroad": [{ version: 1, taskIds: Object.keys(FROM_ABROAD.taskStage) }],
 };
 
-export const TEMPLATES: Record<string, JourneyTemplate> = { [IN_FRANCE.id]: IN_FRANCE, [FROM_GHANA.id]: FROM_GHANA };
+export const TEMPLATES: Record<string, JourneyTemplate> = { [IN_FRANCE.id]: IN_FRANCE, [FROM_GHANA.id]: FROM_GHANA, [FROM_ABROAD.id]: FROM_ABROAD };

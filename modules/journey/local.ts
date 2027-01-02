@@ -6,7 +6,7 @@
 //   sc-journey           everything V2 adds: notes, "not applicable" reasons, completion times, document statuses.
 //   sc-timeline-updated  when this device's copy last changed (ms), to tell which copy is newer on sign-in.
 //   sc-docs              V1 per-task document ticks. Read once, when sc-journey doesn't exist yet.
-import { decodeState, encodeState, type SavedState } from "../../lib/share.ts";
+import { decodeState, encodeState, knownCountry, type SavedState } from "../../lib/share.ts";
 import { isSavedStatus, type ProgressMap, type TaskProgress } from "./engine.ts";
 import { docsFromV1, progressFromSaved } from "./rows.ts";
 import type { Profile } from "./timeline.ts";
@@ -126,7 +126,8 @@ const ids = (p: ProgressMap, status: TaskProgress["status"]) => Object.keys(p).f
 export function toSaved(profile: Profile, progress: ProgressMap, lang: "en" | "fr", about: About = {}): SavedState {
   const route: SavedState["about"] = {};
   if (about.pathway) route.pathway = about.pathway;
-  if (about.residenceCountry === "GH") route.residenceCountry = "GH";
+  const country = knownCountry(about.residenceCountry);
+  if (country) route.residenceCountry = country;
   return {
     profile, done: ids(progress, "done"), inProgress: ids(progress, "in_progress"), notApplicable: ids(progress, "not_applicable"), lang,
     ...(route.pathway || route.residenceCountry ? { about: route } : {}),

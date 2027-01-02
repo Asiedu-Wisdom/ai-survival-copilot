@@ -9,6 +9,7 @@ import { asksScholarship, comingSoon, isSettled, type Guessable } from "@/module
 import { STATUS_LABELS } from "@/modules/journey/timeline";
 import { useJourney } from "@/modules/journey/useJourney";
 import { alreadyList } from "@/modules/journey/already";
+import { countryName } from "@/modules/journey/countryNames";
 import { T as CHECKLIST } from "../timeline/timeline.copy";
 import { COPY } from "../start/start.copy";
 
@@ -44,7 +45,8 @@ export default function ProfilePage() {
               rows: [
                 { key: "pathway", label: p.rows.pathway, value: about.pathway ? t.where.options[about.pathway][0] : t.where.options.in_france[0], edit: "where" },
                 { key: "nationality", label: p.rows.nationality, value: tc.nat[prof.nationality], edit: "nationality", guessed: g.has("nationality") },
-                ...(coming ? [{ key: "residence", label: p.rows.residence, value: about.residenceCountry === "GH" ? t.residence.ghana : undefined, edit: "residence" }] : []),
+                // EU citizens aren't asked where they live: no visa, whatever the country.
+                ...(coming && !eu ? [{ key: "residence", label: p.rows.residence, value: about.residenceCountry ? countryName(about.residenceCountry, lang) : undefined, edit: "residence" }] : []),
                 { key: "city", label: p.rows.city, value: prof.city === "other" ? t.city.other : CITIES[prof.city].name, edit: "city", guessed: g.has("city") },
                 { key: "institution", label: p.rows.institution, value: about.institution, edit: "institution" },
               ],
