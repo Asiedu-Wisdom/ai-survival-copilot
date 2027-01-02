@@ -4,6 +4,7 @@
 // Deterministic, like timeline.ts: no AI call.
 import type { About } from "./about.ts";
 import type { Doc, Profile, Task } from "./timeline.ts";
+import { before, intake2027, join } from "./departure.ts";
 
 export const CHECKED = "2026-12-21";
 
@@ -30,18 +31,10 @@ export const PRE_DOCS = {
   cvec: doc("gh-cvec", "CVEC certificate, if your admission letter asks for it", "Attestation CVEC, si votre lettre d'admission la demande"),
 };
 
-const DAY = 24 * 60 * 60 * 1000;
-const parse = (d: string) => new Date(d + "T00:00:00Z");
-const fmt = (d: Date) => d.toISOString().slice(0, 10);
-const before = (d: string, days: number) => fmt(new Date(parse(d).getTime() - days * DAY));
-
-/** The 2027/2028 Études en France calendar applies to arrivals for that academic year. */
-const intake2027 = (arrival: string) => arrival >= "2027-06-01" && arrival <= "2028-02-28";
-
-/** True when this student gets the Ghana before-departure steps. */
+/** True when this student gets the Ghana before-departure steps. EU citizens need no visa: they get the EU steps (abroad.ts). */
 export function hasPreDeparture(p: Profile, a: About): boolean {
   const coming = a.pathway === "exchange" || a.pathway === "independent" || a.pathway === "unsure";
-  return coming && (a.residenceCountry === "GH" || (!a.residenceCountry && p.nationality === "ghanaian"));
+  return coming && p.nationality !== "eu" && (a.residenceCountry === "GH" || (!a.residenceCountry && p.nationality === "ghanaian"));
 }
 
 export function buildPreDeparture(p: Profile, a: About): Task[] {
@@ -57,10 +50,6 @@ export function buildPreDeparture(p: Profile, a: About): Task[] {
   const add = (t: Omit<Task, "dependencies" | "documents" | "checked"> & Partial<Pick<Task, "dependencies" | "documents">>) =>
     // strictDue: a missed date before departure can cost the trip, so it never turns into "When you can".
     tasks.push({ dependencies: [], documents: [], checked: CHECKED, strictDue: true, ...t });
-  const join = (...parts: ({ en: string; fr: string } | undefined)[]) => {
-    const list = parts.filter(Boolean) as { en: string; fr: string }[];
-    return list.length ? { en: list.map((x) => x.en).join(" "), fr: list.map((x) => x.fr).join(" ") } : undefined;
-  };
 
   // --- Apply: Études en France -----------------------------------------------
   if (!exchange) {
@@ -154,8 +143,8 @@ export function buildPreDeparture(p: Profile, a: About): Task[] {
     link: SRC.checklist,
     documents: [PRE_DOCS.blocked],
     confirm: {
-      en: "The amount per month: Campus France Ghana's 2024 checklist says €615; service-public.fr (checked 18 Dec 2026) says €891.80. Ask Campus France Ghana which amount to put in the account before you open it.",
-      fr: "Le montant par mois : la liste 2024 de Campus France Ghana indique 615 € ; service-public.fr (vérifié le 18 déc. 2026) indique 891,80 €. Demandez à Campus France Ghana quel montant prévoir avant d'ouvrir le compte.",
+      en: "Since 1 December 2026 the minimum for a student visa is €891.80 a month. Campus France Ghana's 2024 checklist still says €615, which is the old amount. Confirm the total with Campus France Ghana before you open the account.",
+      fr: "Depuis le 1er décembre 2026, le minimum pour un visa étudiant est de 891,80 € par mois. La liste 2024 de Campus France Ghana indique encore 615 €, l'ancien montant. Confirmez le total auprès de Campus France Ghana avant d'ouvrir le compte.",
     },
   });
 

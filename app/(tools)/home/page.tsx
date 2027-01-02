@@ -6,7 +6,7 @@ import { photo, type Photo as PhotoData } from "@/data/photos";
 import Link from "next/link";
 import { ArrowRightIcon, CheckIcon, ChevronRightIcon, FileTextIcon, MapPinIcon, MessageCircleQuestionIcon, ShieldAlertIcon, ShoppingBasketIcon, SoupIcon } from "lucide-react";
 import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
-import { comingSoon } from "@/modules/journey/about";
+import { needsCountry } from "@/modules/journey/abroad";
 import { LocalGuide } from "@/components/LocalGuide";
 import { JourneyGate, LatePill, List, ProgressRing, SaveStatus, ScreenHeader, SignInCard, TaskRow, dueLine, todayIso } from "@/components/journey/parts";
 import { lateness, notOpenYet } from "@/modules/journey/lateness";
@@ -118,7 +118,7 @@ export default function HomePage() {
 
             <CheckIn journey={journey} skip={next?.id} />
 
-            {about && comingSoon(about) && journey.templateId === "in-france" && <BeforeLeaving />}
+            {profile && about && needsCountry(profile, about) && <BeforeLeaving />}
 
             <SignInCard next="/home" />
 

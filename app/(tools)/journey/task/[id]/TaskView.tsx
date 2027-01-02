@@ -52,7 +52,7 @@ export function TaskView({ id }: { id: string }) {
           );
 
         const byId = new Map(journey.tasks.map((x) => [x.id, x]));
-        const why = data.profile ? whyShown(task.id, data.profile) : null;
+        const why = data.profile ? whyShown(task.id, data.profile, data.about) : null;
         const progress = data.progress[task.id];
         const next = nextTask(journey);
         const nextOther = next && next.id !== task.id ? next : journey.tasks.find((x) => x.id !== task.id && (x.status === "not_started" || x.status === "in_progress"));

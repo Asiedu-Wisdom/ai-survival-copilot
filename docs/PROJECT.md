@@ -40,8 +40,8 @@ Survival Copilot brings all of this into one simple, trustworthy place.
 - **Nationalities handled specifically:**
   - Non-EU students (the general case).
   - **Algerian** students, who follow the Franco-Algerian agreement: a *certificat de résidence* instead of visa validation, and different work rules.
-  - **Ghanaian** students, an option built from user research with this community.
-  - **EU / EEA / Swiss** students, who need no visa and use their European Health Insurance Card.
+  - **Students coming from any country:** before they leave, the country where they live decides the steps. Études en France countries (75, plus Macau) go through Campus France; other countries apply to schools directly; Niger, where official sources disagree, is told to ask Campus France first. Ghana, where the project started, keeps its own detailed steps. Sources: `docs/research/PRE_DEPARTURE_ALL_COUNTRIES.md`.
+  - **EU / EEA / Swiss** students, who need no visa and no Études en France file, and use their European Health Insurance Card.
 - **Cities with local details:** Lille / Roubaix / Tourcoing, Paris, Lyon / Villeurbanne, and Marseille / Aix-en-Provence. Each city has its own préfecture, Crous, CAF and transport network.
 - **Resources page:** follows the city chosen in the app. Lille / Roubaix / Tourcoing has the most places; Paris, Lyon, Marseille and Toulouse have their own food aid, shops and markets; "Other city" shows what works everywhere in France.
 - **Secondary users:** student associations, university international offices and community groups, who can share the app or a student's checklist link.
@@ -92,7 +92,7 @@ Extra features:
 
 ### 4.2 Ask a question: answers grounded in official sources
 
-Students ask anything in **English or French**: "I just arrived with a Ghanaian passport, no French bank account yet, and I want CAF. What do I do first?"
+Students ask anything in **English or French**: "I just arrived with a student visa, no French bank account yet, and I want CAF. What do I do first?"
 
 The answers come from an AI model (Claude, by Anthropic), but it is **only allowed to answer from a curated knowledge base**, not from general internet knowledge. The knowledge base is a set of topic files written and checked by hand:
 
@@ -276,7 +276,7 @@ Privacy is a core principle, not an afterthought. A full privacy policy in Engli
 
 ## 12. Current limitations
 
-- **Mostly post-arrival:** the checklist mostly covers steps after arrival. Preparation before departure (Campus France, visa application, finding housing from abroad, funds) is not yet covered in depth.
+- **Before departure:** the steps before leaving cover applying, Études en France, money, housing for the first 3 months and the visa, for every country. Local fees are given only where a Campus France page was read (`LOCAL` in `modules/journey/countries.ts`); elsewhere the app says to check the local page.
 - **Four cities:** local details cover four city areas. The Resources page has the most places for Lille; the other cities have fewer, and "Other city" has no local addresses.
 - **Manual updates:** the knowledge base must be kept up to date by hand as rules change.
 - **Email sign-in:** codes require a custom email sender to be configured. Until then, students receive a sign-in link that works in the same browser.
@@ -287,7 +287,7 @@ Privacy is a core principle, not an afterthought. A full privacy policy in Engli
 
 ## 13. Roadmap
 
-- **Before departure:** a pre-departure phase in the checklist (Campus France, visa appointment, proof of funds, housing from abroad, what to pack and bring).
+- **Before departure:** local fees and visa centres for more countries, and what to pack and bring.
 - **More cities:** more cities and Resources pages beyond Lille.
 - **Reminders:** optional reminders before important deadlines (push notifications for the installed app).
 - **Partners:** partnerships with student associations and university international offices to keep local information accurate.

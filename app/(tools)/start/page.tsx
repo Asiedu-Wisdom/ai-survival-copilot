@@ -7,7 +7,8 @@ import { ArrowRightIcon, ChevronLeftIcon, InfoIcon } from "lucide-react";
 import { BeforeLeaving } from "@/components/journey/BeforeLeaving";
 import { List, StatusDot, ScreenHeader, dueLine } from "@/components/journey/parts";
 import { buttonVariants } from "@/components/ui/button";
-import { CheckRow, DateField, Options, TextField, YesNo } from "@/components/journey/fields";
+import { CheckRow, CountryPicker, DateField, Options, TextField, YesNo } from "@/components/journey/fields";
+import { RouteNote } from "@/components/journey/RouteNote";
 import { EntitledCard } from "@/components/journey/EntitledCard";
 import { useFeedback } from "@/components/journey/feedback";
 import { CITIES, CITY_IDS, type CityId } from "@/lib/cities";
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { GUESSABLE, asksScholarship, comingSoon, isSettled, type About, type Guessable, type Pathway } from "@/modules/journey/about";
 import { buildJourney, type ProgressMap } from "@/modules/journey/engine";
 import { alreadyList as listFor, withTicks } from "@/modules/journey/already";
+import { needsCountry } from "@/modules/journey/abroad";
 import { STAGE_LABELS } from "@/modules/journey/stages";
 import { STATUS_LABELS, academicYear, type Housing, type Nationality, type Profile, type Status } from "@/modules/journey/timeline";
 import { useJourney } from "@/modules/journey/useJourney";
@@ -54,11 +56,12 @@ function finalProfile(p: Profile, a: About, saved: Profile | null): Profile {
 const alreadyList = (p: Profile, progress: ProgressMap) => listFor(p, progress, today());
 
 /**
- * The questions that apply, in order. Students coming soon skip the permit and situation questions.
- * Students already here end with "What have you already done?" when there is something to tick.
+ * The questions that apply, in order. Students coming soon skip the permit and situation questions,
+ * and EU citizens skip "Where do you live now?" (no visa, whatever the country). Students already
+ * here end with "What have you already done?" when there is something to tick.
  */
 function stepsFor(about: About, p: Profile, progress: ProgressMap): SetupStep[] {
-  if (comingSoon(about)) return ["where", "nationality", "residence", "city", "dates"];
+  if (comingSoon(about)) return ["where", "nationality", ...(p.nationality === "eu" ? [] : ["residence" as const]), "city", "dates"];
   const list: SetupStep[] = ["where", "nationality", ...(p.nationality === "eu" ? [] : ["permit" as const]), "city", "situation", "dates"];
   return alreadyList(p, progress).length ? [...list, "already"] : list;
 }
@@ -219,7 +222,8 @@ export default function StartPage() {
             </li>
           ))}
         </ol>
-        {comingSoon(a) && journey.templateId === "in-france" && <BeforeLeaving />}
+        <RouteNote profile={p} about={a} />
+        {needsCountry(p, a) && <BeforeLeaving />}
         {first.length === 0 && <p className="rounded-2xl bg-brand/10 px-4 py-3 text-sm font-medium">{t.preview.nothingLeft}</p>}
         {first.length > 0 && (
           <section className="flex flex-col gap-2">
@@ -342,19 +346,33 @@ export default function StartPage() {
         {current === "nationality" && (
           <Options<Nationality>
             label={title}
-            value={answered.has("nationality") ? profile.nationality : undefined}
-            options={(["ghanaian", "other", "algerian", "eu"] as Nationality[]).map((v) => ({ v, title: tc.nat[v] }))}
-            onPick={(v) => pick(() => { const p = { ...profile, nationality: v }; setDraft(p); return { p, ans: withAnswer("nationality") }; })}
+            // "Ghanaian" is no longer offered (the country question does that job): people who chose it see "Another nationality".
+            value={answered.has("nationality") ? (profile.nationality === "ghanaian" ? "other" : profile.nationality) : undefined}
+            options={(["other", "algerian", "eu"] as Nationality[]).map((v) => ({ v, title: tc.nat[v], hint: v === "algerian" ? t.nationality.algerianHint : undefined }))}
+            onPick={(v) => pick(() => {
+              // Tapping "Another nationality" again keeps "ghanaian", so their saved journey doesn't change.
+              const nationality = v === "other" && profile.nationality === "ghanaian" ? "ghanaian" : v;
+              const p = { ...profile, nationality }; setDraft(p); return { p, ans: withAnswer("nationality") };
+            })}
           />
         )}
 
         {current === "residence" && (
-          <Options<"GH" | "other" | "unsure">
-            label={title}
-            value={about.residenceCountry === "GH" ? "GH" : undefined}
-            options={[{ v: "GH", title: t.residence.ghana }, { v: "other", title: t.residence.other }, { v: "unsure", title: t.notSure }]}
-            onPick={(v) => pick(() => { const a: About = { ...about, residenceCountry: v === "GH" ? "GH" : undefined }; setAbout(a); return { a }; })}
-          />
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-muted-foreground">{t.residence.hint}</p>
+            <CountryPicker
+              lang={lang}
+              label={title}
+              value={about.residenceCountry}
+              copy={t.residence}
+              onPick={(code) => pick(() => { const a: About = { ...about, residenceCountry: code }; setAbout(a); return { a }; })}
+            />
+            <Options<"unsure">
+              label={t.notSure}
+              options={[{ v: "unsure", title: t.notSure }]}
+              onPick={() => pick(() => { const a: About = { ...about, residenceCountry: undefined }; setAbout(a); return { a }; })}
+            />
+          </div>
         )}
 
         {current === "permit" && (

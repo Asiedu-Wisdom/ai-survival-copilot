@@ -3,6 +3,7 @@
 import type { Housing, Nationality, Profile, Status } from "../modules/journey/timeline.ts";
 import { CITY_IDS, type CityId } from "./cities.ts";
 import { PATHWAYS, type Pathway } from "../modules/journey/about.ts";
+import { COUNTRY_CODES } from "../modules/journey/countries.ts";
 
 export interface SavedState {
   profile: Profile;
@@ -11,8 +12,8 @@ export interface SavedState {
   /** V2 statuses (share link v4). Absent or empty in older links. */
   inProgress?: string[];
   notApplicable?: string[];
-  /** Where the student is in their move (share link v5): picks the journey (in France, or from Ghana). */
-  about?: { pathway?: Pathway; residenceCountry?: "GH" };
+  /** Where the student is in their move (share link v5): picks the journey (in France, or from which country). */
+  about?: { pathway?: Pathway; residenceCountry?: string };
 }
 
 const HOUSING: Housing[] = ["crous", "private", "homestay", "none"];
@@ -31,6 +32,8 @@ function fromB64Url(s: string): string {
   const bin = atob(s.replace(/-/g, "+").replace(/_/g, "/"));
   return new TextDecoder().decode(Uint8Array.from(bin, (c) => c.charCodeAt(0)));
 }
+/** A country the app knows (countries.ts), or undefined: unknown codes in a link are ignored. */
+export const knownCountry = (c: unknown): string | undefined => (typeof c === "string" && COUNTRY_CODES.includes(c) ? c : undefined);
 const pick = <T,>(list: T[], i: unknown, fallback: T): T => (typeof i === "number" && list[i] !== undefined ? list[i] : fallback);
 const doneList = (d: unknown) => (Array.isArray(d) ? d.filter((x): x is string => typeof x === "string").slice(0, 50) : []);
 
@@ -38,7 +41,7 @@ const doneList = (d: unknown) => (Array.isArray(d) ? d.filter((x): x is string =
  * v3: [3, arrival, expiry, flags, housing, nationality, status, city, done[], lang]
  * v4: the same, then inProgress[], notApplicable[]. v3 is still written when those are empty,
  * so links from people who only tick tasks stay readable by older copies of the app.
- * v5: v4, then pathway (index in PATHWAYS, or -1) and residence ("GH" or ""). Written only when
+ * v5: v4, then pathway (index in PATHWAYS, or -1) and residence (a code in COUNTRY_CODES, or ""). Written only when
  * one of them is set; older copies of the app can't read v5 and treat the link as invalid.
  */
 export function encodeState(s: SavedState): string {
@@ -47,7 +50,7 @@ export function encodeState(s: SavedState): string {
   const extra = s.inProgress?.length || s.notApplicable?.length;
   const fields = [p.arrivalDate, p.permitExpiry ?? "", flags, HOUSING.indexOf(p.housing), NATIONALITY.indexOf(p.nationality), STATUS.indexOf(p.status), CITY_IDS.indexOf(p.city), s.done, s.lang];
   const pathway = s.about?.pathway ? PATHWAYS.indexOf(s.about.pathway) : -1;
-  const residence = s.about?.residenceCountry === "GH" ? "GH" : "";
+  const residence = knownCountry(s.about?.residenceCountry) ?? "";
   if (pathway >= 0 || residence) return toB64Url(JSON.stringify([5, ...fields, s.inProgress ?? [], s.notApplicable ?? [], pathway, residence]));
   return toB64Url(JSON.stringify(extra ? [4, ...fields, s.inProgress ?? [], s.notApplicable ?? []] : [3, ...fields]));
 }
@@ -65,7 +68,8 @@ export function decodeState(raw: string | null | undefined): SavedState | null {
       if (version === 5) {
         const pw = pick<Pathway | undefined>([...PATHWAYS], pathway, undefined);
         if (pw) about.pathway = pw;
-        if (residence === "GH") about.residenceCountry = "GH";
+        const country = knownCountry(residence);
+        if (country) about.residenceCountry = country;
       }
       return {
         ...v4,

@@ -153,7 +153,7 @@ function TaskPanel({ task }: { task: JourneyTask }) {
   const t = COPY[lang];
   const { data } = useJourney();
   const change = useChangeStatus();
-  const why = data.profile ? whyShown(task.id, data.profile) : null;
+  const why = data.profile ? whyShown(task.id, data.profile, data.about) : null;
   const ready = task.documents.filter((d) => data.docs[d.id] === "ready").length;
   return (
     <div className="flex flex-col gap-3 pr-4 pb-4 pl-[3.25rem]">
